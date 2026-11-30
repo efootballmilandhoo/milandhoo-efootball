@@ -2509,13 +2509,26 @@ function telegramLink(phone){
   return `<a class="tg-link" href="https://t.me/+${n}" target="_blank" rel="noopener noreferrer" title="Open Telegram chat" aria-label="Open Telegram chat with ${esc(phone)}">${esc(phone)}<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 4.1 2.9 11.3c-1.3.5-1.2 2.3.1 2.6l4.6 1.4 1.8 5.6c.3 1 1.6 1.3 2.3.5l2.6-2.6 4.6 3.4c.9.6 2.1.1 2.3-.9l3.1-15.1c.3-1.4-1.1-2.6-2.8-2.1zM17 8.3l-7.6 6.9-.3 3.2-1.4-4.4L17 8.3z"/></svg></a>`;
 }
 
+/* Every title a player has won: MG tournaments (from results and the Hall of Fame) and, from the
+   Hall of Fame, other organisers' tournaments, shown with the organiser's name. */
+function playerAllTitles(pid, s){
+  const list = s.titles.map(tn=>({name: tn, org: ''}));
+  const seen = new Set(list.map(x=>x.name.trim().toLowerCase()));
+  (STORE.hof||[]).forEach(h=>{
+    if(h.playerId!==pid || h.type!=='champion' || h.organizer!=='other') return;
+    const nm = String(h.tournament||'').trim(); if(!nm || seen.has(nm.toLowerCase())) return;
+    seen.add(nm.toLowerCase()); list.push({name: nm, org: hofOrg(h)});
+  });
+  return list;
+}
 /* Every player card has the same titles box: each title won, or "No titles yet". */
-function playerTitlesBox(s){
-  const other = [s.tourneyRunnerUp ? `${s.tourneyRunnerUp}× Runner-up` : '', s.tourneyThird ? `${s.tourneyThird}× Third` : ''].filter(Boolean).join(' · ');
-  if(!s.tourneyWins) return `<div class="pc-titles none">${ICON.cup.replace('width="36" height="36"','width="20" height="20"')}<div><b>No titles yet</b>${other ? `<span class="pc-other">${other}</span>` : ''}</div></div>`;
+function playerTitlesBox(s, pid){
+  const titles = playerAllTitles(pid, s);
+  const other = s.tourneyRunnerUp ? `${s.tourneyRunnerUp}× Runner-up` : '';
+  if(!titles.length) return `<div class="pc-titles none">${ICON.cup.replace('width="36" height="36"','width="20" height="20"')}<div><b>No titles yet</b>${other ? `<span class="pc-other">${other}</span>` : ''}</div></div>`;
   return `<div class="pc-titles">${ICON.cup.replace('width="36" height="36"','width="22" height="22"')}<div style="min-width:0;flex:1">
-      <b>${s.tourneyWins} title${s.tourneyWins===1?'':'s'}</b>
-      <ul>${s.titles.map(tn=>`<li>${esc(tn)}</li>`).join('')}</ul>
+      <b>${titles.length} title${titles.length===1?'':'s'}</b>
+      <ul>${titles.map(x=>`<li>${esc(x.name)}${x.org ? ` <span class="pc-org">· ${esc(x.org)}</span>` : ''}</li>`).join('')}</ul>
       ${other ? `<span class="pc-other">${other}</span>` : ''}
     </div></div>`;
 }
@@ -2542,7 +2555,7 @@ function renderPlayerCards(players, stats){
           </button>
         </div>`:''}
       </div>
-      ${playerTitlesBox(s)}
+      ${playerTitlesBox(s, p.id)}
       ${squadChipHTML(p)}
       <div class="player-stats">
         <div><div class="player-stat-val">${s.matches}</div><div class="player-stat-lbl">Played</div></div>
