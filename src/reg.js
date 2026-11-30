@@ -201,10 +201,12 @@ function sqSubmit(){
 }
 
 /* ---------- squad screenshot on player profiles (public) ---------- */
+/* Squad row at the bottom of a player card. No thumbnail: the full-size screenshots are large, and
+   loading one per card would make the Players page slow on phones. */
 function squadChipHTML(p){
   return p.squad?.url
-    ? `<button type="button" class="sq-chip" onclick="openSquadModal('${p.id}')"><img src="${esc(p.squad.url)}" alt="" loading="lazy"><span><b>Squad</b><span>Updated ${fmtDate(p.squad.at)}</span></span><span class="sq-go" aria-hidden="true">›</span></button>`
-    : `<div class="sq-chip empty"><span class="sq-chip-ic">${ICON.image}</span><span><b>Squad</b><span>No squad screenshot yet</span></span></div>`;
+    ? `<button type="button" class="sq-chip squad-row" onclick="openSquadModal('${p.id}')" aria-label="View ${esc(p.name)}'s squad"><span class="sq-chip-ic">${ICON.image}</span><b>Squad</b><span class="sq-chip-meta">Updated ${fmtDate(p.squad.at)}</span><span class="sq-go" aria-hidden="true">›</span></button>`
+    : `<div class="sq-chip squad-row empty"><span class="sq-chip-ic">${ICON.image}</span><b>Squad</b><span class="sq-chip-meta">Not added yet</span></div>`;
 }
 function openSquadModal(pid){
   const p = STORE.players.find(x=>x.id===pid); if(!p) return;

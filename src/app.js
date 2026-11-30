@@ -2223,49 +2223,45 @@ function playerAllTitles(pid, s){
   });
   return list;
 }
-/* Every player card has the same titles box: each title won, or "No titles yet". */
+/* Titles section of a player card: every title won (other organisers named), or "No titles yet". */
 function playerTitlesBox(s, pid){
   const titles = playerAllTitles(pid, s);
-  const other = s.tourneyRunnerUp ? `${s.tourneyRunnerUp}× Runner-up` : '';
-  if(!titles.length) return `<div class="pc-titles none">${ICON.cup.replace('width="36" height="36"','width="20" height="20"')}<div><b>No titles yet</b>${other ? `<span class="pc-other">${other}</span>` : ''}</div></div>`;
-  return `<div class="pc-titles">${ICON.cup.replace('width="36" height="36"','width="22" height="22"')}<div style="min-width:0;flex:1">
-      <b>${titles.length} title${titles.length===1?'':'s'}</b>
-      <ul>${titles.map(x=>`<li>${esc(x.name)}${x.org ? ` <span class="pc-org">· ${esc(x.org)}</span>` : ''}</li>`).join('')}</ul>
-      ${other ? `<span class="pc-other">${other}</span>` : ''}
-    </div></div>`;
+  const ru = s.tourneyRunnerUp ? `<span class="pc-ru">${s.tourneyRunnerUp}× Runner-up</span>` : '';
+  return `<section class="pc-sec pc-titles${titles.length ? '' : ' none'}">
+      <div class="pc-sec-head"><span class="pc-sec-label">${ICON.cup.replace('width="36" height="36"','width="16" height="16"')}Titles${titles.length ? `<i class="pc-count">${titles.length}</i>` : ''}</span>${ru}</div>
+      ${titles.length ? `<ul>${titles.map(x=>`<li>${esc(x.name)}${x.org ? ` <span class="pc-org">· ${esc(x.org)}</span>` : ''}</li>`).join('')}</ul>` : `<p class="pc-none">No titles yet</p>`}
+    </section>`;
 }
+const PC_EDIT = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+const PC_DEL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+/* Player card, same order for everyone: name, stats, titles, squad. */
 function renderPlayerCards(players, stats){
   if(players.length===0) return `<div class="empty" style="grid-column:1/-1"><div class="empty-title">${playerQuery?'No matching players':'No players yet'}</div><div class="text-sm">${playerQuery?'Try a different name.':isAdmin()?'Add your first player to get started.':'Players will appear here once registered.'}</div></div>`;
+  const admin = isAdmin();
   return players.map(p=>{
-    const s = stats[p.id];
+    const s = stats[p.id], ph = STORE.phones[p.id];
     return `
-    <div class="player-card">
-      <div class="flex-between" style="align-items:flex-start">
-        <div class="flex gap-12" style="align-items:center;min-width:0;flex:1">
-          ${renderAvatar(p, 52)}
-          <div style="min-width:0">
-            <div class="player-name">${esc(p.name)}</div>
-            ${isAdmin() ? (STORE.phones[p.id] ? `<div class="phone-line">${ICON.phone}${telegramLink(STORE.phones[p.id])}<button type="button" class="btn-link" onclick="copyText('${esc(STORE.phones[p.id])}')" aria-label="Copy phone number">Copy</button></div>` : `<div class="phone-line muted">${ICON.phone}<span>No phone number</span></div>`) : ''}
-          </div>
+    <article class="player-card pc">
+      <header class="pc-head">
+        ${renderAvatar(p, 52)}
+        <div class="pc-id">
+          <div class="player-name">${esc(p.name)}</div>
+          ${admin ? (ph ? `<div class="phone-line">${ICON.phone}${telegramLink(ph)}<button type="button" class="btn-link" onclick="copyText('${esc(ph)}')" aria-label="Copy phone number">Copy</button></div>` : `<div class="phone-line muted">${ICON.phone}<span>No phone number</span></div>`) : ''}
         </div>
-        ${isAdmin()?`<div class="flex gap-8">
-          <button type="button" class="btn btn-ghost btn-icon" onclick="openPlayerModal('${p.id}')" aria-label="Edit ${esc(p.name)}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button type="button" class="btn btn-ghost btn-icon" onclick="deletePlayer('${p.id}')" style="color:var(--danger-ink)" aria-label="Delete ${esc(p.name)}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-          </button>
-        </div>`:''}
-      </div>
-      ${playerTitlesBox(s, p.id)}
-      ${squadChipHTML(p)}
+        ${admin ? `<div class="pc-actions">
+          <button type="button" class="btn btn-ghost btn-icon" onclick="openPlayerModal('${p.id}')" aria-label="Edit ${esc(p.name)}">${PC_EDIT}</button>
+          <button type="button" class="btn btn-ghost btn-icon" onclick="deletePlayer('${p.id}')" style="color:var(--danger-ink)" aria-label="Delete ${esc(p.name)}">${PC_DEL}</button>
+        </div>` : ''}
+      </header>
       <div class="player-stats">
         <div><div class="player-stat-val">${s.matches}</div><div class="player-stat-lbl">Played</div></div>
         <div><div class="player-stat-val">${s.wins}</div><div class="player-stat-lbl">Wins</div></div>
         <div><div class="player-stat-val">${s.gf}</div><div class="player-stat-lbl">Goals</div></div>
-        <div><div class="player-stat-val" style="color:var(--primary)">${s.winPct}%</div><div class="player-stat-lbl">Win rate</div></div>
+        <div><div class="player-stat-val pc-rate">${s.winPct}%</div><div class="player-stat-lbl">Win rate</div></div>
       </div>
-    </div>`}).join('');
+      ${playerTitlesBox(s, p.id)}
+      ${squadChipHTML(p)}
+    </article>`}).join('');
 }
 
 function filterPlayers(){

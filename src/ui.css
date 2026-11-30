@@ -150,8 +150,6 @@
     .player-card{padding:14px;gap:10px;border-radius:16px}
     .player-card .player-avatar{width:44px !important;height:44px !important;font-size:15px}
     .player-name{font-size:20px}
-    .player-card .champ-box{padding:8px 10px !important;gap:10px}
-    .player-card .champ-box svg{width:20px;height:20px}
     .player-stats{padding-top:10px}
     .player-stat-val{font-size:19px}
 
@@ -1492,26 +1490,36 @@
 .bracket-match.bye{opacity:.8}
 .champ-ended{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted)}
 
-/* Player cards: same structure for everyone; stats always at the bottom */
-.player-card{height:100%}
-.player-card .player-stats{margin-top:auto}
-.pc-titles{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-tint)}
-.pc-titles > svg{flex:none;margin-top:1px}
-.pc-titles b{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink)}
-.pc-titles ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
-.pc-titles li{position:relative;padding-left:12px;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:break-word}
-.pc-titles li::before{content:"";position:absolute;left:0;top:.5em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
-.pc-other{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--muted)}
+/* Player cards: header, stats strip, titles, squad — the same order and spacing on every card.
+   Cards in a row share a height; the squad row always sits at the bottom. */
+.player-card.pc{height:100%;padding:18px;gap:14px}
+.pc-head{display:flex;align-items:center;gap:12px;min-width:0}
+.pc-id{flex:1;min-width:0}
+.pc-actions{display:flex;gap:4px;flex:none;align-self:flex-start;margin:-4px -6px 0 0}
+.player-card .player-name{word-break:normal;overflow-wrap:break-word;font-size:20px;line-height:1.15}
+.player-card .phone-line{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;margin-top:3px;font-size:13px;white-space:nowrap}
+.player-card .player-stats{margin:0;padding:12px 4px;border:0;border-radius:12px;background:var(--surface-2);text-align:center;gap:0}
+.player-card .player-stats > div + div{border-left:1px solid var(--divider)}
+.player-card .player-stat-val{font-size:20px}
+.player-card .player-stat-lbl{margin-top:4px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.player-card .pc-rate{color:var(--primary)}
+.pc-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+.pc-sec-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink)}
+.pc-sec-label svg{flex:none}
+.pc-count{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;background:var(--gold);color:#1b1300;font-size:11px;letter-spacing:0}
+.pc-ru{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pc-titles ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.pc-titles li{position:relative;padding-left:14px;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:break-word}
+.pc-titles li::before{content:"";position:absolute;left:2px;top:.5em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
 .pc-titles .pc-org{font-weight:500;color:var(--muted)}
-.pc-titles.none{background:var(--surface-2);border-color:var(--border);align-items:center}
-.pc-titles.none > svg{opacity:.45;filter:grayscale(1)}
-.pc-titles.none b{color:var(--muted)}
-@media(min-width:901px){
-  .player-card .player-name{font-size:19px}
-  .player-card .phone-line{white-space:nowrap}
+.pc-titles.none .pc-sec-label{color:var(--muted)}
+.pc-titles.none .pc-sec-label svg{opacity:.5;filter:grayscale(1)}
+.pc-none{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.player-card .squad-row{margin-top:auto}
+@media(max-width:600px){
+  .player-card.pc{padding:14px;gap:12px}
+  .player-card .player-stat-val{font-size:18px}
 }
-.player-card .player-name{word-break:normal;overflow-wrap:break-word}
-.player-card .phone-line{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
 
 /* Group deadline: not played + lock */
 .badge-np{background:var(--surface-3);color:var(--muted);border:1px dashed var(--border-2)}
@@ -2433,16 +2441,18 @@ html,body{touch-action:pan-x pan-y}   /* scrolling only: no pinch or double-tap 
 @keyframes sqTick{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){ .reg-banner,.sq-prev,.sq-err,.sq-done-ic,.sq-done-ic path{animation:none;stroke-dashoffset:0} }
 
-/* squad on player cards + viewer */
-.sq-chip{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin:10px 0 0;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:border-color .15s}
-.sq-chip:hover{border-color:var(--primary)}
-.sq-chip img{width:40px;height:40px;border-radius:8px;object-fit:cover;flex:none}
-.sq-chip > span:not(.sq-go):not(.sq-chip-ic){flex:1;min-width:0;display:flex;flex-direction:column}
-.sq-chip b{font-size:13px}
-.sq-chip span span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sq-chip.empty{opacity:.75}
-.sq-chip-ic{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--muted);flex:none}
-.sq-chip-ic svg{width:20px;height:20px}
+/* squad row on player cards + viewer */
+.sq-chip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,background .15s}
+.sq-chip:hover{border-color:var(--primary);background:var(--primary-tint)}
+.sq-chip b{font-size:13px;font-weight:700}
+.sq-chip-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--primary-tint);color:var(--primary);flex:none}
+.sq-chip-ic svg{width:16px;height:16px}
+.sq-chip-meta{flex:1;min-width:0;text-align:right;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sq-chip .sq-go{font-size:20px;line-height:1;color:var(--muted);flex:none}
+.sq-chip.empty{cursor:default;border-style:dashed}
+.sq-chip.empty:hover{border-color:var(--border);background:transparent}
+.sq-chip.empty .sq-chip-ic{background:var(--surface-2);color:var(--muted)}
+.sq-chip.empty b{color:var(--muted)}
 .sq-tabs{display:flex;gap:6px;overflow:auto;padding-bottom:6px;margin-bottom:10px}
 .sq-tabs button{flex:none;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .sq-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -2462,10 +2472,6 @@ html,body{touch-action:pan-x pan-y}   /* scrolling only: no pinch or double-tap 
 .gd-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text-2)}
 .gd-steps .link-box{margin-top:6px}
 .modal-foot .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;filter:saturate(.6)}
-.sq-chip.empty{padding:5px 10px;opacity:.7}
-.sq-chip.empty .sq-chip-ic{width:26px;height:26px;background:transparent}
-.sq-chip.empty .sq-chip-ic svg{width:16px;height:16px}
-.sq-chip.empty > span:not(.sq-chip-ic){flex-direction:row;gap:6px;align-items:baseline}
 #driveStatus .btn:disabled{opacity:.45;cursor:not-allowed}
 /* simplified flow */
 .sq-who.big{padding:14px}
@@ -2484,8 +2490,7 @@ html,body{touch-action:pan-x pan-y}   /* scrolling only: no pinch or double-tap 
 .sq-confirm input{width:22px;height:22px;flex:none;accent-color:var(--primary)}
 .sq-confirm:has(input:checked){border-color:var(--primary);background:var(--primary-tint)}
 .sq-item.busy{opacity:.6;pointer-events:none}
-div.sq-chip.empty{cursor:default}
-/* No pull-to-refresh: pulling down at the top of a long page (e.g. Players) must not reload the app. */
+div/* No pull-to-refresh: pulling down at the top of a long page (e.g. Players) must not reload the app. */
 html,body{overscroll-behavior-y:none}
 /* create form: optional manual participants; start step */
 .opt-parts > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
