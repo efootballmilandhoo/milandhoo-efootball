@@ -1992,7 +1992,7 @@ function bracketHTML(t, admin){
       </div>`).join('')}
     <div class="bracket-champion">
       <div class="trophy-disc">${ICON.cup.replace('width="36" height="36"','width="56" height="56"')}</div>
-      <b>CHAMPION</b>
+      <b>Champion</b>
       <span>${final?.winner ? esc(playerName(final.winner)) : 'TBD'}</span>
       ${thirdMatchOf(t) ? `<div class="bc-third">${medalHTML('bronze','3',26)}<div><small>3rd place</small><b>${thirdMatchOf(t).winner ? esc(playerName(thirdMatchOf(t).winner)) : 'TBD'}</b></div></div>` : ''}
     </div>
@@ -2291,7 +2291,7 @@ function renderDashboard(){
   const admin = isAdmin();
   setHeader(admin ? 'Welcome back, organiser' : 'Welcome to the community', 'Dashboard');
 
-  const heroPill = f ? `<span class="live-pill"><i></i><span class="pill-text">${f.status==='active'?'Live now':'Registration open'} · ${esc(f.name)}</span></span>` : `<span class="live-pill"><i></i><span class="pill-text">Play · Compete · Belong</span></span>`;
+  const heroPill = f ? `<span class="live-pill"><i></i><span class="pill-text">${f.status==='active'?'Live now':'Registration open'} · ${esc(f.name)}</span></span>` : '';
 
   let ongoing;
   if(!f){
@@ -2370,7 +2370,7 @@ function renderDashboard(){
       <div class="hero-title">${esc(commName())}</div>
       ${commTag() ? `<div class="hero-sub">${esc(commTag())}</div>` : ''}
       <div class="hero-actions">
-        ${f ? `<button type="button" class="btn btn-white" onclick="navigate('tournament-detail','${f.id}')">${f.name.length>26 ? 'View tournament' : `View ${esc(f.name)}`} ${ICON.arrow}</button>` : `<button type="button" class="btn btn-white" onclick="navigate('tournaments')">Browse tournaments ${ICON.arrow}</button>`}
+        ${f ? `<button type="button" class="btn btn-white" onclick="navigate('tournament-detail','${f.id}')">${f.name.length>26 ? 'View tournament' : `View ${esc(f.name)}`}</button>` : `<button type="button" class="btn btn-white" onclick="navigate('tournaments')">Browse tournaments</button>`}
         <button type="button" class="btn btn-outline-navy" onclick="navigate('leaderboard')">Leaderboard</button>
       </div>
     </section>
@@ -2390,19 +2390,19 @@ function renderDashboard(){
         ${ongoing}
       </section>
       <section class="card" aria-labelledby="recent-h" style="display:flex;flex-direction:column;gap:10px">
-        <div class="card-head" style="margin-bottom:4px"><h2 id="recent-h" class="card-title">Recent Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all →</button></div>
+        <div class="card-head" style="margin-bottom:4px"><h2 id="recent-h" class="card-title">Recent Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all</button></div>
         ${recentHtml}
       </section>
     </div>
 
     <div class="grid grid-2">
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
-        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Top Players</h2><button type="button" class="btn-link" onclick="navigate('leaderboard')">Leaderboard →</button></div>
+        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Top Players</h2><button type="button" class="btn-link" onclick="navigate('leaderboard')">Leaderboard</button></div>
         <div class="row-grid top-row row-head"><span>#</span><span></span><span>Player</span><span class="row-num">Titles</span><span class="row-num">PTS</span></div>
         ${topRows}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
-        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Hall of Fame</h2><button type="button" class="btn-link" onclick="navigate('halloffame')">View all →</button></div>
+        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Hall of Fame</h2><button type="button" class="btn-link" onclick="navigate('halloffame')">View all</button></div>
         ${hofHtml}
       </section>
     </div>`;
@@ -2689,16 +2689,16 @@ function renderTournamentCards(list){
   return list.map(t=>{
     const n = (t.registrations||[]).length;
     const fw = frWinner(t);
-    const champ = fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'WINNER' : 'RESULT'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
-      : t.champion ? `<div class="champ-box">${ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>CHAMPION</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
-      : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label.toUpperCase()}</small><b style="font-size:18px">${tDateText(t)}</b></div></div>`;
+    const champ = fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'Winner' : 'Result'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
+      : t.champion ? `<div class="champ-box">${ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>Champion</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
+      : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label}</small><b style="font-size:18px">${tDateText(t)}</b></div></div>`;
     return `
     <button type="button" class="t-card" onclick="navigate('tournament-detail','${t.id}')">
       ${tCardHead(t)}
       <div class="t-card-body">
         <div><div class="t-card-name">${esc(t.name)}</div><div class="t-card-meta">${tFormat(t)}${t.prize?.champion?` · Prize ${esc(t.prize.champion)}`:''}</div></div>
         ${champ}
-        <div class="t-card-foot"><span>${n} player${n===1?'':'s'}</span><b>View ${t.status==='completed'?'results':'tournament'} →</b></div>
+        <div class="t-card-foot"><span>${n} player${n===1?'':'s'}</span><b>View ${t.status==='completed'?'results':'tournament'}</b></div>
       </div>
     </button>`}).join('');
 }

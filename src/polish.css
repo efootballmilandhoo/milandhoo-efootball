@@ -1,0 +1,167 @@
+/* =========================================================
+   DESIGN PASS: a quieter, more deliberate interface.
+   Loaded last. Exports (.xs-host) are not affected: every rule is scoped to .app.
+
+   Principles
+   - One accent: MG blue for actions and the current place. Gold only means a title.
+   - Numbers are the hero: Barlow Condensed, tabular, large; labels stay small and in sentence case.
+   - Fewer boxes: one surface per section, hairlines inside it, no decorative shadows or glows.
+   - Nothing moves unless the person did something (see MOTION in web.css).
+   - Radius by role: 14 sections, 10 controls, 6 chips, round avatars.
+   ========================================================= */
+
+:root{
+  --bg:#F2F4F8;
+  --surface:#FFFFFF;
+  --surface-2:#F6F8FB;
+  --surface-3:#EDF0F5;
+  --border:#E1E6EE;
+  --border-2:#CDD5E2;
+  --divider:#EDF0F5;
+  --muted:#5A6782;
+  --r-sec:14px;
+  --r-ctl:10px;
+  --r-chip:6px;
+  --shadow-1:none;
+}
+:root[data-theme="dark"]{
+  --bg:#0B111D;
+  --surface:#111927;
+  --surface-2:#151F30;
+  --surface-3:#1A2538;
+  --border:#212D42;
+  --border-2:#2C3B56;
+  --divider:#1B2639;
+  --muted:#8C9AB5;
+  --text-2:#B1BDD3;
+  --primary-tint:#16264A;
+  --shadow-1:none;
+}
+
+/* ---------- Type ---------- */
+.app .page-title{font-size:34px;font-weight:700;letter-spacing:0;line-height:1}
+.app .crumb{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.app .card-title{font-size:15px;font-weight:650;letter-spacing:-.005em}
+.app .stat-value, .app .player-stat-val, .app .lb-pod-pts b, .app td, .app .lbx-pts{font-variant-numeric:tabular-nums}
+
+/* Small labels: sentence case, no tracking. Uppercase stays only where the content is a code (MG, GCMV). */
+.app :is(.nav-section,.countdown-label,.countdown-txt,.bracket-round-title,.bracket-match-title,.km-head,.site-foot-label,.sf-rule,.sf-net,
+  .hof-hero-stats span,.rules-block h3,.row-grid.row-head,.lb-pod-stats span,.lbx th,.t-card-stage,.st-lead-tag,.st-lead-val small,.st-match-label,
+  .sd-h,.h2h-sel > span,.h2h-lbl,.h2h-mid span,.h2h-best span,.pm-sum span,.pc-sec-label,.ko-card-h,.ko-champ small,.ongoing-art .oa-prog-l,
+  .ongoing-art .oa-stage,.ongoing-art .oa-live,.sf2-tag,.ongoing-art span,.lb-pod-pos,.champ-box small,.prize-label,.t-meta-label){
+  text-transform:none !important;letter-spacing:0 !important}
+.app .nav-section{font-size:12px;font-weight:600;padding-top:6px}
+.app .row-grid.row-head, .app .lbx th{font-size:12px;font-weight:600}
+.app .lb-pod-stats span{font-size:11px;font-weight:600}
+.app .pc-sec-label{font-size:12px;font-weight:700}
+.app .ko-round-h h3, .app .fb-round-h b{text-transform:none}
+
+/* ---------- Surfaces ---------- */
+.app :is(.card,.t-card,.player-card,.prize-card,.hof-list,.lb-pod,.st-card,.st-num,.hof-bar,.start-banner,.deadline-notice,.install-banner,.reg-banner){
+  border-radius:var(--r-sec);box-shadow:none}
+.app .site-foot{box-shadow:none;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0}
+.app .btn{border-radius:var(--r-ctl)}
+.app .badge{border-radius:var(--r-chip);font-weight:600;padding:3px 8px}
+.app .modal{border-radius:16px}
+
+/* Tabs sit on the page, not inside another box */
+.app .tabs-wrap{background:transparent;border:0;padding:0;box-shadow:none}
+.app :is(.tabs,.segmented){border-radius:var(--r-ctl);background:var(--surface-3)}
+.app :is(.tab,.seg){border-radius:7px;font-weight:600}
+.app :is(.tab.active,.seg.active){box-shadow:none;background:var(--surface);color:var(--ink)}
+:root[data-theme="dark"] .app :is(.tab.active,.seg.active){background:var(--border-2);color:#FFFFFF}
+
+/* Navigation: the current page is marked, not painted */
+.app .nav-item{font-weight:500;border-radius:8px;min-height:40px}
+.app .nav-item.active{background:var(--primary-tint);color:var(--primary-dark);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+:root[data-theme="dark"] .app .nav-item.active{color:#FFFFFF}
+.app .nav-item:hover:not(.active){background:var(--surface-3)}
+
+/* ---------- Stat tiles: one strip of numbers, no coloured icon blocks ---------- */
+.app .stat-icon, .app .stat-icon.si{display:none !important}
+.app .grid:has(> .stat){gap:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sec);overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.app .grid:has(> .stat) > .stat{border:0;border-radius:0;background:transparent;box-shadow:none;padding:16px 18px;border-left:1px solid var(--divider)}
+.app .grid:has(> .stat) > .stat:first-child{border-left:0}
+.app .stat-label{font-size:12px;font-weight:500;color:var(--muted);order:2}
+.app .stat-body{gap:4px}
+.app .stat-value{font-size:30px;order:1}
+@media(max-width:600px){
+  .app .grid:has(> .stat){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app .grid:has(> .stat) > .stat{border-left:0;border-top:1px solid var(--divider);padding:12px 14px}
+  .app .grid:has(> .stat) > .stat:nth-child(-n+2){border-top:0}
+  .app .grid:has(> .stat) > .stat:nth-child(2n){border-left:1px solid var(--divider)}
+  .app .grid:has(> .stat) > .stat:last-child:nth-child(odd){grid-column:1 / -1}
+  .app .stat-value{font-size:26px}
+}
+/* Same for the small number tiles in tournament stats: flat tint, no gradient or glow */
+.app .si{background:var(--primary-tint) !important;color:var(--primary) !important;box-shadow:none !important}
+.app .si svg *{stroke:currentColor !important}
+
+/* ---------- Dashboard banner ---------- */
+.app .hero{border-radius:var(--r-sec);min-height:220px;padding:36px 40px;gap:12px}
+.app .hero-title{letter-spacing:0;font-size:clamp(40px,6vw,68px)}
+.app .hero-sub{letter-spacing:.02em;font-family:var(--font-body);font-size:15px;font-weight:500;text-transform:none}
+.app .hero-art{opacity:.85}
+.app .live-pill{border-radius:var(--r-chip);box-shadow:none}
+@media(max-width:600px){ .app .hero{padding:24px 20px} }
+
+/* ---------- Leaderboard podium: no glow, no lift ---------- */
+.app .lb-pod.p1{box-shadow:none;transform:none;border-color:var(--gold-line)}
+.app .lb-pod{gap:12px}
+
+/* ---------- Hall of Fame header: flat emblem ---------- */
+.app .hof-emblem{box-shadow:none;border-radius:16px;background:var(--gold)}
+.app .hof-emblem::after{display:none}
+.app .hof-emblem svg{filter:none}
+
+/* ---------- Sidebar ---------- */
+.app .sidebar-card-title{background:none;-webkit-text-fill-color:currentColor;animation:none;letter-spacing:.02em}
+.app .sidebar-card{border-radius:var(--r-sec)}
+
+/* ---------- Ambient motion removed: drifting photos, light sweeps, beams, flips, floats ---------- */
+.app :is(.hero.has-cover,.sidebar-card.has-img)::before{animation:none;inset:0}
+.app :is(.hero.has-cover,.sidebar-card.has-img,.ongoing-art,.t-card-head.st-active)::after{animation:none;background-position:250% 0,0 0,0 0}
+.app .ongoing-art::after, .app .t-card-head.st-active::after{display:none}
+.app :is(.oa-beam,.tc-beam,.oa-glow){display:none !important}
+.app .ongoing-art svg.oa-outline, .app .t-card-head svg.tc-mc{animation:none}
+.app .ongoing-art .oa-card{animation:none}
+.app .ongoing-art .oa-face{filter:none}
+.app .ongoing-art .oa-face.back{display:none}
+.app .ongoing-art .oa-prog-bar i::after{display:none}
+.app .ongoing-art .oa-live{background:var(--primary);box-shadow:none;border-color:transparent;border-radius:var(--r-chip)}
+.app .ongoing-art .oa-stage{border-radius:var(--r-chip)}
+.app .ongoing-art .oa-prog-bar i{background:var(--primary-bright)}
+.app .tc-logo{animation:none;box-shadow:none;border-radius:14px}
+.app .tc-logo::after{display:none}
+.app .trophy-disc, .app .ongoing-trophy, .app .install-ic svg{animation:none}
+.app .trophy-disc::after{display:none}
+.app .sk{animation-duration:2s}
+
+/* ---------- Tables: quieter header rule ---------- */
+.app .lbx thead th{border-bottom:1px solid var(--border)}
+.app :is(.sf-tag,.sf-motto){letter-spacing:0;text-transform:none}
+.app .stat-delta{order:3}
+
+/* ---------- Tournament cards: a plain navy band with the logo, no pattern ---------- */
+.app .t-card-head{height:96px;background:var(--navy) !important;padding:14px 18px}
+:root[data-theme="dark"] .app .t-card-head{background:#16233C !important}
+.app .t-card-head :is(.t-card-pitch,svg.tc-mc){display:none}
+.app .t-card-code{font-size:40px}
+.app .t-card-head .t-logo{box-shadow:none;border-color:rgba(255,255,255,.12)}
+.app .t-card-head .t-live{background:var(--primary);box-shadow:none;border-color:transparent;letter-spacing:0}
+.app .t-card-body{padding:16px 18px;gap:12px}
+.app .t-card:hover{border-color:var(--border-2)}
+.app .champ-box small{font-size:12px;font-weight:600}
+.app .sf3-motto{letter-spacing:0;text-transform:none;font-weight:500;font-size:12px}
+.app .brand-sub{letter-spacing:.04em}
+.app .lb-pod-pts span{letter-spacing:0}
+/* Phone banner: the pitch drawing steps back so the buttons stay clear */
+@media(max-width:600px){ .app .hero-art{opacity:.35} }
+.app .t-card-head::before{display:none}
+/* Hall of Fame header: numbers separated by rules instead of boxed tiles; no decorative ring */
+.app .hof-hero{border-radius:var(--r-sec);min-height:0}
+.app .hof-hero::after{display:none}
+.app .hof-hero-stats{gap:0}
+.app .hof-hero-stats div{background:transparent;border-radius:0;padding:4px 18px;border-left:1px solid rgba(255,255,255,.14)}
+.app .hof-hero-stats div:first-child{border-left:0}
+.app .hof-hero-stats span{font-size:12px;font-weight:500}

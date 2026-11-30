@@ -64,7 +64,7 @@ def build():
     app = app.replace('\n/* Init */\nboot();\n', '\n')
     assert '\nboot();\n' not in app
     js = '\n'.join([src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), '/* Init */\nboot();\n'])
-    css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css'))
+    css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css') + src('polish.css'))
 
     os.makedirs(ASSETS, exist_ok=True)
     for f in os.listdir(ASSETS):
