@@ -3449,6 +3449,7 @@ function renderTournamentOverview(t){
   return `<div class="grid grid-4">${tiles.join('')}</div>`;
 }
 
+const sqCol = t => regEnabled(t) || (t.registrations||[]).some(r=>STORE.players.find(p=>p.id===r.playerId)?.squad?.url);
 function renderRegistrationTab(t, admin){
   const regs = t.registrations||[];
   const drawn = t.format==='single_elimination' ? t.knockoutDrawn : t.groupsDrawn;
@@ -3468,7 +3469,7 @@ function renderRegistrationTab(t, admin){
       ${admin && outOfSync ? `<div class="locked-notice">The player list changed after the draw. Use Redraw to include the changes (this clears scores).</div>`:''}
       <div class="table-wrap">
         <table class="reg-table">
-          <thead><tr><th style="width:40px">#</th><th>Player</th>${admin?'<th>Phone</th>':''}${admin && regs.some(r=>r.self||r.squad)?'<th>Squad</th>':'<th>Achievements</th>'}<th>Registered</th>${admin && t.status!=='completed'?'<th></th>':''}</tr></thead>
+          <thead><tr><th style="width:40px">#</th><th>Player</th>${admin?'<th>Phone</th>':''}${admin && sqCol(t)?'<th>Squad</th>':'<th>Achievements</th>'}<th>Registered</th>${admin && t.status!=='completed'?'<th></th>':''}</tr></thead>
           <tbody>
             ${regs.length===0 ? `<tr><td colspan="5" class="t-center text-muted" style="padding:40px">No players registered yet</td></tr>` :
               regs.map((r,i)=>{
@@ -3477,7 +3478,7 @@ function renderRegistrationTab(t, admin){
                   <td class="rg-n" style="font-weight:700">${i+1}</td>
                   <td class="rg-p"><span class="who">${renderAvatar(p, 32)}${hasForfeited(t, r.playerId) ? `<span class="rg-nm2"><span class="rg-name">${esc(p.name)}</span><span class="badge badge-ff">Forfeited</span></span>` : `<span class="rg-name">${esc(p.name)}</span>`}</span></td>
                   ${admin?`<td class="rg-ph text-sm${STORE.phones[r.playerId]?'':' rg-empty'}" style="white-space:nowrap">${STORE.phones[r.playerId] ? telegramLink(STORE.phones[r.playerId]) : '<span class="text-muted">—</span>'}</td>`:''}
-                  ${admin && regs.some(r=>r.self||r.squad) ? `<td class="rg-sq">${squadCellHTML(t, r)}</td>` : `<td class="rg-a text-muted text-sm">${esc(p.achievements||'—')}</td>`}
+                  ${admin && sqCol(t) ? `<td class="rg-sq">${squadCellHTML(t, r)}</td>` : `<td class="rg-a text-muted text-sm">${esc(p.achievements||'—')}</td>`}
                   <td class="rg-d text-muted text-sm${r.date?'':' rg-empty'}">${fmtDate(r.date)}${admin && r.self ? '<span class="sq-via">Self-registered</span>' : ''}</td>
                   ${admin && t.status!=='completed'?`<td class="rg-x t-right"><span class="rg-acts">${t.groupsDrawn && t.status==='active' && (t.fixtures||[]).some(f=>isGroupFx(t, f) && (f.team1===r.playerId || f.team2===r.playerId))
                     ? (hasForfeited(t, r.playerId) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoForfeit('${t.id}','${r.playerId}')">Undo forfeit</button>` : `<button type="button" class="btn btn-ghost btn-sm" onclick="forfeitPlayer('${t.id}','${r.playerId}')" style="color:var(--orange-ink)">Forfeit</button>`)
@@ -3552,7 +3553,7 @@ function saveCheckboxRegistration(tid){
   const droppedSelf = (t.registrations||[]).filter(r=>r.self && !checked.includes(r.playerId)).map(r=>r.playerId);
   t.registrations = checked.map(pid=>prev[pid] || {playerId:pid, date:new Date().toISOString()});
   DB.set('tournaments', all);
-  // Players who registered themselves also lose their stored squad screenshot (app + Google Drive).
+  // Self-registrations are also removed from the server's registration list.
   droppedSelf.forEach(pid=>removeSelfRegistration(tid, pid));
   closeModal();
   rerender();
@@ -3611,7 +3612,7 @@ async function undoForfeit(tid, pid){
 
 async function unregisterPlayer(tid, playerId){
   const self = (STORE.tournaments.find(x=>x.id===tid)?.registrations||[]).find(r=>r.playerId===playerId)?.self;
-  const ok = await confirmDialog('Remove player', `Remove ${playerName(playerId)} from this tournament?${self ? ' Their squad screenshot is deleted from the app and Google Drive.' : ''}`, 'Remove');
+  const ok = await confirmDialog('Remove player', `Remove ${playerName(playerId)} from this tournament?`, 'Remove');
   if(!ok) return;
   if(self && STORE.mode==='shared'){
     if(!(await removeSelfRegistration(tid, playerId))) return;
@@ -5663,7 +5664,6 @@ function renderAdmin(){
         <p class="page-sub">Create tournaments, enter scores and draw brackets.</p>
         <div class="toolbar-actions" style="margin-top:auto"><button type="button" class="btn btn-primary" onclick="openCreateTournament()">${ICON.plus} New tournament</button><button type="button" class="btn btn-secondary" onclick="navigate('tournaments')">Manage</button></div>
       </section>
-      ${driveCardHTML()}
       <section class="card tg-card" style="display:flex;flex-direction:column;gap:12px">
         <h2 class="card-title">${TG_SVG} Telegram fixtures bot</h2>
         <p class="page-sub">Players open the bot once, tap <b>Start</b> and share their phone number. It's matched with the number saved for them, then their groups, fixtures and deadline reminders arrive privately on Telegram whenever a draw is made.</p>
