@@ -1511,7 +1511,6 @@
 .pc-titles ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
 .pc-titles li{position:relative;padding-left:14px;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:break-word}
 .pc-titles li::before{content:"";position:absolute;left:2px;top:.5em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
-.pc-titles .pc-org{font-weight:500;color:var(--muted)}
 .pc-titles.none .pc-sec-label{color:var(--muted)}
 .pc-titles.none .pc-sec-label svg{opacity:.5;filter:grayscale(1)}
 .pc-none{margin:6px 0 0;font-size:13px;color:var(--muted)}

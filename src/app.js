@@ -2229,7 +2229,7 @@ function playerTitlesBox(s, pid){
   const ru = s.tourneyRunnerUp ? `<span class="pc-ru">${s.tourneyRunnerUp}× Runner-up</span>` : '';
   return `<section class="pc-sec pc-titles${titles.length ? '' : ' none'}">
       <div class="pc-sec-head"><span class="pc-sec-label">${ICON.cup.replace('width="36" height="36"','width="16" height="16"')}Titles${titles.length ? `<i class="pc-count">${titles.length}</i>` : ''}</span>${ru}</div>
-      ${titles.length ? `<ul>${titles.map(x=>`<li>${esc(x.name)}${x.org ? ` <span class="pc-org">· ${esc(x.org)}</span>` : ''}</li>`).join('')}</ul>` : `<p class="pc-none">No titles yet</p>`}
+      ${titles.length ? `<ul>${titles.map(x=>`<li>${esc(x.name)}</li>`).join('')}</ul>` : `<p class="pc-none">No titles yet</p>`}
     </section>`;
 }
 const PC_EDIT = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
