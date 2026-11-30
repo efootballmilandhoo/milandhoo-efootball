@@ -6745,9 +6745,8 @@ function watchForUpdates(reg){
   if(!reg) return;
   const hadController = !!navigator.serviceWorker.controller;
   let shown = false;
-  /* A new version is applied automatically, never with a button: as soon as nobody is typing or has a
-     window open, the app reloads quietly on the same page (and tab). An old copy left running could
-     misread newer data, e.g. show friendly guests as "Unknown player". */
+  /* A new version is applied automatically, never with a button: right away while the app is still
+     opening, otherwise when it next goes to the background (it then reopens on the same page and tab). */
   const showBar = ()=>{
     if(shown) return; shown = true;
     const busy = ()=> document.getElementById('modal')?.classList.contains('show') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
@@ -6761,9 +6760,10 @@ function watchForUpdates(reg){
       }catch{}
       location.reload();
     };
-    const tryNow = ()=>{ if(document.visibilityState==='hidden' || !busy()){ reloadHere(); return true } return false };
-    if(tryNow()) return;
-    const timer = setInterval(()=>{ if(tryNow()) clearInterval(timer) }, 2000);
+    // Never reload in the middle of someone using the app: only while it is still opening (first few
+    // seconds), or quietly when it goes to the background, so it's fresh next time it's opened.
+    const starting = performance.now() < 8000;
+    if(document.visibilityState==='hidden' || (starting && !busy())){ reloadHere(); return }
     document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') reloadHere() });
   };
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{

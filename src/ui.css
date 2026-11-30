@@ -2484,3 +2484,5 @@ html,body{touch-action:pan-x pan-y}   /* scrolling only: no pinch or double-tap 
 .sq-confirm:has(input:checked){border-color:var(--primary);background:var(--primary-tint)}
 .sq-item.busy{opacity:.6;pointer-events:none}
 div.sq-chip.empty{cursor:default}
+/* No pull-to-refresh: pulling down at the top of a long page (e.g. Players) must not reload the app. */
+html,body{overscroll-behavior-y:none}
