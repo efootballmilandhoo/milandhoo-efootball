@@ -54,7 +54,7 @@ function regSettingsHTML(prefix, t){
     </label>
     <div id="${prefix}_regopts" class="${on?'':'hidden'}" style="margin-top:14px">
       <div class="form-group" style="margin-bottom:8px"><label class="form-label" for="${prefix}_regdl_d">Registration closes (optional)</label>${dtField(prefix+'_regdl', t?.regDeadline || '')}</div>
-      <div class="text-xs text-muted">Open while the tournament status is <b>Open</b>${t ? ` · ${n} registered through the app so far` : ''}.</div>
+      <div class="text-xs text-muted">Open while the tournament status is <b>Open</b>, until you start the tournament${t && !t._new ? ` · ${n} registered through the app so far` : ''}.</div>
     </div>
   </div>`;
 }

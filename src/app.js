@@ -2003,11 +2003,11 @@ function renderDashboard(){
     const played = fx.filter(x=>hasScore(x.score1)&&hasScore(x.score2)).length;
     const stage = f.status==='open' ? (isFriendly(f) ? 'Teams announced' : 'Registration open') : isFriendly(f) ? (frMode(f)==='vs' ? 'Ties in progress' : 'Knockout in progress') : f.format==='single_elimination' ? 'Knockout in progress' : (f.knockoutDrawn ? 'Knockout stage' : (f.format==='league' ? 'League in progress' : 'Group stage in progress'));
     const facts = [`${(f.registrations||[]).length} players`];
-    if(f.format==='group_knockout') facts.push(`${f.groups} groups`, `Top ${f.qualifyPerGroup} qualify`);
+    if(f.format==='group_knockout') f.groupsDrawn ? facts.push(`${f.groups} groups`, `Top ${f.qualifyPerGroup} qualify`) : facts.push('Group stage + Knockout');
     else facts.push(tFormat(f));
     if(fx.length) facts.push(`${played}/${fx.length} played`);
     if(f.groupDeadline && f.format!=='single_elimination') facts.push(`Ends ${fmtDate(f.groupDeadline)}`);
-    else facts.push(`${tDateInfo(f).label} ${fmtDate(tDateInfo(f).when)}`);
+    else facts.push(`${tDateInfo(f).label} ${tDateInfo(f).when ? fmtDate(tDateInfo(f).when) : tDateInfo(f).text}`);
     // Live status for the banner: the stage being played now and how far through it is.
     const live = (()=>{
       if(f.status==='open') return {tag:'Registration open', label:`${(f.registrations||[]).length} registered`, pct:null};
@@ -2372,8 +2372,11 @@ function renderTournaments(){
 function tDateInfo(t){
   if(t.status==='completed') return {label:'Ended on', when: t.completedAt || t.startDateTime || t.date};
   if(t.status==='active') return {label:'Started on', when: t.startDateTime || t.startedAt || t.date};
-  return {label:'Starting on', when: t.startDateTime || t.date};
+  if(t.startDateTime || t.date) return {label:'Starting on', when: t.startDateTime || t.date};
+  // Not scheduled yet: the start date is set when the organiser starts it (after registration).
+  return t.regDeadline && regEnabled(t) ? {label:'Registration closes', when: t.regDeadline} : {label:'Starts', when:'', text:'after registration closes'};
 }
+const tDateText = t => { const d = tDateInfo(t); return d.text || fmtDateTime(d.when) };
 function renderTournamentCards(list){
   if(list.length===0) return `<div class="card empty" style="grid-column:1/-1"><div class="empty-title">No tournaments here yet</div><div class="text-sm">${isAdmin()?'Create one with New Tournament.':'New tournaments will appear here.'}</div></div>`;
   return list.map(t=>{
@@ -2381,7 +2384,7 @@ function renderTournamentCards(list){
     const fw = frWinner(t);
     const champ = fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'WINNER' : 'RESULT'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
       : t.champion ? `<div class="champ-box">${ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>CHAMPION</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
-      : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label.toUpperCase()}</small><b style="font-size:18px">${fmtDateTime(tDateInfo(t).when)}</b></div></div>`;
+      : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label.toUpperCase()}</small><b style="font-size:18px">${tDateText(t)}</b></div></div>`;
     return `
     <button type="button" class="t-card" onclick="navigate('tournament-detail','${t.id}')">
       ${tCardHead(t)}
@@ -2500,10 +2503,6 @@ function openCreateTournament(){
         <input class="form-input" id="t_name" placeholder="e.g. Milandhoo Champions League Season 5" maxlength="80">
       </div>
       ${imageFieldHTML('tlogo', 'Tournament logo (optional)', 'Shown on the tournament page, cards and exported images. Drag and zoom to fit it in the square.')}
-      <div class="form-row">
-        <div class="form-group"><label class="form-label" for="t_datetime_d">Start date &amp; time</label>${dtField('t_datetime', localDT(new Date(Date.now()+864e5)), '20:00')}</div>
-        <div class="form-group"><label class="form-label" for="t_deadline_d">Group stage deadline (optional)</label>${dtField('t_deadline', localDT(new Date(Date.now()+7*864e5)).slice(0,10)+'T23:59')}</div>
-      </div>
       <div class="form-group">
         <label class="form-label" for="t_format">Format</label>
         <select class="form-select" id="t_format" onchange="toggleFormatFields()">
@@ -2513,13 +2512,7 @@ function openCreateTournament(){
         </select>
       </div>
 
-      <div id="format-group_knockout">
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="t_groups">Number of Groups</label><input class="form-input" type="number" id="t_groups" value="2" min="1" max="16" oninput="updateConfigHelper()"></div>
-          <div class="form-group"><label class="form-label" for="t_qualify">Qualify per Group</label><input class="form-input" type="number" id="t_qualify" value="2" min="1" max="8" oninput="updateConfigHelper()"></div>
-        </div>
-        <div class="config-helper" id="configHelper"></div>
-      </div>
+      <div id="format-group_knockout"><div class="config-helper">Groups, players per group to qualify, the start date and the group stage deadline are set when you <b>start</b> the tournament, once you know how many players registered.</div></div>
 
       <div id="format-league" class="hidden">
         <div class="form-group">
@@ -2566,6 +2559,7 @@ function openCreateTournament(){
         </div>
       </div>
 
+      ${regSettingsHTML('t', {selfReg:true, _new:true})}
       <div class="card mt-16" style="background:var(--surface-2);padding:16px">
         <div class="card-title" style="margin-bottom:12px">Prize Pool</div>
         <div class="form-row-3">
@@ -2586,15 +2580,15 @@ function openCreateTournament(){
         <div class="form-group"><label class="form-label" for="t_game">Game</label><input class="form-input" id="t_game" value="eFootball 2026"></div>
       </div>
 
-      ${regSettingsHTML('t', null)}
       <div class="form-group mt-16">
         <label class="form-label" for="t_desc">Description (optional)</label>
         <textarea class="form-textarea" id="t_desc" placeholder="Tournament rules, format details..."></textarea>
       </div>
 
-      <div class="card mt-16" style="background:var(--surface-2);padding:16px">
-        <div class="flex-between" style="margin-bottom:12px">
-          <div class="card-title">Select Participants</div>
+      <details class="card mt-16 opt-parts" style="background:var(--surface-2);padding:16px">
+        <summary class="card-title">Add players yourself (optional)</summary>
+        <div class="flex-between" style="margin:12px 0">
+          <span class="text-sm text-muted">Players can also register themselves. You can add or remove players any time before the start.</span>
           <div class="flex gap-8">
             <button class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', true)">Select All</button>
             <button class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', false)">Clear</button>
@@ -2610,7 +2604,7 @@ function openCreateTournament(){
           ${players.length===0?'<div class="empty"><div class="empty-title">No players yet</div><div class="text-sm">Add players from the Players page first.</div></div>':''}
         </div>
         <div class="config-helper mt-16" id="createPlayerList-summary"><strong>Selected:</strong> 0 players</div>
-      </div>
+      </details>
     </div>
     <div class="modal-foot">
       <button class="btn btn-secondary" onclick="saveDraftAndClose()">Save draft</button>
@@ -2669,11 +2663,10 @@ function saveTournament(){
   const name = document.getElementById('t_name').value.trim();
   if(!name){ toast('Enter a tournament name', true); return }
   const format = document.getElementById('t_format').value;
-  const dt = readDT('t_datetime');
   const checked = Array.from(document.querySelectorAll('#createPlayerList input[type="checkbox"]:checked')).map(cb=>cb.value);
+  // Start date, groups, qualifiers and deadlines are chosen when the tournament is started.
   const t = {
-    id: uid(), name, date: dt.slice(0,10), startDateTime: dt,
-    groupDeadline: format==='single_elimination' ? '' : readDT('t_deadline'),
+    id: uid(), name, date: '', startDateTime: '', groupDeadline: '',
     format,
     game: document.getElementById('t_game').value.trim(),
     prize: { champion: document.getElementById('t_prize_1').value.trim(), runnerUp: document.getElementById('t_prize_2').value.trim(), thirdPlace: document.getElementById('t_prize_3').value.trim() },
@@ -2684,11 +2677,7 @@ function saveTournament(){
   };
   applyImage(t, 'logo', imageFieldValue('tlogo'));
   readRegSettings('t', t);
-  if(format==='group_knockout'){
-    t.groups = Math.max(1, parseInt(document.getElementById('t_groups').value)||1);
-    t.qualifyPerGroup = Math.max(1, parseInt(document.getElementById('t_qualify').value)||1);
-    t.seeding = document.getElementById('t_seeding').value;
-  }
+  if(format==='group_knockout') t.seeding = document.getElementById('t_seeding').value;
   if(format!=='league'){ t.knockoutFormat = document.getElementById('t_ko').value; const ff = document.getElementById('t_final')?.value || ''; if(ff && ff!==t.knockoutFormat) t.finalFormat = ff; if(document.getElementById('t_third')?.value) t.thirdPlaceMatch = true }
   if(format==='league') t.leagueRounds = parseInt(document.getElementById('t_league_rounds').value);
   const tourneys = DB.get('tournaments');
@@ -2697,7 +2686,7 @@ function saveTournament(){
   clearDraft('tournament');
   closeModal();
   navigate('tournament-detail', t.id);
-  toast(`Tournament created with ${checked.length} participant${checked.length!==1?'s':''}`);
+  toast(t.selfReg ? 'Tournament created · Registration is open' : `Tournament created with ${checked.length} participant${checked.length!==1?'s':''}`);
 }
 
 /* =========================
@@ -3154,7 +3143,7 @@ function renderTournamentDetail(id){
         ${tournamentLogo(t, 52)}
         ${statusBadge(t.status)}
         <span class="badge badge-format">${tFormat(t)}</span>
-        <span class="page-sub">${tDateInfo(t).label} ${fmtDateTime(tDateInfo(t).when)} · ${esc(t.game||'eFootball')}</span>
+        <span class="page-sub">${tDateInfo(t).label} ${tDateText(t)} · ${esc(t.game||'eFootball')}</span>
       </div>
       ${admin ? `<div class="toolbar-actions t-actions">
         ${t.status==='active' ? `<button type="button" class="btn btn-primary" onclick="openCompleteTournamentModal('${t.id}')">Complete ${isFriendly(t)?'friendly':'tournament'}</button>`:''}
@@ -3168,7 +3157,7 @@ function renderTournamentDetail(id){
     ${admin && (t.status==='open' || t.status==='draft') ? `
       <div class="start-banner">
         <div class="start-banner-info"><div class="start-banner-title">Ready to start?</div><div class="start-banner-desc">${nextStepText(t)}</div></div>
-        <button type="button" class="btn btn-success" onclick="startTournament('${t.id}')">Start ${isFriendly(t)?'friendly':'tournament'}</button>
+        <button type="button" class="btn btn-success" onclick="${isFriendly(t) ? `startTournament('${t.id}')` : `openStartModal('${t.id}')`}">Start ${isFriendly(t)?'friendly':'tournament'}</button>
       </div>`:''}
 
     ${regBannerHTML(t)}
@@ -3397,6 +3386,62 @@ function drawTournament(t){
   t.champion = t.runnerUp = t.thirdPlace = t.fourthPlace = null;
 }
 
+/* ---- Starting: the settings that depend on how many players registered ---- */
+function suggestGroups(n){
+  // Groups of about 4, with a group count that makes a clean knockout bracket.
+  if(n < 6) return {groups:1, qualify:Math.max(2, Math.min(4, 2**Math.floor(Math.log2(Math.max(2, n/2)))))};
+  let best = null;
+  for(const g of [2,4,8,16]){ const size = n/g; if(size < 3) break; const score = Math.abs(size-4.5); if(!best || score < best.score) best = {groups:g, score} }
+  return {groups:best ? best.groups : 2, qualify:2};
+}
+function openStartModal(tid){
+  if(!isAdmin()){ toast('Admin access required', true); return }
+  const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
+  const n = (t.registrations||[]).length;
+  if(n < 2){ toast('At least 2 players need to be registered before starting', true); currentTab='tab-registration'; rerender(); return }
+  const sg = suggestGroups(n), g0 = t.groups && t.groupsSetAtStart ? t.groups : sg.groups, q0 = t.qualifyPerGroup && t.groupsSetAtStart ? t.qualifyPerGroup : sg.qualify;
+  const gk = t.format==='group_knockout', league = t.format==='league';
+  const now = new Date(), startDef = t.startDateTime || localDT(new Date(now.getTime() - now.getSeconds()*1000)).slice(0,16);
+  const dlDef = t.groupDeadline || localDT(new Date(Date.now()+7*864e5)).slice(0,10)+'T23:59';
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Start ${esc(t.name)}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body">
+      <div class="start-count"><span class="stat-icon tint-blue">${ICON.users}</span><div><b>${n} players registered</b><span class="text-sm text-muted">${regOpen(t) ? 'Registration is still open. Starting closes it.' : 'Registration is closed.'} <button type="button" class="btn-link" onclick="closeModal();currentTab='tab-registration';rerender()">Check the players</button></span></div></div>
+      ${gk ? `<div class="form-row mt-16">
+          <div class="form-group"><label class="form-label" for="st_groups">Number of groups</label><input class="form-input" type="number" id="st_groups" value="${g0}" min="1" max="16" oninput="updateStartPreview('${tid}')"></div>
+          <div class="form-group"><label class="form-label" for="st_qualify">Qualify per group</label><input class="form-input" type="number" id="st_qualify" value="${q0}" min="1" max="8" oninput="updateStartPreview('${tid}')"></div>
+        </div>
+        <div class="config-helper" id="startPreview"></div>` : ''}
+      <div class="form-group mt-16"><label class="form-label" for="st_start_d">Start date &amp; time</label>${dtField('st_start', startDef, '20:00')}</div>
+      ${gk || league ? `<div class="form-group"><label class="form-label" for="st_dl_d">${league ? 'League' : 'Group stage'} deadline (optional)</label>${dtField('st_dl', dlDef)}</div>` : ''}
+      <p class="text-sm text-muted" style="margin:4px 0 0">${gk ? 'Starting draws the groups and creates every group fixture.' : league ? 'Starting creates every league fixture.' : 'Starting draws the bracket.'} Players are notified.</p>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-success" onclick="confirmStart('${tid}')">Start tournament</button></div>`);
+  if(gk) updateStartPreview(tid);
+}
+function updateStartPreview(tid){
+  const el = document.getElementById('startPreview'), t = STORE.tournaments.find(x=>x.id===tid); if(!el || !t) return;
+  const n = (t.registrations||[]).length;
+  const g = Math.max(1, parseInt(document.getElementById('st_groups').value)||1), q = Math.max(1, parseInt(document.getElementById('st_qualify').value)||1);
+  if(g > n){ el.innerHTML = `${ICON_WARN} More groups than players.`; return }
+  const dist = distributePlayersToGroups(n, g), totalQ = dist.reduce((s,x)=>s+Math.min(x,q),0), bracket = nextPow2(totalQ);
+  el.innerHTML = `<strong>Preview</strong><br>• Group sizes: <strong>${dist.join(', ')}</strong>${dist.some(x=>x!==dist[0])?' (uneven)':''} · <strong>${dist.reduce((s,x)=>s+x*(x-1)/2,0)}</strong> group matches<br>• Qualifiers: <strong>${totalQ}</strong> → knockout of <strong>${bracket}</strong>${bracket>totalQ?` (${bracket-totalQ} bye${bracket-totalQ>1?'s':''} for top seeds)`:''}${dist.some(x=>x<q)?`<br>${ICON_WARN} Some groups have fewer players than qualifiers.`:''}`;
+}
+function confirmStart(tid){
+  const {all, t} = getT(tid);
+  const n = (t.registrations||[]).length;
+  if(t.format==='group_knockout'){
+    const g = Math.max(1, parseInt(document.getElementById('st_groups').value)||1), q = Math.max(1, parseInt(document.getElementById('st_qualify').value)||1);
+    if(g > n){ toast('More groups than players', true); return }
+    if(t.groupsDrawn && (t.groups!==g || t.qualifyPerGroup!==q)){ t.groupsDrawn = false; t.groupData = []; t.fixtures = [] }   // a draw made earlier with other settings is redone
+    t.groups = g; t.qualifyPerGroup = q; t.groupsSetAtStart = true;
+  }
+  const st = readDT('st_start'); if(st){ t.startDateTime = st; t.date = st.slice(0,10) }
+  if(document.getElementById('st_dl_d')) t.groupDeadline = readDT('st_dl') || '';
+  DB.set('tournaments', all);
+  closeModal();
+  startTournament(tid);
+}
 function startTournament(tid){
   if(!isAdmin()){ toast('Admin access required', true); return }
   const {all, t} = getT(tid);
@@ -3441,7 +3486,7 @@ function renderTournamentOverview(t){
   const ko = (t.knockoutBracket||[]).flat().filter(m=>!m.isBye);
   const koDone = ko.filter(m=>m.winner).length;
   const tiles = [
-    statTile('users','tint-blue','Participants', (t.registrations||[]).length, t.format==='group_knockout'?`${t.groups} groups · top ${t.qualifyPerGroup} qualify`:'players'),
+    statTile('users','tint-blue','Participants', (t.registrations||[]).length, t.format==='group_knockout'? (t.groupsDrawn ? `${t.groups} groups · top ${t.qualifyPerGroup} qualify` : 'Groups are set at the start') :'players'),
     statTile('trophy','tint-gold','Format', `<span style="font-size:22px">${formatLabel(t.format)}</span>`, t.format==='league'?(t.leagueRounds===2?'Double round-robin':'Single round-robin'):koFmtLabel(t))
   ];
   if(t.format!=='single_elimination') tiles.push(statTile('check','tint-green', t.format==='league'?'League matches':'Group matches', `${played}/${fx.length}`, 'played'));
@@ -4462,9 +4507,10 @@ function editTournament(tid){
       </div>
       ${regSettingsHTML('e', t)}
       ${t.format==='group_knockout'?`
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="e_groups">Number of Groups</label><input class="form-input" type="number" id="e_groups" value="${t.groups}" min="1" max="16"></div>
-          <div class="form-group"><label class="form-label" for="e_qualify">Qualify per Group</label><input class="form-input" type="number" id="e_qualify" value="${t.qualifyPerGroup}" min="1" max="8"></div>
+        ${t.status==='open' || t.status==='draft' ? `<div class="config-helper">Groups and qualifiers are set when you start the tournament.</div>` : ''}
+        <div class="form-row ${t.status==='open' || t.status==='draft' ? 'hidden' : ''}">
+          <div class="form-group"><label class="form-label" for="e_groups">Number of Groups</label><input class="form-input" type="number" id="e_groups" value="${t.groups||2}" min="1" max="16"></div>
+          <div class="form-group"><label class="form-label" for="e_qualify">Qualify per Group</label><input class="form-input" type="number" id="e_qualify" value="${t.qualifyPerGroup||2}" min="1" max="8"></div>
         </div>
         <div class="form-group"><label class="form-label" for="e_seed">Knockout Seeding</label>
           <select class="form-select" id="e_seed">
@@ -4522,8 +4568,8 @@ function saveTournamentEdit(tid){
   t.description = document.getElementById('e_desc').value.trim();
   t.prize = { champion: document.getElementById('e_p1').value.trim(), runnerUp: document.getElementById('e_p2').value.trim(), thirdPlace: document.getElementById('e_p3').value.trim() };
   if(t.format==='group_knockout'){
-    t.groups = Math.max(1, +document.getElementById('e_groups').value||1);
-    t.qualifyPerGroup = Math.max(1, +document.getElementById('e_qualify').value||1);
+    if(!(t.status==='open' || t.status==='draft')){ t.groups = Math.max(1, +document.getElementById('e_groups').value||1);
+    t.qualifyPerGroup = Math.max(1, +document.getElementById('e_qualify').value||1) }
     t.seeding = document.getElementById('e_seed').value;
   }
   if(isFriendly(t)) [0,1].forEach(i=>{ const tm = t.friendly.teams[i], v = document.getElementById('e_team'+i)?.value.trim(); if(v) tm.name = v;
@@ -4858,10 +4904,10 @@ function generateRules(tid, key){
       L.push('Ties in the table are split by goal difference, then goals scored.');
       L.push('The player at the top of the table at the end is the champion.');
     } else {
-      L.push(`${t.groups||1} group${(t.groups||1)>1?'s':''}: every player plays each opponent in their group once.`);
+      L.push(t.groupsDrawn || t.groupsSetAtStart ? `${t.groups||1} group${(t.groups||1)>1?'s':''}: every player plays each opponent in their group once.` : 'Players are drawn into groups when the tournament starts; every player plays each opponent in their group once.');
       L.push('Win = 3 points, draw = 1 point, loss = 0 points.');
       L.push('Ties in the table are split by goal difference, then goals scored.');
-      L.push(`The top ${t.qualifyPerGroup||1} in each group go through to the knockout stage.`);
+      L.push(t.groupsDrawn || t.groupsSetAtStart ? `The top ${t.qualifyPerGroup||1} in each group go through to the knockout stage.` : 'The top players in each group go through to the knockout stage (set when the tournament starts).');
     }
     if(t.groupDeadline) L.push(`All matches must be played by ${fmtDateTime(t.groupDeadline)}. Matches not played by then count as 0-0 draws.`);
     if(m.time) L.push(`Each match is ${m.time} minutes.`);
