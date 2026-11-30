@@ -6923,6 +6923,10 @@ function deriveEvents(){
 
 function checkUpdates(){
   if(!(STORE.loaded && STORE.loaded.players && STORE.loaded.tournaments)) return;
+  // Updates about tournaments that were deleted (e.g. test tournaments) disappear from the feed.
+  const ids = new Set(STORE.tournaments.map(t=>t.id));
+  const kept = NOTIF.feed.filter(e=>!e.tid || ids.has(e.tid));
+  if(kept.length !== NOTIF.feed.length){ NOTIF.feed = kept; nsave('notif_feed', kept); renderBell(); if(NOTIF.open) renderNotifPanel() }
   let events; try{ events = deriveEvents() }catch(e){ console.error(e); return }
   const keys = events.map(e=>e.key);
   const seen = LS.get('notif_seen', null);
