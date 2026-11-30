@@ -2245,6 +2245,7 @@ function renderPlayerCards(players, stats){
         </div>`:''}
       </div>
       ${playerTitlesBox(s)}
+      ${squadChipHTML(p)}
       <div class="player-stats">
         <div><div class="player-stat-val">${s.matches}</div><div class="player-stat-lbl">Played</div></div>
         <div><div class="player-stat-val">${s.wins}</div><div class="player-stat-lbl">Wins</div></div>
@@ -2585,7 +2586,8 @@ function openCreateTournament(){
         <div class="form-group"><label class="form-label" for="t_game">Game</label><input class="form-input" id="t_game" value="eFootball 2026"></div>
       </div>
 
-      <div class="form-group">
+      ${regSettingsHTML('t', null)}
+      <div class="form-group mt-16">
         <label class="form-label" for="t_desc">Description (optional)</label>
         <textarea class="form-textarea" id="t_desc" placeholder="Tournament rules, format details..."></textarea>
       </div>
@@ -2681,6 +2683,7 @@ function saveTournament(){
     createdAt: new Date().toISOString()
   };
   applyImage(t, 'logo', imageFieldValue('tlogo'));
+  readRegSettings('t', t);
   if(format==='group_knockout'){
     t.groups = Math.max(1, parseInt(document.getElementById('t_groups').value)||1);
     t.qualifyPerGroup = Math.max(1, parseInt(document.getElementById('t_qualify').value)||1);
@@ -3168,6 +3171,7 @@ function renderTournamentDetail(id){
         <button type="button" class="btn btn-success" onclick="startTournament('${t.id}')">Start ${isFriendly(t)?'friendly':'tournament'}</button>
       </div>`:''}
 
+    ${regBannerHTML(t)}
     ${t.status==='completed' && frMode(t)==='vs' ? `
       <div class="start-banner done">
         <div class="trophy-disc">${ICON.cup}</div>
@@ -3460,10 +3464,11 @@ function renderRegistrationTab(t, admin){
           <button type="button" class="btn btn-primary" onclick="openCheckboxRegisterModal('${t.id}')">Manage players</button>` : ''}
         </div>
       </div>
+      ${admin ? regAdminBarHTML(t) : ''}
       ${admin && outOfSync ? `<div class="locked-notice">The player list changed after the draw. Use Redraw to include the changes (this clears scores).</div>`:''}
       <div class="table-wrap">
         <table class="reg-table">
-          <thead><tr><th style="width:40px">#</th><th>Player</th>${admin?'<th>Phone</th>':''}<th>Achievements</th><th>Registered</th>${admin && t.status!=='completed'?'<th></th>':''}</tr></thead>
+          <thead><tr><th style="width:40px">#</th><th>Player</th>${admin?'<th>Phone</th>':''}${admin && regs.some(r=>r.self||r.squad)?'<th>Squad</th>':'<th>Achievements</th>'}<th>Registered</th>${admin && t.status!=='completed'?'<th></th>':''}</tr></thead>
           <tbody>
             ${regs.length===0 ? `<tr><td colspan="5" class="t-center text-muted" style="padding:40px">No players registered yet</td></tr>` :
               regs.map((r,i)=>{
@@ -3472,8 +3477,8 @@ function renderRegistrationTab(t, admin){
                   <td class="rg-n" style="font-weight:700">${i+1}</td>
                   <td class="rg-p"><span class="who">${renderAvatar(p, 32)}${hasForfeited(t, r.playerId) ? `<span class="rg-nm2"><span class="rg-name">${esc(p.name)}</span><span class="badge badge-ff">Forfeited</span></span>` : `<span class="rg-name">${esc(p.name)}</span>`}</span></td>
                   ${admin?`<td class="rg-ph text-sm${STORE.phones[r.playerId]?'':' rg-empty'}" style="white-space:nowrap">${STORE.phones[r.playerId] ? telegramLink(STORE.phones[r.playerId]) : '<span class="text-muted">—</span>'}</td>`:''}
-                  <td class="rg-a text-muted text-sm">${esc(p.achievements||'—')}</td>
-                  <td class="rg-d text-muted text-sm${r.date?'':' rg-empty'}">${fmtDate(r.date)}</td>
+                  ${admin && regs.some(r=>r.self||r.squad) ? `<td class="rg-sq">${squadCellHTML(t, r)}</td>` : `<td class="rg-a text-muted text-sm">${esc(p.achievements||'—')}</td>`}
+                  <td class="rg-d text-muted text-sm${r.date?'':' rg-empty'}">${fmtDate(r.date)}${admin && r.self ? '<span class="sq-via">Self-registered</span>' : ''}</td>
                   ${admin && t.status!=='completed'?`<td class="rg-x t-right"><span class="rg-acts">${t.groupsDrawn && t.status==='active' && (t.fixtures||[]).some(f=>isGroupFx(t, f) && (f.team1===r.playerId || f.team2===r.playerId))
                     ? (hasForfeited(t, r.playerId) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoForfeit('${t.id}','${r.playerId}')">Undo forfeit</button>` : `<button type="button" class="btn btn-ghost btn-sm" onclick="forfeitPlayer('${t.id}','${r.playerId}')" style="color:var(--orange-ink)">Forfeit</button>`)
                     : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="unregisterPlayer('${t.id}','${r.playerId}')" style="color:var(--danger-ink)">Remove</button></span></td>`:''}
@@ -3543,9 +3548,12 @@ function openCheckboxRegisterModal(tid){
 function saveCheckboxRegistration(tid){
   const checked = Array.from(document.querySelectorAll('#playerCheckList input[type="checkbox"]:checked')).map(cb=>cb.value);
   const {all, t} = getT(tid);
-  const prev = {}; (t.registrations||[]).forEach(r=>{ prev[r.playerId] = r.date });
-  t.registrations = checked.map(pid=>({playerId:pid, date: prev[pid] || new Date().toISOString()}));
+  const prev = {}; (t.registrations||[]).forEach(r=>{ prev[r.playerId] = r });
+  const droppedSelf = (t.registrations||[]).filter(r=>r.self && !checked.includes(r.playerId)).map(r=>r.playerId);
+  t.registrations = checked.map(pid=>prev[pid] || {playerId:pid, date:new Date().toISOString()});
   DB.set('tournaments', all);
+  // Players who registered themselves also lose their stored squad screenshot (app + Google Drive).
+  droppedSelf.forEach(pid=>removeSelfRegistration(tid, pid));
   closeModal();
   rerender();
   toast(`Saved ${checked.length} player${checked.length!==1?'s':''}`);
@@ -3602,8 +3610,13 @@ async function undoForfeit(tid, pid){
 }
 
 async function unregisterPlayer(tid, playerId){
-  const ok = await confirmDialog('Remove player', `Remove ${playerName(playerId)} from this tournament?`, 'Remove');
+  const self = (STORE.tournaments.find(x=>x.id===tid)?.registrations||[]).find(r=>r.playerId===playerId)?.self;
+  const ok = await confirmDialog('Remove player', `Remove ${playerName(playerId)} from this tournament?${self ? ' Their squad screenshot is deleted from the app and Google Drive.' : ''}`, 'Remove');
   if(!ok) return;
+  if(self && STORE.mode==='shared'){
+    if(!(await removeSelfRegistration(tid, playerId))) return;
+    toast('Registration removed'); return;
+  }
   const {all, t} = getT(tid);
   t.registrations = (t.registrations||[]).filter(r=>r.playerId!==playerId);
   DB.set('tournaments', all);
@@ -4446,6 +4459,7 @@ function editTournament(tid){
         </div>
         <div class="form-group"><label class="form-label" for="e_game">Game</label><input class="form-input" id="e_game" value="${esc(t.game||'')}"></div>
       </div>
+      ${regSettingsHTML('e', t)}
       ${t.format==='group_knockout'?`
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="e_groups">Number of Groups</label><input class="form-input" type="number" id="e_groups" value="${t.groups}" min="1" max="16"></div>
@@ -4503,6 +4517,7 @@ function saveTournamentEdit(tid){
   if(newDeadline !== t.groupDeadline){ t.groupDeadline = newDeadline; t.deadlineProcessed = false }
   t.status = document.getElementById('e_status').value;
   t.game = document.getElementById('e_game').value.trim();
+  readRegSettings('e', t);
   t.description = document.getElementById('e_desc').value.trim();
   t.prize = { champion: document.getElementById('e_p1').value.trim(), runnerUp: document.getElementById('e_p2').value.trim(), thirdPlace: document.getElementById('e_p3').value.trim() };
   if(t.format==='group_knockout'){
@@ -5648,6 +5663,7 @@ function renderAdmin(){
         <p class="page-sub">Create tournaments, enter scores and draw brackets.</p>
         <div class="toolbar-actions" style="margin-top:auto"><button type="button" class="btn btn-primary" onclick="openCreateTournament()">${ICON.plus} New tournament</button><button type="button" class="btn btn-secondary" onclick="navigate('tournaments')">Manage</button></div>
       </section>
+      ${driveCardHTML()}
       <section class="card tg-card" style="display:flex;flex-direction:column;gap:12px">
         <h2 class="card-title">${TG_SVG} Telegram fixtures bot</h2>
         <p class="page-sub">Players open the bot once, tap <b>Start</b> and share their phone number. It's matched with the number saved for them, then their groups, fixtures and deadline reminders arrive privately on Telegram whenever a draw is made.</p>

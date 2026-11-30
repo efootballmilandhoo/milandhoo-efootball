@@ -1,0 +1,6 @@
+-- Applied to project pdgkxbkxpzinlbyedvco on 2026-11-30 (migration "tournament_self_registration").
+-- tournament_registrations: one row per player per tournament (unique), organiser-read only, server-write only.
+-- registration_codes: hashed one-time Telegram codes (server only).
+-- reg_doc_add / reg_doc_remove: atomic edits of a tournament's public registrations list (service role only).
+-- check_registration_refs: trigger that requires the tournament and player to exist in docs.
+-- See the squads edge function (supabase/functions/squads) for how these are used.
