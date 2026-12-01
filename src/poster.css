@@ -30,17 +30,19 @@
 .xs.fb .fbp.pz{gap:36px;min-height:1254px}
 
 /* ---------- Header ---------- */
-.xs.fb .pz-head{display:flex;flex-direction:column;gap:12px}
-.xs.fb .pz-top{display:flex;align-items:center;gap:16px;min-height:56px}
-.xs.fb .pz-tlogo{width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;display:inline-flex}
-.xs.fb .pz-tlogo img{width:100%;height:100%;object-fit:cover}
-.xs.fb .pz-kicker{flex:1;min-width:0;font-size:24px;font-weight:600;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xs.fb .pz-mark{flex:none;display:inline-flex}
-.xs.fb .pz-mark .logo-mark{width:56px !important;height:56px !important;border-radius:14px}
-.xs.fb .pz-title{margin:8px 0 0;font-family:var(--font-display);font-weight:800;font-size:92px;line-height:.92;letter-spacing:.005em;text-transform:uppercase;color:#FFFFFF;overflow:hidden}
-.xs.fb .pz-meta{font-size:26px;font-weight:500;color:var(--muted);line-height:1.35}
-.xs.fb .pz-meta b{color:var(--ink);font-weight:700}
-.xs.fb .pz-head::after{content:"";display:block;width:88px;height:6px;border-radius:3px;background:var(--primary);margin-top:10px}
+.xs.fb .pz-head{position:relative;display:flex;align-items:center;gap:28px;padding:30px 34px;border-radius:26px;background:#0F1E3D;overflow:hidden}
+.xs.fb .pz-head::after{content:"";position:absolute;right:-96px;top:-80px;width:300px;height:300px;border-radius:50%;border:2px solid rgba(61,139,255,.32)}
+.xs.fb .pz-logo{position:relative;z-index:1;width:104px;height:104px;border-radius:22px;background:#FFFFFF;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center}
+.xs.fb .pz-logo img{width:100%;height:100%;object-fit:cover}
+.xs.fb .pz-logo-c{background:transparent}
+.xs.fb .pz-logo-c .logo-mark{width:104px !important;height:104px !important;border-radius:22px}
+.xs.fb .pz-txt{position:relative;z-index:1;flex:1;min-width:0}
+.xs.fb .pz-kicker{font-size:17px;font-weight:700;letter-spacing:.16em;color:#9FB0D4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs.fb .pz-title{margin:8px 0 0;font-family:var(--font-display);font-weight:800;font-size:62px;line-height:1.02;letter-spacing:.005em;color:#FFFFFF;overflow:hidden}
+.xs.fb .pz-meta{margin-top:8px;font-size:24px;font-weight:500;color:#C6D0E5;line-height:1.35}
+.xs.fb .pz-meta b{color:#FFFFFF;font-weight:700}
+.xs.fb .pz-mark{position:relative;z-index:1;flex:none;display:inline-flex}
+.xs.fb .pz-mark .logo-mark{width:64px !important;height:64px !important;border-radius:16px}
 
 /* ---------- Footer ---------- */
 .xs.fb .pz-foot{display:flex;align-items:center;gap:28px;margin-top:auto;padding-top:22px;border-top:1px solid var(--line);font-size:19px;font-weight:600;color:var(--muted)}

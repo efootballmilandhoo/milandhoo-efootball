@@ -639,13 +639,19 @@ async function renderFbSheets(pages, width, base, format, ready){
 }
 /* Posters always use the brand navy, whatever theme the app is in. */
 const PZ_BG = '#0A1630';
-/* The headline stays on one line: long ones (player names, "A vs B") step down in size, and only wrap below 64 px. */
+/* The banner title stays on one line: long names step down in size, and only wrap below 42 px. */
 function pzFitTitle(sheet){
   const h = sheet.querySelector('.pz-title'); if(!h) return;
   let fs = parseFloat(getComputedStyle(h).fontSize);
   h.style.whiteSpace = 'nowrap';
-  while(h.scrollWidth > h.clientWidth + 1 && fs > 64){ fs -= 2; h.style.fontSize = fs+'px' }
+  while(h.scrollWidth > h.clientWidth + 1 && fs > 42){ fs -= 2; h.style.fontSize = fs+'px' }
   if(h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = 'normal';
+  // The detail line also stays on one line when it can (down to 18 px).
+  const m = sheet.querySelector('.pz-meta'); if(!m) return;
+  let ms = parseFloat(getComputedStyle(m).fontSize);
+  m.style.whiteSpace = 'nowrap';
+  while(m.scrollWidth > m.clientWidth + 1 && ms > 18){ ms -= 1; m.style.fontSize = ms+'px' }
+  if(m.scrollWidth > m.clientWidth + 1) m.style.whiteSpace = 'normal';
 }
 /* Height a Facebook page would have, measured off-screen. */
 const FB_Z = {min:0.72, max:1.2};   // posters keep a calm, designed type size; space goes to air, not to bigger text
@@ -716,7 +722,7 @@ function fbShrink(sheet){
 }
 const fbZ = sheet => parseFloat(sheet.querySelector('.fbp')?.style.getPropertyValue('--z')) || 1;
 /* Height of a page at a given text size, measured off-screen. */
-function fbMeasure(html, z=1){ const b = buildSheet(html, FB.w); b.sheet.classList.add('fb'); fbSetZ(b.sheet, z, true); const h = b.sheet.scrollHeight; b.host.remove(); return h }
+function fbMeasure(html, z=1){ const b = buildSheet(html, FB.w); b.sheet.classList.add('fb'); pzFitTitle(b.sheet); fbSetZ(b.sheet, z, true); const h = b.sheet.scrollHeight; b.host.remove(); return h }
 /* Splits items into as few pages as fit at a comfortable text size, then evens them out. */
 function fbPack(items, makePage, opts={}){
   const z = opts.z || 0.95;
@@ -730,15 +736,24 @@ function fbPack(items, makePage, opts={}){
   if(opts.even && groups.length>1){ const per = Math.ceil(items.length/groups.length); out = chunk(items, per) }
   return out.map((set, i)=>makePage(set, i, out.length));
 }
-/* Poster frame shared by every Facebook export: a small line naming the tournament (or the community),
-   one big headline saying what the image is, one short line of detail, the content, and a slim footer. */
+/* Poster frame shared by every Facebook export. The header is a navy banner: logo on the left, the community
+   name, the tournament name (or what the image is, for community-wide posters), one detail line, the community
+   mark on the right. Then the content, then a slim footer. */
 function fbSheet(t, head, meta, body, i, n){
-  const logo = t && t.logo && isImgSrc(t.logo) ? `<span class="pz-tlogo"><img src="${esc(t.logo)}"${imgAttrs(t.logo)} alt=""></span>` : '';
+  const logo = t && t.logo && isImgSrc(t.logo)
+    ? `<span class="pz-logo"><img src="${esc(t.logo)}"${imgAttrs(t.logo)} alt=""></span>`
+    : `<span class="pz-logo pz-logo-c">${communityMark(104)}</span>`;
+  const title = t ? t.name : head;
+  const sub = t ? `<b>${esc(head)}</b>${meta ? ` · ${meta}` : ''}` : meta;
   return `<div class="fbp pz">
     <header class="pz-head">
-      <div class="pz-top">${logo}<span class="pz-kicker">${esc(t ? t.name : commFull())}</span><span class="pz-mark">${communityMark(56)}</span></div>
-      <h1 class="pz-title">${esc(head)}</h1>
-      ${meta ? `<div class="pz-meta">${meta}</div>` : ''}
+      ${logo}
+      <div class="pz-txt">
+        <div class="pz-kicker">${esc(commFull().toUpperCase())}</div>
+        <h1 class="pz-title">${esc(title)}</h1>
+        ${sub ? `<div class="pz-meta">${sub}</div>` : ''}
+      </div>
+      ${t ? `<span class="pz-mark">${communityMark(64)}</span>` : ''}
     </header>
     <div class="fb-body">${body}</div>
     <footer class="pz-foot">${SOCIALS.map(x=>`<span class="pz-soc">${x.icon}${esc(x.handle)}</span>`).join('')}<span class="pz-page">${n>1 ? `${i} / ${n}` : ''}</span></footer>
