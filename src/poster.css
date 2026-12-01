@@ -225,3 +225,19 @@
 .xs.fb .pz-key-pts span{display:inline-flex;align-items:baseline;gap:calc(8px*var(--z));font-size:calc(21px*var(--z));font-weight:600;color:var(--muted)}
 .xs.fb .pz-key-pts b{font-family:var(--font-display);font-weight:800;font-size:calc(32px*var(--z));color:#FFFFFF}
 .xs.fb .pz-key p{margin:0;font-size:calc(19px*var(--z));color:var(--muted);line-height:1.4}
+
+/* Hall of Fame posters: result badge, player and tournament, organiser and month; year headings; key at the foot */
+.xs.fb .hf-badge{display:inline-grid;place-items:center;flex:none;width:calc(52px*var(--z));height:calc(52px*var(--z));border-radius:50%;font-family:var(--font-display);font-weight:800;font-size:calc(28px*var(--z));line-height:1}
+.xs.fb .hf-badge svg{width:calc(28px*var(--z));height:calc(28px*var(--z))}
+.xs.fb .hf-badge.gold{background:#3A2E0C;color:#F5C542}
+.xs.fb .hf-badge.silver{background:#26324A;color:#D9E1EF}
+.xs.fb .hf-badge.bronze{background:#3A2618;color:#F0B488}
+.xs.fb .hf-badge.award{background:#2C2250;color:#C9B6FF}
+.xs.fb th .hf-badge{width:calc(40px*var(--z));height:calc(40px*var(--z));font-size:calc(22px*var(--z))}
+.xs.fb th .hf-badge svg{width:calc(22px*var(--z));height:calc(22px*var(--z))}
+.xs.fb .fb-hof-y{font-family:var(--font-display);font-weight:800;font-size:calc(34px*var(--z));color:var(--sky);padding:calc(22px*var(--z)) 0 calc(6px*var(--z));border-bottom:1px solid var(--line)}
+.xs.fb .fb-hof-y:first-child{padding-top:0}
+.xs.fb .pz-hofkey .hf-key{display:flex;align-items:center;justify-content:center;gap:calc(10px*var(--z));font-size:calc(20px*var(--z));color:var(--muted)}
+.xs.fb .pz-hofkey .hf-badge{width:calc(32px*var(--z));height:calc(32px*var(--z));font-size:calc(18px*var(--z))}
+.xs.fb .pz-hofkey .hf-badge svg{width:calc(18px*var(--z));height:calc(18px*var(--z))}
+.xs.fb .pz-hofkey span + .hf-badge{margin-left:calc(18px*var(--z))}
