@@ -592,6 +592,7 @@ async function renderFbSheets(pages, width, base, format, ready){
   const S = 2, FW = FB.w*S, FH = FB.h*S;
   try{
     for(const b of built) await sheetReady(b.sheet);
+    if(designed) built.forEach(b=>pzFitTitle(b.sheet));
     // One text size for every page of this export: the largest that lets every page fit.
     // Lists keep one text size on every page; mixed pages (rules, stats) each fill their own page.
     if(designed){
@@ -607,13 +608,13 @@ async function renderFbSheets(pages, width, base, format, ready){
       if(built.length>1) toast(`Generating image ${i+1} of ${built.length}…`);
       const W = Math.ceil(sh.scrollWidth), H = Math.ceil(sh.scrollHeight);
       if(designed && H > FB.h + 2) console.warn('fb export taller than 1350, scaled to fit:', base, i+1, H);
-      const c = await sheetCanvas(sh, W, H, S);
+      const c = await sheetCanvas(sh, W, H, S, designed ? PZ_BG : null);
       // 1080 wide; as tall as the content (at most 1350, the 4:5 Facebook size).
       const k = Math.min(FW/c.width, FH/c.height);
       const dw = c.width*k, dh = c.height*k;
       const OH = FH;
       const out = document.createElement('canvas'); out.width = FW; out.height = OH;
-      const g = out.getContext('2d'); g.fillStyle = exportBg(); g.fillRect(0,0,FW,OH);
+      const g = out.getContext('2d'); g.fillStyle = designed ? PZ_BG : exportBg(); g.fillRect(0,0,FW,OH);
       g.imageSmoothingQuality = 'high';
       g.drawImage(c, (FW-dw)/2, designed ? 0 : (OH-dh)/2, dw, dh);
       canvases.push(out);
@@ -636,8 +637,18 @@ async function renderFbSheets(pages, width, base, format, ready){
   }catch(e){ console.error(e); toast('Export failed. Try again.', true) }
   finally{ built.forEach(b=>b.host.remove()); EXPORT_CTX.zPerPage = false; EXPORT_CTX.zMax = 0; EXPORT_CTX.zMin = 0 }
 }
+/* Posters always use the brand navy, whatever theme the app is in. */
+const PZ_BG = '#0A1630';
+/* The headline stays on one line: long ones (player names, "A vs B") step down in size, and only wrap below 64 px. */
+function pzFitTitle(sheet){
+  const h = sheet.querySelector('.pz-title'); if(!h) return;
+  let fs = parseFloat(getComputedStyle(h).fontSize);
+  h.style.whiteSpace = 'nowrap';
+  while(h.scrollWidth > h.clientWidth + 1 && fs > 64){ fs -= 2; h.style.fontSize = fs+'px' }
+  if(h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = 'normal';
+}
 /* Height a Facebook page would have, measured off-screen. */
-const FB_Z = {min:0.72, max:1.6};
+const FB_Z = {min:0.72, max:1.2};   // posters keep a calm, designed type size; space goes to air, not to bigger text
 function fbSetZ(sheet, z, measuring){ const p = sheet.querySelector('.fbp'); if(!p) return; p.style.setProperty('--z', z.toFixed(3)); p.style.minHeight = measuring ? '0' : '' }
 function fbFits(sheet, z){ fbSetZ(sheet, z, true); return sheet.scrollHeight <= FB.h && [...sheet.querySelectorAll('.fb-card')].every(c=>c.scrollWidth <= c.clientWidth + 1) && [...sheet.querySelectorAll('.fbk-row .nm, .fbt-lb .lb-nm')].every(n=>n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1) && [...sheet.querySelectorAll('.ftm-nm')].every(n=>n.scrollWidth <= n.clientWidth + 1) }
 /* Largest text size (within limits) at which this page's content fits 1080 × 1350. */
@@ -689,7 +700,7 @@ function fbFill(sheet){
   const apply = f => base.forEach(r=>{ const add = (eq ? tallest[r.kind] : r.h)*(1+f) - r.h;
     if(r.tr) r.el.style.height = (r.h + add)+'px';
     else { r.el.style.paddingTop = (r.pt + add/2)+'px'; r.el.style.paddingBottom = (r.pb + add/2)+'px' } });
-  let lo = 0, hi = 0.9;
+  let lo = 0, hi = 0.7;
   apply(0); if(sheet.scrollHeight > FB.h){ eq = false; apply(0) }
   apply(hi);
   if(sheet.scrollHeight > FB.h){ for(let k=0;k<10;k++){ const mid = (lo+hi)/2; apply(mid); if(sheet.scrollHeight <= FB.h) lo = mid; else hi = mid } apply(lo) } else lo = hi;
@@ -719,7 +730,20 @@ function fbPack(items, makePage, opts={}){
   if(opts.even && groups.length>1){ const per = Math.ceil(items.length/groups.length); out = chunk(items, per) }
   return out.map((set, i)=>makePage(set, i, out.length));
 }
-function fbSheet(t, title, sub, body, i, n){ return `<div class="fbp">${sheetHeader(t, title, sub)}<div class="fb-body">${body}</div>${sheetFoot(i, n)}</div>` }
+/* Poster frame shared by every Facebook export: a small line naming the tournament (or the community),
+   one big headline saying what the image is, one short line of detail, the content, and a slim footer. */
+function fbSheet(t, head, meta, body, i, n){
+  const logo = t && t.logo && isImgSrc(t.logo) ? `<span class="pz-tlogo"><img src="${esc(t.logo)}"${imgAttrs(t.logo)} alt=""></span>` : '';
+  return `<div class="fbp pz">
+    <header class="pz-head">
+      <div class="pz-top">${logo}<span class="pz-kicker">${esc(t ? t.name : commFull())}</span><span class="pz-mark">${communityMark(56)}</span></div>
+      <h1 class="pz-title">${esc(head)}</h1>
+      ${meta ? `<div class="pz-meta">${meta}</div>` : ''}
+    </header>
+    <div class="fb-body">${body}</div>
+    <footer class="pz-foot">${SOCIALS.map(x=>`<span class="pz-soc">${x.icon}${esc(x.handle)}</span>`).join('')}<span class="pz-page">${n>1 ? `${i} / ${n}` : ''}</span></footer>
+  </div>`;
+}
 const fbPageLabel = (i, n) => n>1 ? ` · ${i+1}/${n}` : '';
 const fbDone = f => hasScore(f.score1) && hasScore(f.score2);
 const fbPos = (n, q) => `<span class="fb-pos ${q?'q':''}">${n}</span>`;
@@ -736,8 +760,7 @@ function fbStandings(t){
     || (groupFx.length && groupFx.every(f=>hasScore(f.score1) && hasScore(f.score2))));
   const dl = t.groupDeadline && !final ? `<div class="fb-note">${ICON.calendar}<span>${isLeague?'League':'Group stage'} deadline <b>${fmtDateTime(t.groupDeadline)}</b> · unplayed matches count as 0-0</span></div>` : '';
   const hasNR = (t.fixtures||[]).some(f=>f.autoDraw);
-  const what = g => final ? (isLeague ? 'Final league table' : `Final group standings · Group ${esc(g.name)}`) : (isLeague ? 'League table' : `Group ${esc(g.name)} standings`);
-  const page = (g, rows, i, n) => fbSheet(t, t.name, `${what(g)} · ${updatedAtOf(t) ? `updated ${fmtDateTime(updatedAtOf(t))}` : fmtDate(new Date())}${fbPageLabel(i, n)}`, `${dl}<div class="fb-card"><div class="fb-card-title">${isLeague ? 'League table' : `Group ${esc(g.name)}`}</div>
+  const page = (g, rows, i, n) => fbSheet(t, isLeague ? 'League table' : `Group ${g.name}`, `${final ? 'Final standings' : 'Standings'}${updatedAtOf(t) ? ` · updated ${fmtShort(updatedAtOf(t))}` : ''}${fbPageLabel(i, n)}`, `${dl}<div class="fb-card">
       <table class="fbt"><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th>${hasNR?'<th>NR</th>':''}<th>GF</th><th>GA</th><th>GD</th><th class="pts">Pts</th></tr></thead><tbody>
       ${rows.map(r=>{ const gd = r.gf-r.ga, qq = r.pos<=q; return `<tr class="${qq?'q':''}"><td>${fbPos(r.pos, qq)}</td><td class="l nm">${esc(playerName(r.playerId))}${qq && final?' <span class="fb-q">Q</span>':''}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td>${hasNR?`<td class="muted">${r.nr||'<span class="dim">0</span>'}</td>`:''}<td>${r.gf}</td><td>${r.ga}</td><td class="muted">${gd>0?'+':''}${gd}</td><td class="pts"><b>${r.points}</b></td></tr>` }).join('')}
       </tbody></table></div>
@@ -772,21 +795,19 @@ function fbFixtures(t){
       : [...new Set(b.rows.map(f=>f.matchday))].sort((x,y)=>x-y).map(md=>({md, rows:b.rows.filter(f=>f.matchday===md)}));
     const page = (set, i, n) => {
       const mds = set.map(x=>x.md), label = mds.length>1 ? `Matchdays ${mds[0]}–${mds.at(-1)}` : `Matchday ${mds[0]}`;
-      return fbSheet(t, t.name, `${b.name ? `Group ${esc(b.name)} · ` : ''}${pendingOnly ? `Pending matches` : label}${t.groupDeadline?` · Deadline ${fmtShort(t.groupDeadline)}`:''}`,
-        `${pendingOnly ? `<div class="fb-pend">
-            <span class="fb-pend-tag">${ICON.alarm} Pending matches</span>
-            <div class="fb-pend-group">${b.name ? `Group ${esc(b.name)}` : 'League'}</div>
-            <div class="fb-pend-sub"><b>${b.rows.length}</b> match${b.rows.length>1?'es':''} still to play${t.groupDeadline ? ` · Deadline <b>${fmtShort(t.groupDeadline)}</b>` : ''}</div>
-          </div>` : ''}<div class="fb-card ${pendingOnly?'fb-pend-list':''}">${pendingOnly
+      return fbSheet(t, pendingOnly ? 'Matches to play' : label, pendingOnly
+          ? `${b.name ? `Group ${esc(b.name)} · ` : ''}${b.rows.length} match${b.rows.length>1?'es':''} left${t.groupDeadline ? ` · deadline <b>${fmtShort(t.groupDeadline)}</b>` : ''}`
+          : `${b.name ? `Group ${esc(b.name)}` : 'League'}${t.groupDeadline ? ` · deadline ${fmtShort(t.groupDeadline)}` : ''}`,
+        `<div class="fb-card ${pendingOnly?'fb-pend-list':''}">${pendingOnly
             ? set.map(x=>x.rows.map(f=>`<div class="fbf fbp-row"><span class="a">${esc(playerName(f.team1))}</span><span class="fbp-mid"><small>MD ${x.md}</small><b>VS</b></span><span class="b">${esc(playerName(f.team2))}</span></div>`).join('')).join('')
             : set.map(x=>`<div class="fb-md">Matchday ${x.md}</div>${x.rows.map(fbFixtureRow).join('')}`).join('')}</div>${!pendingOnly && set.some(x=>x.rows.some(f=>f.autoDraw)) ? '<div class="fb-legend small">NP = not played by the deadline · recorded 0–0, no points for either player</div>' : ''}`, i+1, n);
     };
-    pages.push(...fbPack(items, page, {even:true}));
+    pages.push(...fbPack(items, page, {even:true, z:0.82}));
   });
   return renderSheets(fbRenumber(pages), FB.w, `${slug(t.name)}_${pendingOnly ? 'not_played' : 'fixtures'}`);
 }
 /* Page numbers across an export made of several packed groups. */
-function fbRenumber(pages){ const n = pages.length; return pages.map((h, i)=>h.replace(/(<span class="xs-fbar-date">Exported [^<]*?)( · Page \d+ of \d+)?(<\/span>)/, (m, a, b, c)=>a + (n>1 ? ` · Page ${i+1} of ${n}` : '') + c)) }
+function fbRenumber(pages){ const n = pages.length; return pages.map((h, i)=>h.replace(/<span class="pz-page">[^<]*<\/span>/, `<span class="pz-page">${n>1 ? `${i+1} / ${n}` : ''}</span>`)) }
 
 function fbTie(t, m){
   // Legs (or games) sit in columns on each player's row: name | L1 | L2 | AGG.
@@ -817,24 +838,24 @@ function fbBracketPages(t, rounds, only){
     const ties = round.filter(m=>!m.isBye || m.team1 || m.team2);
     chunk(ties, 8).forEach((set, k, all)=>blocks.push({title, dl, set, part: all.length>1 ? ` (${k+1}/${all.length})` : '', isFinal: ri===t.knockoutBracket.length-1}));
   });
-  const blockHTML = (x, stack) => `<div class="fb-round"><div class="fb-round-h"><b>${esc(x.title)}${x.part}</b>${x.dl && !isFriendly(t)?`<span>Deadline ${fmtShort(x.dl)}</span>`:''}</div>
+  const blockHTML = (x, stack, solo) => `<div class="fb-round">${solo && !(x.dl && !isFriendly(t)) && !x.part ? '' : `<div class="fb-round-h"><b>${solo ? '' : esc(x.title)}${x.part}</b>${x.dl && !isFriendly(t)?`<span>Deadline ${fmtShort(x.dl)}</span>`:''}</div>`}
     <div class="fb-ties ${x.set.length===1?'one':''} ${stack ? 'stack' : ''}">${x.set.map(m=>fbTie(t, m)).join('')}</div>
     ${x.isFinal && only!=='third' && final?.winner && frMode(t)!=='vs' ? `<div class="fb-champ">${ICON.cup}<div><small>Champion</small><b>${esc(playerName(final.winner))}</b></div></div>` : ''}
     ${x.isFinal && only==='third' && thirdMatchOf(t)?.winner ? `<div class="fb-champ bronze">${medalHTML('bronze','3',56)}<div><small>Third place</small><b>${esc(playerName(thirdMatchOf(t).winner))}</b></div></div>` : ''}</div>`;
   const board = frMode(t)==='vs' ? frBoardHTML(t, true) : isFriendly(t) ? frLegendHTML(t) : '';
-  const page = (set, i, n) => fbSheet(t, t.name, `${set.map(x=>esc(x.title)).filter((v,k,a)=>a.indexOf(v)===k).join(' · ')} · ${set.length===1 && set[0].isFinal ? koLabel(finalFmt(t)) : set.every(x=>!x.isFinal) ? koLabel(t.knockoutFormat) : koFmtLabel(t)}`, (i===0 ? board : '') + set.map(x=>blockHTML(x, set.reduce((k, y)=>k + y.set.length, 0) <= 4)).join(''), i+1, n);
+  const page = (set, i, n) => fbSheet(t, set.map(x=>x.title).filter((v,k,a)=>a.indexOf(v)===k).join(' & '), `${set.length===1 && set[0].isFinal ? koLabel(finalFmt(t)) : set.every(x=>!x.isFinal) ? koLabel(t.knockoutFormat) : koFmtLabel(t)}`, (i===0 ? board : '') + set.map(x=>blockHTML(x, set.reduce((k, y)=>k + y.set.length, 0) <= 4, set.length===1)).join(''), i+1, n);
   return fbPack(blocks, page);
 }
 function fbBracket(t){
   if(!t.knockoutBracket?.length){ toast('No bracket to export yet', true); return }
-  EXPORT_CTX.zMax = 3.4;
+  EXPORT_CTX.zMax = 1.25;
   return renderSheets(fbBracketPages(t, t.knockoutBracket.map((_,i)=>i)), FB.w, `${slug(t.name)}_bracket`);
 }
 function fbRound(tid, ri, only){
   const t = STORE.tournaments.find(x=>x.id===tid);
   if(!t?.knockoutBracket?.[ri]){ toast('Round not found', true); return }
   if(only && !roundPart(t.knockoutBracket[ri], only).length){ toast('Match not found', true); return }
-  EXPORT_CTX.zMax = 3.4;
+  EXPORT_CTX.zMax = 1.6;   // a single tie (the Final) may be set larger
   return renderSheets(fbBracketPages(t, [ri], only), FB.w, `${slug(t.name)}_${slug(ONLY_TITLE[only] || roundTitle(t.knockoutBracket[ri], ri))}`);
 }
 
@@ -843,7 +864,7 @@ function fbParticipants(tid){
   if(!regs.length){ toast('No players registered yet', true); return }
   const groupOf = {}; (t.groupData||[]).forEach(g=>g.players.forEach(p=>{ groupOf[p.playerId] = g.name }));
   const list = regs.map((r,i)=>({n:i+1, p: STORE.players.find(x=>x.id===r.playerId) || {name:'Unknown player'}, g: groupOf[r.playerId]}));
-  const page = (part, i, n) => fbSheet(t, t.name, `Participants · ${regs.length} players`,
+  const page = (part, i, n) => fbSheet(t, 'Players', `${regs.length} registered`,
     `<div class="fb-people">${part.map(x=>`<div class="fb-person"><span class="n">${x.n}</span>${renderAvatar(x.p, 50)}<b>${esc(x.p.name)}</b>${x.g && t.format==='group_knockout' ? `<i>Group ${esc(x.g)}</i>` : ''}</div>`).join('')}</div>`, i+1, n);
   return renderSheets(fbPack(list, page, {even:true}), FB.w, `${slug(t.name)}_players`);
 }
@@ -854,21 +875,21 @@ function fbLeaderboard(){
   const top10 = EXPORT_CTX.scope === 'top10';
   // Top 10 keeps everyone tied on 10th place.
   const all = top10 ? ranked.filter(x=>x.rank<=10) : ranked;
-  const page = (part, i, n) => fbSheet(null, top10 ? 'Top 10 Rankings' : 'Community Leaderboard', `${top10 ? 'Community leaderboard' : 'All-time ranking'} by total points${moves.__newest ? ` · updated ${fmtDateTime(moves.__newest)}` : ` · ${fmtDate(new Date())}`}`,
+  const page = (part, i, n) => fbSheet(null, top10 ? 'Top 10' : 'Leaderboard', `Community ranking${moves.__newest ? ` · updated ${fmtShort(moves.__newest)}` : ''}`,
     `<div class="fb-card"><table class="fbt fbt-lb"><colgroup><col class="c-rk"><col><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-pts"></colgroup><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th><img class="i-th" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23D9A21F%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%204.5h9v4.5a4.5%204.5%200%200%201-9%200z%22/%3E%3Cpath%20d%3D%22M7.5%206.5H5a2.5%202.5%200%200%200%202.6%203.5M16.5%206.5H19a2.5%202.5%200%200%201-2.6%203.5M12%2013.5v3.5M8.5%2020h7M9.5%2017h5%22/%3E%3C/svg%3E" alt="Titles"></th><th class="pts">PTS</th></tr></thead><tbody>
       ${part.map(x=>{ const gd = x.s.gf-x.s.ga; return `<tr class="${x.rank<=3 && x.s.pts>0?'top':''}"><td>${rankMark(x)}</td><td class="l nm"><span class="lb-cell"><span class="lb-nm">${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td><td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td><td class="muted">${gd>0?'+':gd<0?'−':''}${Math.abs(gd)}</td><td>${x.s.tourneyWins ? `<span class="fb-title">${x.s.tourneyWins}</span>` : '<span class="dim">–</span>'}</td><td class="pts"><span class="fb-pts ${String(x.s.pts).length>3?'long':''}">${x.s.pts}</span></td></tr>` }).join('')}
     </tbody></table></div>
     <div class="fb-legend small"><b>${ptsLegendHTML()}</b><br>${esc(PTS_RANKING)}${Object.keys(moves).length>2 ? ' Arrows show places gained or lost since the latest results.' : ''}</div>`, i+1, n);
-  return renderSheets(fbPack(all, page, {even:true}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
+  return renderSheets(fbPack(all, page, {even:true, z:0.85}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
 }
 
 function fbHof(){
   const yr = /^y\d{4}$/.test(EXPORT_CTX.scope||'') ? EXPORT_CTX.scope.slice(1) : '';
   const list = hofFiltered().filter(h=>!yr || hofYearOf(h)===yr);
   if(!list.length){ toast('Nothing to export yet', true); return }
-  const page = (part, i, n) => fbSheet(null, yr ? `Hall of Fame ${yr}` : 'Hall of Fame', `${list.length} achievement${list.length===1?'':'s'}${yr ? ` in ${yr}` : ''} · ${fmtDate(new Date())}`,
+  const page = (part, i, n) => fbSheet(null, yr ? `Hall of Fame ${yr}` : 'Hall of Fame', `${list.length} achievement${list.length===1?'':'s'}`,
     `<div class="fb-card fb-list">${part.map(h=>{ const ty = HOF_TYPES[h.type] || HOF_TYPES.award; return `<div class="fb-hof">${medalHTML(ty.cls, ty.medal, 48)}<div class="mid"><b>${esc(hofPlayer(h).name)}</b><span>${esc(hofTitle(h))} · ${esc(h.tournament||'')}</span></div><div class="end"><i>${esc(hofOrg(h))}</i><span>${esc(hofDate(h))||''}</span></div></div>` }).join('')}</div>`, i+1, n);
-  if(list.length <= 6) EXPORT_CTX.zMax = 2;
+  if(list.length <= 6) EXPORT_CTX.zMax = 1.3;
   return renderSheets(fbPack(list, page, {even:true, max:10}), FB.w, yr ? `hall_of_fame_${yr}` : 'hall_of_fame');
 }
 
@@ -876,7 +897,7 @@ function fbDecorated(){
   const ranked = hofRanked(hofTally(hofAll()));
   if(!ranked.length){ toast('Nothing to export yet', true); return }
   const cell = n => n ? `<b>${n}</b>` : '<span class="dim">–</span>';
-  const page = (part, i, n) => fbSheet(null, 'Most Decorated Players', `Hall of Fame · ${ranked.length} players`,
+  const page = (part, i, n) => fbSheet(null, 'Most decorated', `${ranked.length} players with honours`,
     `<div class="fb-card"><table class="fbt"><thead><tr><th>#</th><th class="l">Player</th><th>${medalHTML('gold','1',30)}</th><th>${medalHTML('silver','2',30)}</th><th>${medalHTML('bronze','3',30)}</th><th class="pts">Total</th></tr></thead><tbody>
       ${part.map(x=>`<tr class="${x.rank<=3?'top':''}"><td>${rankBadge(x.rank, MEDAL_BY_RANK[x.rank], x.tied)}</td><td class="l nm">${esc(hofPlayer(x.h).name)}</td><td>${cell(x.champion)}</td><td>${cell(x.runner_up)}</td><td>${cell(x.third)}</td><td class="pts"><span class="fb-pts">${x.total}</span></td></tr>`).join('')}
     </tbody></table></div>
@@ -889,8 +910,8 @@ function fbRules(tid, key){
   const secs = ruleSections(t).filter(s=>!key || s.id===key).filter(s=>key || secHasContent(t, s));
   if(!secs.length){ toast('Nothing to export yet', true); return }
   // A stage stays on one page whenever it fits at a readable size; otherwise rules first, then settings.
-  const wrap = (sec, body) => `<div class="fb-card fb-rulecard"><span class="fb-chip">${esc(secLabel(sec))}</span>${body}</div>`;
-  const sheet = (sec, body, i=1, n=1) => fbSheet(t, t.name, sec.part ? esc(secLabel(sec)) : `${esc(sec.title)} · Rules &amp; match settings`, wrap(sec, body), i, n);
+  const wrap = (sec, body) => `<div class="fb-card fb-rulecard">${body}</div>`;
+  const sheet = (sec, body, i=1, n=1) => fbSheet(t, sec.title, sec.part==='rules' ? 'Rules' : sec.part==='settings' ? 'Match settings' : 'Rules &amp; match settings', wrap(sec, body), i, n);
   const fits = (sec, body) => fbMeasure(sheet(sec, body), 0.85) <= FB.h;
   const parts = [];
   secs.forEach(sec=>{
@@ -914,7 +935,7 @@ function fbRules(tid, key){
       else { if(set.length) parts.push({sec, body: setHTML}); if(rounds.length) parts.push({sec, body: dlHTML}) }
     }
   });
-  EXPORT_CTX.zPerPage = true; EXPORT_CTX.zMax = 2.4;   // short stages (Final, tie-breaker) use bigger text instead of empty space
+  EXPORT_CTX.zPerPage = true; EXPORT_CTX.zMax = 1.3;
   return renderSheets(parts.map((pt, i)=>sheet(pt.sec, pt.body, i+1, parts.length)), FB.w, `${slug(t.name)}_${key ? slug(secLabel(secs[0])) + "_" : ""}rules`);
 }
 
@@ -941,8 +962,8 @@ function fbStats(tid){
       <div><span>Draws</span><b>${draws}</b></div>
     </div>`;
   const unb = `<div class="fsr"><div class="fsr-h"><b>Still unbeaten</b><span>${defs.minNote ? defs.minNote.toLowerCase() : 'no defeats'}</span></div><div class="fb-unb">${unbeaten.length ? unbeaten.slice(0,10).map(r=>`<span>${esc(statPlayer(r.id).name)} <i>${r.w}W ${r.d}D</i></span>`).join('') + (unbeaten.length>10?`<span>+${unbeaten.length-10} more</span>`:'') : '<span>Nobody yet</span>'}</div></div>`;
-  const p1 = fbSheet(t, t.name, `Tournament stats · ${matches.length} matches played`, (isFriendly(t) ? frStatsHTML(t) : '') + nums + `<div class="fsg">${defs.list.map(d=>fbStatCard(d, rows)).join('')}</div>`, 1, 2);
-  const p2 = fbSheet(t, t.name, `Tournament stats · Match records`, recBlock(biggestAll, 'Biggest win', `${maxMargin} goal margin`) + recBlock(highestAll, 'Highest-scoring match', `${maxGoals} goals`) + unb, 2, 2);
+  const p1 = fbSheet(t, 'Tournament stats', `${matches.length} matches played`, (isFriendly(t) ? frStatsHTML(t) : '') + nums + `<div class="fsg">${defs.list.map(d=>fbStatCard(d, rows)).join('')}</div>`, 1, 2);
+  const p2 = fbSheet(t, 'Match records', `${matches.length} matches played`, recBlock(biggestAll, 'Biggest win', `${maxMargin} goal margin`) + recBlock(highestAll, 'Highest-scoring match', `${maxGoals} goals`) + unb, 2, 2);
   EXPORT_CTX.zPerPage = true;
   return renderSheets([p1, p2], FB.w, `${slug(t.name)}_stats`);
 }
@@ -973,7 +994,7 @@ function fbPlayerFixtures(t, pid){
   const grpCard = f => `<div class="fb-pfc">${res(f.result)}<div class="mid"><b>${esc(f.opponent ? playerName(f.opponent) : 'TBD')}</b></div><span class="sc ${f.score && f.result!=='np'?'':'pending'}">${f.result==='np' ? 'NP' : f.score ? esc(f.score.replace(' - ','–')) : 'Pending'}</span></div>`;
   const koRow = f => `<div class="fb-pko">${res(f.result)}<div class="mid"><span class="rd">${esc(f.stage||'')}</span><b>vs ${esc(f.opponent ? playerName(f.opponent) : 'TBD')}</b>${f.detail?`<small>${esc(f.detail)}</small>`:''}</div><span class="sc ${f.score?'':'pending'}">${f.score ? esc(f.score.replace(' - ','–').replace(/ (agg|games)$/,'')) + (/ agg$/.test(f.score)?'<i>agg</i>':/ games$/.test(f.score)?'<i>games</i>':'') : 'Pending'}</span></div>`;
   const grpTitle = t.format==='league' ? 'League' : (grp[0]?.stage || 'Group stage');
-  const page = fbSheet(t, playerName(pid), `${esc(t.name)} · All results`,
+  const page = fbSheet(t, playerName(pid), 'All results',
     `<div class="fb-psum">
       <div><span>Played</span><b>${done.length}</b></div>
       <div><span>W · D · L</span><b>${W}<i>·</i>${D}<i>·</i>${L}</b></div>
@@ -1490,8 +1511,8 @@ async function sheetReady(sheet){
 const EXPORT_SCALE = 2;
 /* Exports follow the app's theme: dark exports in dark mode, light exports in light mode. */
 const exportBg = ()=> document.documentElement.dataset.theme==='dark' ? '#0A1120' : '#EEF2F8';
-function sheetCanvas(sheet, W, H, scale){
-  return html2canvas(sheet, { backgroundColor:exportBg(), scale, useCORS:true, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40 });
+function sheetCanvas(sheet, W, H, scale, bg){
+  return html2canvas(sheet, { backgroundColor:bg || exportBg(), scale, useCORS:true, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40 });
 }
 async function captureSheet(sheet, filename, W, H, scale){
   const canvas = await sheetCanvas(sheet, W, H, scale);
@@ -3066,8 +3087,8 @@ function exportFriendlyTeams(tid){
       <div class="ftm-h">${frCrest(t, i, 'calc(56px*var(--z))')}<div><b>${esc(tm.name)}</b><span>${ps.length} players</span></div></div>
       <ol class="ftm-list ${cols===3?'c3':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},1fr)">${ps.map((pid,k)=>`<li class="${k%rows===0?'top':''}"><span class="ftm-n">${k+1}</span><span class="ftm-av">${renderAvatar(statPlayer(pid), 40)}</span><span class="ftm-nm">${esc(playerName(pid))}</span></li>`).join('')}</ol>
     </section>` };
-  EXPORT_CTX.zMax = 2.2; EXPORT_CTX.zMin = 0.56;   // very big teams may go a little smaller so everything stays on one page
-  const page = fbSheet(t, t.name, frKindLabel(t), `<div class="ftm-wrap ${stacked?'stacked':''}">${team(0)}${team(1)}</div>`, 1, 1);
+  EXPORT_CTX.zMax = 1.3; EXPORT_CTX.zMin = 0.56;   // very big teams may go a little smaller so everything stays on one page
+  const page = fbSheet(t, 'Teams', frKindLabel(t), `<div class="ftm-wrap ${stacked?'stacked':''}">${team(0)}${team(1)}</div>`, 1, 1);
   return renderSheets([page], FB.w, `${slug(t.name)}_teams`);
 }
 
@@ -3083,7 +3104,6 @@ function exportFriendlyPoster(tid){
     const fs = Math.max(22, Math.min(38, Math.floor(190 / (longest*0.66))));
     const side = i => `<div class="fpo-team ${lead===i?'w':''}">${frCrest(t, i, 'calc(150px*var(--z))', 'fpo-crest')}<b style="font-size:calc(${fs}px*var(--z))">${esc(frTeamName(t, i))}</b></div>`;
     body = `<div class="fpo">
-      <div class="fpo-kick">Final result</div>
       <div class="fpo-board">${side(0)}<div class="fpo-sc"><span class="${lead===0?'w':''}">${s.ties[0]}</span><i>–</i><span class="${lead===1?'w':''}">${s.ties[1]}</span></div>${side(1)}</div>
       <div class="fpo-win">${lead<0 ? 'All square' : `${ICON.cup}<span>${esc(frTeamName(t, lead))} win</span>`}</div>
       <div class="fpo-facts">
@@ -3101,7 +3121,6 @@ function exportFriendlyPoster(tid){
       ${pid && frTeamOf(t, pid)>=0 ? `<span class="fpo-tm">${frCrest(t, frTeamOf(t, pid), 'calc(30px*var(--z))')}${esc(frTeamName(t, frTeamOf(t, pid)))}</span>` : ''}
       <div class="fpo-plinth">${k}</div></div>`;
     body = `<div class="fpo">
-      <div class="fpo-kick">Final standings</div>
       <div class="fpo-podium">${step(r, 2, medalHTML('silver','2',44), 'Runner-up')}${step(c, 1, `<span class="fpo-cup">${ICON.cup}</span>`, 'Champion')}${step(th, 3, medalHTML('bronze','3',44), '3rd place')}</div>
       <div class="fpo-facts">
         <div><span>Players</span><b>${t.friendly.size*2}</b></div>
@@ -3112,7 +3131,7 @@ function exportFriendlyPoster(tid){
     </div>`;
   }
   EXPORT_CTX.zMax = 1.3;
-  const page = fbSheet(t, t.name, `${frKindLabel(t)}${t.completedAt ? ` · ${fmtDate(t.completedAt)}` : ''}`, body, 1, 1);
+  const page = fbSheet(t, vs ? 'Final result' : 'Final standings', `${frKindLabel(t)}${t.completedAt ? ` · ${fmtDate(t.completedAt)}` : ''}`, body, 1, 1);
   return renderSheets([page], FB.w, `${slug(t.name)}_result`);
 }
 
@@ -5674,8 +5693,8 @@ function exportH2H(){
     <div class="fb-card fb-h2h-comp"><div class="fb-h2h-h">Career comparison</div>${h2hCareerBody(D)}</div></div>`;
   const rows = D.matches.map(m=>`<div class="fbf"><span class="a ${m.ga>m.gb?'w':''}">${esc(pa.name)}</span><span class="sc">${m.ga} – ${m.gb}</span><span class="b ${m.gb>m.ga?'w':''}">${esc(pb.name)}</span></div><div class="fb-h2h-st">${esc(m.t.name)} · ${esc(m.stage)}</div>`);
   const title = `${pa.name} vs ${pb.name}`;
-  const first = fbSheet(null, title, 'Head to head · live and completed tournaments', hero + comp, 1, 1);
-  const more = n ? fbPack(D.matches.map((_,i)=>rows[i]), (set, i, k)=>fbSheet(null, title, 'Head to head · match results', `<div class="fb-card"><div class="fb-md">Match results</div>${set.join('')}</div>`, i+1, k)) : [];
+  const first = fbSheet(null, title, 'Head to head', hero + comp, 1, 1);
+  const more = n ? fbPack(D.matches.map((_,i)=>rows[i]), (set, i, k)=>fbSheet(null, title, 'Head to head · results', `<div class="fb-card"><div class="fb-md">Match results</div>${set.join('')}</div>`, i+1, k)) : [];
   EXPORT_CTX.zPerPage = true;
   return renderSheets(fbRenumber([first, ...more]), FB.w, `h2h_${slug(pa.name)}_vs_${slug(pb.name)}`);
 }

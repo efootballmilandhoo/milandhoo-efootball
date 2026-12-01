@@ -1,0 +1,219 @@
+/* =========================================================
+   SOCIAL POSTERS (Facebook / Instagram exports, 1080 × 1350)
+   One look for every export, whatever theme the app is in.
+
+   Palette
+     Pitch night  #0A1630  page
+     Panel        #11213F  the few boxed things (knockout ties, stat cards)
+     MG blue      #2E6BFF  highlights: qualified rows, winners' scores, rule numbers
+     Sky          #7FD6FF  small accents (from the community and S13 crests)
+     Chalk        #F3F6FC  main text
+     Mist         #8E9DBD  secondary text
+     Trophy gold  #F5C542  only for champions and titles
+
+   Principles
+   - One headline per poster (what this image is), one short line of detail, then the content.
+   - Content sits on the page with hairlines between rows; boxes only where a thing is a unit (a tie, a stat card).
+   - A fixed type scale. Spare height becomes air around rows, never bigger text.
+   - Every rule is scoped to .xs.fb so the app itself is untouched.
+   ========================================================= */
+
+.xs.fb{
+  --bg:#0A1630; --ink:#F3F6FC; --text-2:#C6D0E5; --muted:#8E9DBD;
+  --divider:rgba(255,255,255,.09); --line:rgba(255,255,255,.14); --border:rgba(255,255,255,.12);
+  --surface:#11213F; --surface-2:#142749; --surface-3:#1B3058;
+  --primary:#2E6BFF; --primary-dark:#8FBCFF; --primary-tint:#152B55; --primary-bright:#5B8CFF;
+  --navy:#1B3A78; --sky:#7FD6FF;
+  --gold:#F5C542; --gold-ink:#F5C542; --gold-pale:#2B2410; --gold-line:#7C6216;
+  --on-navy-muted:#8E9DBD; --on-navy-soft:#C6D0E5;
+  padding:56px 64px 40px;background:#0A1630;color:var(--ink)}
+.xs.fb .fbp.pz{gap:36px;min-height:1254px}
+
+/* ---------- Header ---------- */
+.xs.fb .pz-head{display:flex;flex-direction:column;gap:12px}
+.xs.fb .pz-top{display:flex;align-items:center;gap:16px;min-height:56px}
+.xs.fb .pz-tlogo{width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none;display:inline-flex}
+.xs.fb .pz-tlogo img{width:100%;height:100%;object-fit:cover}
+.xs.fb .pz-kicker{flex:1;min-width:0;font-size:24px;font-weight:600;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs.fb .pz-mark{flex:none;display:inline-flex}
+.xs.fb .pz-mark .logo-mark{width:56px !important;height:56px !important;border-radius:14px}
+.xs.fb .pz-title{margin:8px 0 0;font-family:var(--font-display);font-weight:800;font-size:92px;line-height:.92;letter-spacing:.005em;text-transform:uppercase;color:#FFFFFF;overflow:hidden}
+.xs.fb .pz-meta{font-size:26px;font-weight:500;color:var(--muted);line-height:1.35}
+.xs.fb .pz-meta b{color:var(--ink);font-weight:700}
+.xs.fb .pz-head::after{content:"";display:block;width:88px;height:6px;border-radius:3px;background:var(--primary);margin-top:10px}
+
+/* ---------- Footer ---------- */
+.xs.fb .pz-foot{display:flex;align-items:center;gap:28px;margin-top:auto;padding-top:22px;border-top:1px solid var(--line);font-size:19px;font-weight:600;color:var(--muted)}
+.xs.fb .pz-soc{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.xs.fb .pz-soc svg{width:21px;height:21px;color:var(--sky)}
+.xs.fb .pz-page{margin-left:auto;font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:.04em;color:var(--text-2)}
+
+/* ---------- Body: content is centred in the space between header and footer ---------- */
+.xs.fb .fb-body{justify-content:center;gap:calc(28px*var(--z))}
+
+/* Cards become open sections; ties and stat cards keep a quiet panel */
+.xs.fb .fb-card{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+.xs.fb .fb-note{background:transparent;border:1px solid var(--line);border-radius:14px;color:var(--text-2)}
+.xs.fb .fb-note b{color:var(--ink)}
+.xs.fb .fb-note svg{color:var(--sky)}
+.xs.fb .fb-legend{color:var(--muted)}
+.xs.fb .fb-legend b{color:var(--text-2)}
+
+/* ---------- Tables (standings, leaderboard, most decorated) ---------- */
+.xs.fb .fbt th{font-size:calc(17px*var(--z));font-weight:700;letter-spacing:.04em;text-transform:none;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:calc(14px*var(--z))}
+.xs.fb .fbt td{color:var(--ink);border-bottom:1px solid var(--divider);font-size:calc(26px*var(--z))}
+.xs.fb .fbt th, .xs.fb .fbt td{padding-left:calc(11px*var(--z));padding-right:calc(11px*var(--z))}
+.xs.fb .fbt td.nm{font-weight:600}
+.xs.fb .fbt td.muted{color:var(--muted)}
+.xs.fb .fbt tr.q td, .xs.fb .fbt tr.top td{background:transparent}
+.xs.fb .fbt td:first-child, .xs.fb .fbt th:first-child{border-left:4px solid transparent}
+.xs.fb .fbt tr.q td:first-child, .xs.fb .fbt tr.top td:first-child{border-left-color:var(--primary)}
+.xs.fb .fbt th.pts{color:var(--sky)}
+.xs.fb .fbt td.pts b{color:#FFFFFF}
+.xs.fb .fbt .dim{color:#3D4E70}
+.xs.fb .fb-pos{background:transparent;color:var(--muted);border-radius:0;font-family:var(--font-display);font-size:calc(26px*var(--z))}
+.xs.fb .fb-pos.q{background:transparent;color:var(--sky)}
+.xs.fb .fb-q{background:var(--primary);color:#FFFFFF}
+.xs.fb .fb-pts{background:transparent !important;color:#FFFFFF !important;padding:0;min-width:0;font-size:calc(34px*var(--z))}
+.xs.fb .fbt tr.top .fb-pts{color:var(--sky) !important}
+.xs.fb .fb-title{background:var(--gold-pale);color:var(--gold);border-color:var(--gold-line)}
+
+/* ---------- Fixture rows ---------- */
+.xs.fb .fb-md{color:var(--sky);font-size:calc(18px*var(--z));letter-spacing:.06em;font-weight:700;text-transform:uppercase;padding-top:calc(20px*var(--z))}
+.xs.fb .fbf{color:var(--text-2);font-weight:500;border-bottom:1px solid var(--divider)}
+.xs.fb .fbf .w{color:#FFFFFF;font-weight:700}
+.xs.fb .fbf .sc{background:var(--primary);color:#FFFFFF;border-radius:10px}
+.xs.fb .fbf .sc.pending{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.xs.fb .fbp-mid{background:transparent;border:1px solid var(--line)}
+.xs.fb .fbp-mid small{color:var(--sky)}
+.xs.fb .fbp-mid b{color:var(--muted)}
+
+/* ---------- Knockout ties ---------- */
+.xs.fb .fb-round-h b{color:#FFFFFF;text-transform:uppercase}
+.xs.fb .fb-round-h span{color:var(--sky);font-weight:600}
+.xs.fb .fbk{background:var(--surface);border:0;border-radius:18px}
+.xs.fb .fbk-h{color:var(--muted)}
+.xs.fb .fbk-row{color:var(--text-2);font-weight:500}
+.xs.fb .fbk-row + .fbk-row{border-top:1px solid var(--divider)}
+.xs.fb .fbk-row.w{background:transparent;color:#FFFFFF;font-weight:700}
+.xs.fb .fbk-row .tot{color:var(--muted)}
+.xs.fb .fbk-row.w .tot{color:var(--sky)}
+.xs.fb .fbk-row .lg.won{color:#FFFFFF}
+.xs.fb .fbk-note{background:transparent;color:var(--muted);border-top:1px solid var(--divider)}
+.xs.fb .fb-champ{background:transparent;border:1px solid var(--gold-line);border-radius:20px}
+.xs.fb .fb-champ small{color:var(--gold);letter-spacing:.08em}
+.xs.fb .fb-champ b{color:#FFFFFF}
+.xs.fb .fb-champ.bronze{background:transparent;border-color:#7A4A2C}
+.xs.fb .fb-champ.bronze small{color:#E9A877}
+
+/* ---------- Players list ---------- */
+.xs.fb .fb-people{column-gap:calc(40px*var(--z));row-gap:0}
+.xs.fb .fb-person{background:transparent;border:0;border-bottom:1px solid var(--divider);border-radius:0;padding-left:0;padding-right:0}
+.xs.fb .fb-person .n{color:var(--muted);font-family:var(--font-display);font-size:calc(22px*var(--z))}
+.xs.fb .fb-person b{color:var(--ink);font-weight:600}
+.xs.fb .fb-person i{background:transparent;color:var(--sky);padding:0;font-weight:600}
+
+/* ---------- Hall of Fame ---------- */
+.xs.fb .fb-list{padding:0}
+.xs.fb .fb-hof{border-bottom:1px solid var(--divider);gap:calc(26px*var(--z))}
+.xs.fb .fb-hof .mid b{font-family:var(--font-display);font-weight:700;font-size:calc(38px*var(--z));color:#FFFFFF;line-height:1.05}
+.xs.fb .fb-hof .mid span{color:var(--muted);font-size:calc(21px*var(--z))}
+.xs.fb .fb-hof .end{gap:calc(6px*var(--z))}
+.xs.fb .fb-hof .end i{background:transparent;color:var(--sky);padding:0;font-weight:700;font-size:calc(18px*var(--z));letter-spacing:.04em}
+.xs.fb .fb-hof .end span{color:var(--text-2);font-size:calc(20px*var(--z))}
+
+/* ---------- Player fixtures ---------- */
+.xs.fb .fb-psum{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.xs.fb .fb-psum > div{background:transparent;border:0;border-radius:0;padding:calc(16px*var(--z)) 8px}
+.xs.fb .fb-psum > div + div{border-left:1px solid var(--divider)}
+.xs.fb .fb-psum span{color:var(--muted);letter-spacing:.04em;font-weight:700}
+.xs.fb .fb-psum b{color:#FFFFFF}
+.xs.fb .fb-psum .hl{background:transparent}
+.xs.fb .fb-psum .hl span{color:var(--gold)}
+.xs.fb .fb-psum .hl b{color:var(--gold)}
+.xs.fb .fb-psec-h b{color:#FFFFFF}
+.xs.fb .fb-psec-h span{color:var(--muted)}
+.xs.fb .fb-pfc, .xs.fb .fb-pko{background:transparent;border:0;border-bottom:1px solid var(--divider);border-radius:0;padding-left:0;padding-right:0}
+.xs.fb .fb-pfgrid{column-gap:calc(40px*var(--z));row-gap:0}
+.xs.fb .fb-pkos{gap:0}
+.xs.fb .fb-pfc .mid b, .xs.fb .fb-pko .mid b{color:var(--ink);font-weight:600}
+.xs.fb .fb-pko .rd{color:var(--sky)}
+.xs.fb .fb-pfc .sc, .xs.fb .fb-pko .sc{color:#FFFFFF}
+.xs.fb .fb-res{border-radius:10px}
+.xs.fb .fb-res.win{background:#123A2A;color:#6EE0A6}
+.xs.fb .fb-res.loss{background:#3A1A22;color:#FF8F96}
+.xs.fb .fb-res.draw{background:#22314F;color:#C6D0E5}
+.xs.fb .fb-res.p, .xs.fb .fb-res.np{background:transparent;border:1px solid var(--line);color:var(--muted)}
+
+/* ---------- Rules ---------- */
+.xs.fb .fb-rulecard{padding:0;gap:calc(34px*var(--z))}
+.xs.fb .fb-sec h3{color:var(--sky);font-family:var(--font-body);font-weight:700;font-size:calc(20px*var(--z));letter-spacing:.06em}
+.xs.fb .fb-sec h3::before{display:none}
+.xs.fb .fb-rules{gap:0}
+.xs.fb .fb-rules li{background:transparent;border:0;border-bottom:1px solid var(--divider);border-radius:0;padding:calc(16px*var(--z)) 0;color:var(--ink);font-size:calc(26px*var(--z))}
+.xs.fb .fb-rules li::before{background:transparent;color:var(--primary-bright);font-family:var(--font-display);font-size:calc(32px*var(--z));text-align:left;line-height:1.1;height:auto}
+.xs.fb .fb-set{gap:0;column-gap:calc(40px*var(--z))}
+.xs.fb .fb-set > div{background:transparent;border:0;border-bottom:1px solid var(--divider);border-radius:0;padding:calc(16px*var(--z)) 0}
+.xs.fb .fb-set span{color:var(--muted)}
+.xs.fb .fb-set b{color:#FFFFFF}
+
+/* ---------- Stats ---------- */
+.xs.fb .fsn{background:transparent;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0}
+.xs.fb .fsn > div + div{border-left:1px solid var(--divider)}
+.xs.fb .fsn span{color:var(--muted);letter-spacing:.04em}
+.xs.fb .fsn b{color:#FFFFFF}
+.xs.fb .fsc, .xs.fb .fsr{background:var(--surface);border:0;border-radius:18px}
+.xs.fb .fsc-h .si{display:none}
+.xs.fb .fsc-h b{color:#FFFFFF}
+.xs.fb .fsc-h small{color:var(--muted)}
+.xs.fb .fsc-row{color:var(--text-2)}
+.xs.fb .fsc-row.top{background:transparent}
+.xs.fb .fsc-row.top .fsc-nm{color:#FFFFFF}
+.xs.fb .fsc-row.top .fsc-rk{background:var(--primary);color:#FFFFFF}
+.xs.fb .fsc-rk{background:transparent;color:var(--muted)}
+.xs.fb .fsc-row b{color:#FFFFFF}
+.xs.fb .fsc-row.top b{color:var(--sky)}
+.xs.fb .fsr-h b{color:#FFFFFF}
+.xs.fb .fsr-h span{color:var(--sky)}
+.xs.fb .fb-unb span{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.xs.fb .fb-unb i{color:#6EE0A6}
+
+/* ---------- Friendly: board, poster, teams ---------- */
+.xs.fb .fr-board{background:transparent;border:0;padding-left:0;padding-right:0}
+.xs.fb .fr-board .fr-num{background:var(--surface);box-shadow:none;color:#FFFFFF}
+.xs.fb .fr-board .fr-num.trail{color:var(--muted)}
+.xs.fb .fpo-board{background:transparent;border:0;box-shadow:none}
+.xs.fb .fpo-team b{color:#FFFFFF}
+.xs.fb .fpo-team.w b, .xs.fb .fpo-sc span.w{color:var(--gold)}
+.xs.fb .fpo-sc span{color:#FFFFFF}
+.xs.fb .fpo-crest{box-shadow:none}
+.xs.fb .fpo-win{background:transparent;border:1px solid var(--gold-line);color:var(--gold)}
+.xs.fb .fpo-facts div{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0}
+.xs.fb .fpo-facts span{color:var(--muted);letter-spacing:.04em}
+.xs.fb .fpo-facts b{color:#FFFFFF}
+.xs.fb .fpo-tm{background:transparent;border:1px solid var(--line);color:var(--text-2)}
+.xs.fb .fpo-av .player-avatar{border-color:#0A1630;box-shadow:none}
+.xs.fb .fpo-step small{color:var(--muted);letter-spacing:.06em}
+.xs.fb .fpo-step b{color:#FFFFFF}
+.xs.fb .fpo-plinth{background:var(--surface) !important;color:var(--text-2)}
+.xs.fb .fpo-step.s1 .fpo-plinth{background:var(--gold) !important;color:#2A1E00}
+.xs.fb .ftm{background:transparent;border:0;border-radius:0}
+.xs.fb .ftm-h{background:transparent;border-bottom:1px solid var(--line);padding-left:0;padding-right:0}
+.xs.fb .ftm-h b{color:#FFFFFF}
+.xs.fb .ftm-h span{color:var(--muted);letter-spacing:.04em}
+.xs.fb .ftm-list{padding-left:0;padding-right:0}
+.xs.fb .ftm-list li{border-top:1px solid var(--divider)}
+.xs.fb .ftm-n{color:var(--muted)}
+.xs.fb .ftm-nm{color:var(--ink);font-weight:600}
+
+/* ---------- Head to head ---------- */
+.xs.fb .fb-h2h-hero{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding-left:0;padding-right:0}
+.xs.fb .fb-h2h-hero .s .player-avatar{box-shadow:none}
+.xs.fb .fb-h2h-comp{background:var(--surface);border:0;border-radius:18px}
+.xs.fb .fb-h2h-h{color:var(--sky);font-family:var(--font-body);font-weight:700;font-size:calc(19px*var(--z));letter-spacing:.06em}
+.xs.fb .fb-h2h-h::before{display:none}
+.xs.fb .fb-h2h-st{color:var(--muted)}
+.xs.fb :is(.h2h-mid span,.h2h-chips span,.h2h-best span,.fb-h2h-hero .lbl){text-transform:none;letter-spacing:.02em}
+.xs.fb .fb-h2h-cards .h2h-mid span{font-size:calc(16px*var(--z))}
+.xs.fb .h2h-chips span{background:transparent;border:1px solid var(--line);color:var(--text-2)}
+.xs.fb .h2h-best > div{background:transparent;border:1px solid var(--divider)}
