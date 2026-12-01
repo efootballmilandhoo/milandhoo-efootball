@@ -62,7 +62,8 @@
 /* ---------- Tables (standings, leaderboard, most decorated) ---------- */
 .xs.fb .fbt th{font-size:calc(17px*var(--z));font-weight:700;letter-spacing:.04em;text-transform:none;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:calc(14px*var(--z))}
 .xs.fb .fbt td{color:var(--ink);border-bottom:1px solid var(--divider);font-size:calc(26px*var(--z))}
-.xs.fb .fbt th, .xs.fb .fbt td{padding-left:calc(11px*var(--z));padding-right:calc(11px*var(--z))}
+.xs.fb .fbt th, .xs.fb .fbt td{padding-left:calc(9px*var(--z));padding-right:calc(9px*var(--z))}
+.xs.fb .fbt td.nm{max-width:none}
 .xs.fb .fbt td.nm{font-weight:600}
 .xs.fb .fbt td.muted{color:var(--muted)}
 .xs.fb .fbt tr.q td, .xs.fb .fbt tr.top td{background:transparent}
@@ -217,3 +218,10 @@
 .xs.fb .fb-h2h-cards .h2h-mid span{font-size:calc(16px*var(--z))}
 .xs.fb .h2h-chips span{background:transparent;border:1px solid var(--line);color:var(--text-2)}
 .xs.fb .h2h-best > div{background:transparent;border:1px solid var(--divider)}
+
+/* Points key under the leaderboard: four values in a row, one short line below */
+.xs.fb .pz-key{display:flex;flex-direction:column;align-items:center;gap:calc(14px*var(--z));text-align:center}
+.xs.fb .pz-key-pts{display:flex;justify-content:center;gap:calc(34px*var(--z))}
+.xs.fb .pz-key-pts span{display:inline-flex;align-items:baseline;gap:calc(8px*var(--z));font-size:calc(21px*var(--z));font-weight:600;color:var(--muted)}
+.xs.fb .pz-key-pts b{font-family:var(--font-display);font-weight:800;font-size:calc(32px*var(--z));color:#FFFFFF}
+.xs.fb .pz-key p{margin:0;font-size:calc(19px*var(--z));color:var(--muted);line-height:1.4}

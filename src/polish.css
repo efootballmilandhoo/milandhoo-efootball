@@ -165,3 +165,41 @@
 .app .hof-hero-stats div{background:transparent;border-radius:0;padding:4px 18px;border-left:1px solid rgba(255,255,255,.14)}
 .app .hof-hero-stats div:first-child{border-left:0}
 .app .hof-hero-stats span{font-size:12px;font-weight:500}
+
+/* ---------- Hall of Fame: one trophy per card, said in plain words ---------- */
+.app .hf-hint{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.app .hf-year{display:flex;flex-direction:column;gap:12px}
+.app .hf-year-h{display:flex;align-items:baseline;gap:12px;margin:6px 0 0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;color:var(--ink)}
+.app .hf-year-h span{font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--muted)}
+.app .hf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:900px){ .app .hf-grid{grid-template-columns:minmax(0,1fr)} }
+.app .hf-item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;column-gap:14px;padding:16px;border:1px solid var(--border);border-radius:var(--r-sec);background:var(--surface)}
+
+.app .hf-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.app .hf-who{display:flex;align-items:center;gap:8px;min-width:0}
+.app .hf-who .player-avatar{flex:none}
+.app .hf-who b{font-size:16px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .hf-say{font-size:14px;line-height:1.4;color:var(--text-2);overflow-wrap:break-word}
+.app .hf-say b{font-weight:600;color:var(--ink)}
+.app .hf-note{font-size:12px;color:var(--muted)}
+.app .hf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;font-weight:500;color:var(--muted)}
+.app .hf-meta > span + span{padding-left:10px;border-left:1px solid var(--border)}
+.app .hf-org.other{color:var(--primary-dark)}
+.app .hf-actions{display:flex;gap:2px;margin:-6px -8px 0 0}
+.app .hf-badge, .app .hof-row .hf-badge{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;font-family:var(--font-display);font-weight:800;font-size:22px;line-height:1;flex:none}
+.app .hof-row .hf-badge{width:30px;height:30px;font-size:16px}
+.app .hof-row .hf-badge svg{width:17px;height:17px}
+.app .hf-badge.gold{background:var(--gold-tint);color:var(--gold-ink)}
+.app .hf-badge.silver{background:#E8EDF5;color:#3E4A63}
+.app .hf-badge.bronze{background:#F7E3D2;color:#8A4A1C}
+.app .hf-badge.award{background:var(--purple-tint);color:var(--purple-ink)}
+:root[data-theme="dark"] .app .hf-badge.silver{background:#26324A;color:#D3DBEA}
+:root[data-theme="dark"] .app .hf-badge.bronze{background:#3A2618;color:#F0B488}
+.app .hof-row .hf-say{font-size:12px;color:var(--muted)}
+.app .hof-row .hf-say b{font-weight:600;color:var(--text-2)}
+.app .hof-hero-stats{flex-wrap:wrap;row-gap:8px}
+@media(max-width:600px){
+  .app .hof-hero-stats{display:grid;grid-template-columns:1fr 1fr;row-gap:14px;width:100%}
+  .app .hof-hero-stats div{border-left:0;padding:0 4px}
+  .app .hof-hero-stats span{white-space:nowrap}
+}

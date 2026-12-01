@@ -650,7 +650,7 @@ function pzFitTitle(sheet){
 /* Height a Facebook page would have, measured off-screen. */
 const FB_Z = {min:0.72, max:1.2};   // posters keep a calm, designed type size; space goes to air, not to bigger text
 function fbSetZ(sheet, z, measuring){ const p = sheet.querySelector('.fbp'); if(!p) return; p.style.setProperty('--z', z.toFixed(3)); p.style.minHeight = measuring ? '0' : '' }
-function fbFits(sheet, z){ fbSetZ(sheet, z, true); return sheet.scrollHeight <= FB.h && [...sheet.querySelectorAll('.fb-card')].every(c=>c.scrollWidth <= c.clientWidth + 1) && [...sheet.querySelectorAll('.fbk-row .nm, .fbt-lb .lb-nm')].every(n=>n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1) && [...sheet.querySelectorAll('.ftm-nm')].every(n=>n.scrollWidth <= n.clientWidth + 1) }
+function fbFits(sheet, z){ fbSetZ(sheet, z, true); return sheet.scrollHeight <= FB.h && [...sheet.querySelectorAll('.fb-card')].every(c=>c.scrollWidth <= c.clientWidth + 1) && [...sheet.querySelectorAll('.fbk-row .nm, .fbt-lb .lb-nm')].every(n=>n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1) && [...sheet.querySelectorAll('.fbt td.nm')].every(n=>n.scrollWidth <= n.clientWidth) && [...sheet.querySelectorAll('.ftm-nm')].every(n=>n.scrollWidth <= n.clientWidth + 1) }
 /* Largest text size (within limits) at which this page's content fits 1080 × 1350. */
 function fbBestZ(sheet){
   if(!sheet.querySelector('.fbp')) return 1;
@@ -879,7 +879,8 @@ function fbLeaderboard(){
     `<div class="fb-card"><table class="fbt fbt-lb"><colgroup><col class="c-rk"><col><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-pts"></colgroup><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th><img class="i-th" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23D9A21F%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%204.5h9v4.5a4.5%204.5%200%200%201-9%200z%22/%3E%3Cpath%20d%3D%22M7.5%206.5H5a2.5%202.5%200%200%200%202.6%203.5M16.5%206.5H19a2.5%202.5%200%200%201-2.6%203.5M12%2013.5v3.5M8.5%2020h7M9.5%2017h5%22/%3E%3C/svg%3E" alt="Titles"></th><th class="pts">PTS</th></tr></thead><tbody>
       ${part.map(x=>{ const gd = x.s.gf-x.s.ga; return `<tr class="${x.rank<=3 && x.s.pts>0?'top':''}"><td>${rankMark(x)}</td><td class="l nm"><span class="lb-cell"><span class="lb-nm">${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td><td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td><td class="muted">${gd>0?'+':gd<0?'−':''}${Math.abs(gd)}</td><td>${x.s.tourneyWins ? `<span class="fb-title">${x.s.tourneyWins}</span>` : '<span class="dim">–</span>'}</td><td class="pts"><span class="fb-pts ${String(x.s.pts).length>3?'long':''}">${x.s.pts}</span></td></tr>` }).join('')}
     </tbody></table></div>
-    <div class="fb-legend small"><b>${ptsLegendHTML()}</b><br>${esc(PTS_RANKING)}${Object.keys(moves).length>2 ? ' Arrows show places gained or lost since the latest results.' : ''}</div>`, i+1, n);
+    <div class="pz-key"><div class="pz-key-pts"><span><b>3</b>Win</span><span><b>1</b>Draw</span><span><b>0</b>Loss</span><span><b>+10</b>Champion</span></div>
+      <p>Equal points: better goal difference ranks higher${Object.keys(moves).length>2 ? ' · arrows show places moved since the last results' : ''}</p></div>`, i+1, n);
   return renderSheets(fbPack(all, page, {even:true, z:0.85}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
 }
 
@@ -1027,7 +1028,7 @@ const PTS = {win:3, draw:1, loss:0, koBonus:0, place:{champion:10, runner_up:0, 
 const PLACE_RANK = {champion:4, runner_up:3, third:2, fourth:1};
 function ptsLegendHTML(){ const [h, rest] = PTS_LEGEND.split(': '); return `${esc(h)}: ` + rest.split(' | ').map(x=>`<span style="white-space:nowrap">${esc(x)}</span>`).join(' | ') }
 const PTS_LEGEND = 'Ranking Points: Win +3 | Draw +1 | Loss 0 | Champion +10';
-const PTS_RANKING = 'Only tournaments organised by MG count, friendlies included. Highest total points first.';
+const PTS_RANKING = 'Equal points: better goal difference ranks higher. Only MG tournaments count.';
 /* With a cutoff (ISO time), results entered at or after it are left out: the table as it stood before. */
 function calculateAllStats(cutoff){
   const players = STORE.players, tournaments = STORE.tournaments;
@@ -2185,10 +2186,11 @@ function moveBadge(d){
              : `<span class="mv down" title="Down ${-d} place${d<-1?'s':''}"><i class="tri" aria-hidden="true"></i>${-d}</span>`;
 }
 function rankPlayers(stats){
-  // Order: total points, then win percentage, then total wins.
-  // Position: players on equal points share it (1, 2, 2, 4 …).
-  const list = STORE.players.map(p=>({p, s:stats[p.id]})).sort((a,b)=> (b.s.pts-a.s.pts) || (parseFloat(b.s.winPct)-parseFloat(a.s.winPct)) || (b.s.wins-a.s.wins) || (b.s.matches-a.s.matches) || b.s.lastAt.localeCompare(a.s.lastAt) || b.s.addedAt.localeCompare(a.s.addedAt) || String(a.p.name).localeCompare(String(b.p.name)));
-  list.forEach((x,i)=>{ x.rank = i && x.s.pts===list[i-1].s.pts ? list[i-1].rank : i+1; x.tied = false });
+  // Order: total points, then goal difference. Players level on both share the position (1, 2, 2, 4 …)
+  // and are listed by goals scored, then win percentage.
+  const gd = s => s.gf - s.ga;
+  const list = STORE.players.map(p=>({p, s:stats[p.id]})).sort((a,b)=> (b.s.pts-a.s.pts) || (gd(b.s)-gd(a.s)) || (b.s.gf-a.s.gf) || (parseFloat(b.s.winPct)-parseFloat(a.s.winPct)) || (b.s.wins-a.s.wins) || (b.s.matches-a.s.matches) || b.s.lastAt.localeCompare(a.s.lastAt) || b.s.addedAt.localeCompare(a.s.addedAt) || String(a.p.name).localeCompare(String(b.p.name)));
+  list.forEach((x,i)=>{ x.rank = i && x.s.pts===list[i-1].s.pts && gd(x.s)===gd(list[i-1].s) ? list[i-1].rank : i+1; x.tied = false });
   list.forEach((x,i)=>{ if((list[i-1] && list[i-1].rank===x.rank) || (list[i+1] && list[i+1].rank===x.rank)) x.tied = true });
   return list;
 }
@@ -5065,36 +5067,47 @@ function hofDate(h){ if(!h.date) return ''; const [y,m] = String(h.date).split('
 const HOF_OUR_ORG = 'MG';
 function hofOrg(h){ return h.organizer==='other' ? (h.organizerName || 'Other organiser') : HOF_OUR_ORG }
 function hofKey(h){ return h.playerId || 'name:'+String(h.playerName||'').toLowerCase() }
+/* What happened, in plain words: "Won …", "Runner-up in …", "Third place in …". */
+function hofSentence(h){
+  const tn = h.tournament || 'a tournament';
+  if(h.type==='champion') return `Won <b>${esc(tn)}</b>`;
+  if(h.type==='runner_up') return `Runner-up in <b>${esc(tn)}</b>`;
+  if(h.type==='third') return `Third place in <b>${esc(tn)}</b>`;
+  return `${esc(hofTitle(h))}${h.tournament ? ` · <b>${esc(tn)}</b>` : ''}`;
+}
+/* Who ran the event, written out: our own tournaments, or the other community's name. */
+const hofWhere = h => h.organizer==='other' ? `${h.organizerName || 'Other community'} event` : `${HOF_OUR_ORG} tournament`;
+const HOF_ICON = {gold:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3.5M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3.5M12 13.5v3.5M8.5 20h7M9.5 17h5"/></svg>'};
+function hofBadge(h){
+  const t = HOF_TYPES[h.type] || HOF_TYPES.award;
+  return `<span class="hf-badge ${t.cls}" role="img" aria-label="${esc(hofTitle(h))}">${t.cls==='gold' ? HOF_ICON.gold : t.cls==='award' ? STAR_SVG : t.medal}</span>`;
+}
 
 function hofRow(h){
-  const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
+  const p = hofPlayer(h);
   return `<div class="row-grid hof-row">
-    ${medalHTML(t.cls, t.medal, 26)}
+    ${hofBadge(h)}
     ${hofAvatar(h, 30)}
-    <span class="row-stack"><b>${esc(p.name)}</b><span>${esc(hofTitle(h))} · ${esc(h.tournament||'')}</span></span>
+    <span class="row-stack"><b>${esc(p.name)}</b><span class="hf-say">${hofSentence(h)}</span></span>
     <span class="row-date">${esc(hofDate(h)) || '—'}</span>
   </div>`;
 }
 
 const EDIT_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
 const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
-/* One Hall of Fame achievement as a list row: medal, player, achievement and tournament, organiser and date. */
+/* One Hall of Fame trophy: badge (trophy for a title, 2 / 3 medal), the player, what they did in plain words,
+   then when and who organised it. */
 function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
-  return `<div class="hof-li ${t.cls}">
-    <span class="hof-li-medal">${medalHTML(t.cls, t.medal, 30)}</span>
-    <span class="hof-li-av">${hofAvatar(h, 40)}</span>
-    <span class="hof-li-main">
-      <b>${esc(p.name)}</b>
-      <span class="hof-li-sub"><i class="hof-chip ${t.cls}">${esc(hofTitle(h))}</i><span class="hof-li-t">${esc(h.tournament||'')}</span></span>
-      ${h.note ? `<span class="hof-li-note">${esc(h.note)}</span>` : ''}
-    </span>
-    <span class="hof-li-meta">
-      <i class="hof-chip ${t.cls} hof-chip-m">${esc(hofTitle(h))}</i>
-      <span class="badge ${h.organizer==='other'?'badge-format':'badge-open'}">${esc(hofOrg(h))}</span>
-      <span class="hof-li-date">${h.live ? '<span class="hof-live">Live</span>' : (esc(hofDate(h)) || '—')}</span>
-    </span>
-    ${admin && !h.auto ? `<span class="hof-li-actions no-export">
+  return `<div class="hf-item ${t.cls}">
+    ${hofBadge(h)}
+    <div class="hf-main">
+      <div class="hf-who">${hofAvatar(h, 28)}<b>${esc(p.name)}</b></div>
+      <div class="hf-say">${hofSentence(h)}</div>
+      ${h.note ? `<div class="hf-note">${esc(h.note)}</div>` : ''}
+      <div class="hf-meta"><span>${h.live ? '<span class="hof-live">Live</span>' : esc(hofDate(h) || 'Date unknown')}</span><span class="hf-org ${h.organizer==='other'?'other':''}">${esc(hofWhere(h))}</span></div>
+    </div>
+    ${admin && !h.auto ? `<span class="hf-actions no-export">
       <button type="button" class="btn btn-ghost btn-icon" onclick="openHofModal('${h.id}')" aria-label="Edit achievement">${EDIT_SVG}</button>
       <button type="button" class="btn btn-ghost btn-icon" style="color:var(--danger-ink)" onclick="deleteHof('${h.id}')" aria-label="Delete achievement">${TRASH_SVG}</button>
     </span>` : ''}
@@ -5128,17 +5141,18 @@ function renderHallOfFame(){
       <div class="hof-emblem">${ICON.hofEmblem}</div>
       <div class="hof-hero-text">
         <div class="hof-hero-title">Hall of Fame</div>
-        <div class="hof-hero-sub">Podium finishes by ${esc(titleCase(commName()))} players, in our tournaments and other organisers' events.</div>
+        <div class="hof-hero-sub">Every trophy and podium finish won by our players, in ${esc(HOF_OUR_ORG)} tournaments and at other communities' events.</div>
       </div>
       <div class="hof-hero-stats">
-        <div><b>${all.filter(h=>h.type==='champion').length}</b><span>Champions</span></div>
+        <div><b>${all.filter(h=>h.type==='champion').length}</b><span>Titles won</span></div>
         <div><b>${all.filter(h=>h.type==='runner_up').length}</b><span>Runners-up</span></div>
-        <div><b>${all.filter(h=>h.type==='third').length}</b><span>Third place</span></div>
+        <div><b>${all.filter(h=>h.type==='third').length}</b><span>Third places</span></div>
+        <div><b>${ranked.length}</b><span>Players honoured</span></div>
       </div>
     </section>
 
     ${ranked.length ? `<section class="card" style="display:flex;flex-direction:column;gap:12px">
-      <div class="card-head" style="margin:0"><h2 class="card-title">Most decorated</h2><button type="button" class="btn-icon-square" onclick="exportDecoratedSheet()" aria-label="Export most decorated (image or PDF)" title="Export most decorated (image or PDF)">${ICON_DL}</button></div>
+      <div class="card-head" style="margin:0"><div><h2 class="card-title">Most titles</h2><p class="hf-hint">Tap a player to see only their trophies</p></div><button type="button" class="btn-icon-square" onclick="exportDecoratedSheet()" aria-label="Export most decorated (image or PDF)" title="Export most decorated (image or PDF)">${ICON_DL}</button></div>
       <div class="decorated">
         ${ranked.slice(0,6).map((t,i)=>{ const p = hofPlayer(t.h); return `
           <button type="button" class="decorated-item ${hofFilter.player===t.key?'active':''}" data-key="${esc(hofFilter.player===t.key?'all':t.key)}" onclick="setHofFilter('player', this.dataset.key)" aria-pressed="${hofFilter.player===t.key}">
@@ -5150,7 +5164,7 @@ function renderHallOfFame(){
 
     <div class="hof-bar">
       <div class="hof-bar-filters">
-        ${seg('org', [['all','All'],['ours',HOF_OUR_ORG],['other','Other organisers']])}
+        ${seg('org', [['all','All'],['ours',`${HOF_OUR_ORG} tournaments`],['other','Other communities']])}
         <select class="form-select hof-player-select" aria-label="Filter by player" onchange="setHofFilter('player', this.value)">
           <option value="all">All players</option>
           ${playerOpts.map(o=>`<option value="${esc(o.key)}" ${hofFilter.player===o.key?'selected':''}>${esc(o.name)}</option>`).join('')}
@@ -5165,7 +5179,7 @@ function renderHallOfFame(){
 
     <div id="hofList" style="display:flex;flex-direction:column;gap:20px">
     ${list.length===0 ? `<div class="card empty"><div class="empty-title">${all.length ? 'Nothing matches these filters' : 'The Hall of Fame is empty'}</div><div class="text-sm">${all.length ? 'Try another filter.' : admin ? 'Add the first achievement, or import champions from tournaments already finished in this app.' : 'Achievements appear here once the organisers add them.'}</div></div>` :
-      years.map(y=>`<section class="hof-year"><div class="hof-year-label">${esc(y)}<span>${byYear[y].length}</span></div><div class="hof-list ${admin?'is-admin':''}">${byYear[y].map(h=>hofItem(h, admin)).join('')}</div></section>`).join('')}
+      years.map(y=>`<section class="hf-year"><h3 class="hf-year-h">${esc(y)}<span>${hofYearCount(byYear[y])}</span></h3><div class="hf-grid">${byYear[y].map(h=>hofItem(h, admin)).join('')}</div></section>`).join('')}
     </div>`;
 }
 
@@ -5184,7 +5198,12 @@ function hofRanked(tally){
   return list;
 }
 function decoratedCounts(t){
-  return `${t.champion?`<i class="gold">${t.champion}× Champion</i>`:''}${t.runner_up?`<i class="silver">${t.runner_up}× Runner-up</i>`:''}${t.third?`<i class="bronze">${t.third}× 3rd</i>`:''}${t.award?`<i class="award">${t.award} award${t.award>1?'s':''}</i>`:''}`;
+  const n = (k, one, many) => `${k} ${k===1 ? one : many}`;
+  return `${t.champion?`<i class="gold">${n(t.champion,'title','titles')}</i>`:''}${t.runner_up?`<i class="silver">${n(t.runner_up,'runner-up','runner-ups')}</i>`:''}${t.third?`<i class="bronze">${n(t.third,'third place','third places')}</i>`:''}${t.award?`<i class="award">${n(t.award,'award','awards')}</i>`:''}`;
+}
+function hofYearCount(list){
+  const c = list.filter(h=>h.type==='champion').length, o = list.length - c;
+  return [c ? `${c} title${c===1?'':'s'}` : '', o ? `${o} podium${o===1?'':'s'}` : ''].filter(Boolean).join(' · ');
 }
 const DEC_PER_PAGE = 14;
 function exportDecoratedSheet(){
@@ -5384,7 +5403,7 @@ function lbLegend(){
   const it = (l, v) => `<span><b>${v}</b>${l}</span>`;
   return `<div class="lb-legend">
     <div class="lb-legend-items">${it('Win','+3')}${it('Draw','+1')}${it('Loss','0')}${it('Champion','+10')}</div>
-    <div class="lb-legend-note">Highest total points first. Players on equal points share the position (listed by win %, then total wins). Only tournaments organised by MG count, friendlies included. The champion bonus is added as soon as the Final is decided. MG titles from before the app (Hall of Fame) count too.</div>
+    <div class="lb-legend-note">Most points ranks first. Equal points: better goal difference ranks higher; players level on both share the position. Only tournaments organised by MG count, friendlies included.</div>
   </div>`;
 }
 
