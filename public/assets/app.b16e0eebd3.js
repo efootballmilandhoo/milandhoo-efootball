@@ -3544,7 +3544,7 @@ function renderTournamentDetail(id){
         ${!isFriendly(t) ? `<button type="button" class="btn btn-secondary" onclick="openScheduleModal('${t.id}')">${t.format==='group_knockout' ? 'Groups &amp; deadlines' : 'Deadlines'}</button>` : ''}
         <button type="button" class="btn btn-secondary" onclick="editTournament('${t.id}')">Edit settings</button>
         ${isFriendly(t) && frMode(t)==='ko' && t.knockoutDrawn && t.status==='active' ? `<button type="button" class="btn btn-secondary" onclick="friendlyKoToVs('${t.id}')">Switch to Team vs Team</button>` : ''}
-        <button type="button" class="btn btn-danger" onclick="deleteTournament('${t.id}')">Delete</button>
+        <button type="button" class="btn btn-danger t-del" onclick="deleteTournament('${t.id}')" aria-label="Delete tournament" title="Delete tournament">${PC_DEL}<span>Delete</span></button>
       </div>` : ''}
     </div>
 
@@ -4303,7 +4303,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
         <span class="page-sub">${played} of ${fixtures.length} matches played${(()=>{ const lr = lastResultOf(t); return lr ? `<br><span class="upd-inline">${ICON_CLOCK_SM} Last result ${whenText(lr.at)}: ${esc(playerName(lr.a))} ${lr.s} ${esc(playerName(lr.b))}</span>` : '' })()}</span>
         <label class="search-box" for="fx-search" style="width:240px;height:40px;border-radius:10px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input id="fx-search" type="search" placeholder="Search player…" aria-label="Search fixtures by player" value="${esc(fixtureQuery)}" oninput="setFixtureQuery('${t.id}', this.value)" style="font-size:13px">
+          <input id="fx-search" type="search" placeholder="Search player…" aria-label="Search fixtures by player" value="${esc(fixtureQuery)}" oninput="setFixtureQuery('${t.id}', this.value)">
         </label>
         <button type="button" class="export-btn" onclick="exportAsJPEG('fixturesExport','${slug(t.name)}_fixtures')">${ICON_DL} ${t.format==='league' ? 'Export fixtures' : currentGroup(t) && currentGroup(t)!=='*' ? `Export Group ${esc(currentGroup(t))} fixtures` : 'Export fixtures · each group separately'}</button>
       </div>

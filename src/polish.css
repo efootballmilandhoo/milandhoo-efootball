@@ -318,3 +318,48 @@
 .sch-tl .dt-clear{width:28px;height:44px}
 .sch-tl .dt-part input::-webkit-calendar-picker-indicator{margin-left:2px}
 @media(max-width:360px){.sch-facts{grid-template-columns:1fr 1fr}.sch-steps{gap:8px}}
+/* ---- Audit fixes: small screens ---- */
+/* Hall of Fame toolbar: player filter + export on one line, Import / Add underneath, never wider than the screen */
+@media(max-width:700px){
+  .app .hf-bar-end{flex-wrap:wrap}
+  .app .hf-bar-end .hof-player-select{flex:1 1 0;min-width:0}
+  .app .hf-bar-end > .btn{flex:1 1 calc(50% - 4px);justify-content:center}
+  .app .hf-p b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+}
+@media(max-width:380px){
+  .app .hf-tab{padding:10px 12px}
+  .app .hf-tab b{font-size:17px}
+  .app .hf-tab span{font-size:12px}
+}
+/* Deadline lists: the round name keeps its space; "Passed" sits under it */
+.app .deadline-list > div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n d" "p d";column-gap:12px;row-gap:2px}
+.app .deadline-list > div > span{grid-area:n;min-width:0}
+.app .deadline-list > div > i{grid-area:p;justify-self:start}
+.app .deadline-list > div > b{grid-area:d}
+.app .deadline-list > div:not(.past){grid-template-areas:"n d"}
+/* Footer links: comfortable to tap */
+.sf3-link{min-height:36px;padding:0 4px}
+/* Rules tab cards: coloured tag on top (Rules / Match settings), stage name under it. Same shape on every screen. */
+#main .rules-card-head{align-items:flex-start}
+#main .rules-card-head .rules-chip{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0;padding:0;border-radius:0;background:none;color:var(--ink);font-size:22px;line-height:1.1;letter-spacing:.02em;white-space:normal;overflow:visible}
+#main .rules-card-head .rules-chip .rules-part{margin:0;font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px}
+@media(max-width:480px){ #main .rules-card-head .rules-chip{font-size:19px} }
+/* Settings tiles: words never split mid-word; smaller text on narrow phones */
+#main .settings-grid dd{word-break:normal;overflow-wrap:normal;hyphens:none}
+@media(max-width:380px){ #main .settings-grid > div{padding:9px 10px} #main .settings-grid dd, #main .settings-grid dd.long{font-size:16px} #main .settings-grid dt{font-size:11.5px} }
+/* Tournament toolbar: Delete is a compact bin button on tablets and computers so the actions stay on one row */
+@media(min-width:701px){ #main .t-actions .t-del{padding:0;width:44px;min-width:44px;justify-content:center;flex:0 0 44px} #main .t-actions .t-del span{display:none} }
+#main .t-actions .t-del svg{flex:none}
+@media(min-width:701px) and (max-width:1199px){ #main .t-actions .btn:not(.t-del){padding-left:14px;padding-right:14px} #main .t-actions{gap:8px} }
+/* Search boxes: easy to tap; 16px text on phones so iPhone doesn't zoom in when typing */
+#fx-search, #globalSearch{min-height:40px}
+@media(max-width:700px){ #fx-search, #globalSearch{font-size:16px !important} }
+@media(max-width:700px){
+  .app .hf-bar-end .hof-player-select{flex:1 1 calc(100% - 60px)}
+  .app .hf-bar-end > .btn-icon-square{flex:0 0 auto}
+}
+@media(max-width:380px){
+  .app .hf-tab b{font-size:16px;word-break:normal !important;overflow-wrap:normal !important;letter-spacing:0}
+  .app .deadline-list > div{padding:10px}
+  .app .deadline-list b{font-size:13px}
+}
