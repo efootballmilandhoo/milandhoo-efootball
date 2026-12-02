@@ -244,9 +244,18 @@
 .xs.fb .pz-hofkey .hf-badge svg{width:calc(18px*var(--z));height:calc(18px*var(--z))}
 .xs.fb .pz-hofkey span + .hf-badge{margin-left:calc(18px*var(--z))}
 
-/* Rules exports: the stage and the part (RULES / MATCH SETTINGS) in large type at the top, so each image is obvious */
-.xs.fb .pz-rtag{display:flex;flex-direction:column;gap:calc(6px*var(--z));padding-left:calc(22px*var(--z));border-left:calc(8px*var(--z)) solid var(--primary)}
+/* Rules exports: a compact label at the top says the stage and RULES (blue) or MATCH SETTINGS (gold).
+   Fixed size, so the content, not the label, gets the space. */
+.xs.fb .pz-rtag{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:6px 0 6px 20px;border-left:7px solid var(--primary)}
 .xs.fb .pz-rtag.settings{border-left-color:var(--gold)}
-.xs.fb .pz-rtag span{font-size:calc(24px*var(--z));font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky)}
-.xs.fb .pz-rtag b{font-family:var(--font-display);font-weight:800;font-size:calc(76px*var(--z));line-height:.95;text-transform:uppercase;color:#FFFFFF}
+.xs.fb .pz-rtag span{font-size:22px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky)}
+.xs.fb .pz-rtag b{order:-1;font-family:var(--font-display);font-weight:800;font-size:50px;line-height:1;text-transform:uppercase;color:#FFFFFF}
 .xs.fb .pz-rtag.settings span{color:var(--gold)}
+.xs.fb .pz-rtag.rules b{color:#FFFFFF}
+.xs.fb .fb-rules li{padding:calc(12px*var(--z)) 0;line-height:1.32}
+/* Rules & settings grow with the page (older caps kept them small on short pages) */
+.xs.fb .fb-set b, .xs.fb .fb-set b.long{font-size:calc(34px*var(--z));line-height:1.08;white-space:normal}
+.xs.fb .fb-set.dl b{font-size:calc(30px*var(--z))}
+.xs.fb .fb-set span{font-size:calc(19px*var(--z))}
+.xs.fb .fb-note{font-size:calc(22px*min(var(--z),1.25));padding:calc(14px*min(var(--z),1.25)) calc(20px*min(var(--z),1.25))}
+.xs.fb .fb-note svg{width:calc(26px*min(var(--z),1.25));height:calc(26px*min(var(--z),1.25))}

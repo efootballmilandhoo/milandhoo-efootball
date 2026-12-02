@@ -1287,7 +1287,7 @@ function fbRules(tid, key){
       else { if(set.length) parts.push({sec, body: setHTML}); if(rounds.length) parts.push({sec, body: dlHTML}) }
     }
   });
-  EXPORT_CTX.zPerPage = true; EXPORT_CTX.zMax = 1.3;
+  EXPORT_CTX.zPerPage = true; EXPORT_CTX.zMax = 2;   // rules and settings are read on a phone: let the content grow to fill the page
   return renderSheets(parts.map((pt, i)=>sheet(pt.sec, pt.body, i+1, parts.length)), FB.w, `${slug(t.name)}_${key ? slug(secLabel(secs[0])) + "_" : ""}rules`);
 }
 
