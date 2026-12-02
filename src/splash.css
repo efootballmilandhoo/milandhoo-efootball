@@ -44,3 +44,7 @@
 /* exit: the sheet's lower edge gets rounded corners and a shadow while it lifts */
 #splash.lifting{border-radius:0 0 28px 28px;overflow:hidden;box-shadow:0 30px 80px rgba(2,8,24,.55);will-change:transform}
 .sp-shade{position:fixed;inset:0;z-index:9998;pointer-events:none;background:rgba(5,12,32,.55)}
+/* The logo lives inside its slot (see splash.html); it only becomes fixed for the glide into the header. */
+.sp-slot .sp-logo{position:absolute;left:0;top:0;width:100%;height:100%}
+.sp-logo.frozen{animation:none;opacity:1;transform:none;z-index:3}
+.sp-logo.frozen::after{display:none}

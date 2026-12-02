@@ -36,7 +36,10 @@
     /* Short: leaves once the first screen is drawn (about 1.6 s), sooner never, and never later than 3 s. */
     var MIN = rm || fast ? 300 : 1000, MAX = 2200, t0 = Date.now(), leaving = false;
     var outline = s.querySelector('.sp-outline');
-    function place(){ var r = slot.getBoundingClientRect(); box.style.left = r.left+'px'; box.style.top = r.top+'px'; box.style.width = r.width+'px'; box.style.height = r.height+'px'; if(outline){ var ow = Math.max(160, Math.min(innerWidth*.84, 640, (r.top-48)*.78/.2914)); outline.style.width = ow+'px'; outline.style.top = (r.top*.5 + 4)+'px' } }
+    /* The logo sits inside its slot, in the normal layout, so it can never drift onto the name
+       (measuring once at launch went wrong on iPhones while the screen size and fonts were still settling). */
+    slot.appendChild(box);
+    function place(){ var r = slot.getBoundingClientRect(); if(outline){ var ow = Math.max(160, Math.min(innerWidth*.84, 640, (r.top-48)*.78/.2914)); outline.style.width = ow+'px'; outline.style.top = (r.top*.5 + 4)+'px' } }
     place(); addEventListener('resize', place);
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(place);
     function drawn(){ return !!(window.__splashDrawn || window.__splashOffline) }
@@ -54,6 +57,9 @@
       var tg = target();
       if(tg){
         /* The logo glides into the logo in the header while everything else dissolves into the app. */
+        // Lift the logo out of the layout for the glide: fixed, exactly where it is now.
+        var r0 = box.getBoundingClientRect(); box.classList.add('frozen'); s.appendChild(box);
+        box.style.position = 'fixed'; box.style.left = r0.left+'px'; box.style.top = r0.top+'px'; box.style.width = r0.width+'px'; box.style.height = r0.height+'px';
         var a = box.getBoundingClientRect(), b = tg.getBoundingClientRect(), k = b.width / a.width;
         var glide = 'cubic-bezier(.65,0,.35,1)', D = 640;
         tg.style.visibility = 'hidden';

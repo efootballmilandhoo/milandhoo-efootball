@@ -602,43 +602,71 @@ async function renderFbSheets(pages, width, base, format, ready){
       // Every page is a full 1080 × 1350 post: leftover height goes into the rows, not into empty bands.
       built.forEach(b=>fbFill(b.sheet));
     }
-    const canvases = [];
+    // One page at a time: draw it, turn it into a file, then free its canvases before the next page.
+    // Phones (iPhones above all) have a hard cap on canvas memory; holding every page at once broke big exports.
+    const name = `${base}_facebook`, files = [];
+    let pdf = null;
     for(let i=0;i<built.length;i++){
       const sh = built[i].sheet;
       if(built.length>1) toast(`Generating image ${i+1} of ${built.length}…`);
       const W = Math.ceil(sh.scrollWidth), H = Math.ceil(sh.scrollHeight);
       if(designed && H > FB.h + 2) console.warn('fb export taller than 1350, scaled to fit:', base, i+1, H);
-      const c = await sheetCanvas(sh, W, H, S, designed ? PZ_BG : null);
-      // 1080 wide; as tall as the content (at most 1350, the 4:5 Facebook size).
-      const k = Math.min(FW/c.width, FH/c.height);
-      const dw = c.width*k, dh = c.height*k;
-      const OH = FH;
-      const out = document.createElement('canvas'); out.width = FW; out.height = OH;
-      const g = out.getContext('2d'); g.fillStyle = designed ? PZ_BG : exportBg(); g.fillRect(0,0,FW,OH);
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(c, (FW-dw)/2, designed ? 0 : (OH-dh)/2, dw, dh);
-      canvases.push(out);
-    }
-    const name = `${base}_facebook`;
-    if(format==='pdf'){
-      const sz = c => [FB.w, Math.round(c.height/S)], ori = c => c.height > c.width ? 'portrait' : 'landscape';
-      const pdf = new window.jspdf.jsPDF({orientation:ori(canvases[0]), unit:'px', format:sz(canvases[0]), hotfixes:['px_scaling'], compress:true});
-      canvases.forEach((c,i)=>{ const [w,h] = sz(c); if(i) pdf.addPage([w, h], ori(c)); pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h, undefined, 'FAST') });
-      await deliverFiles([{name:`${name}.pdf`, blob:pdf.output('blob')}]);
-    } else {
-      const files = [];
-      for(let i=0;i<canvases.length;i++){
-        const blob = await new Promise(res=>canvases[i].toBlob(res, 'image/png'));
-        if(!blob) throw new Error('empty');
-        files.push({name:`${canvases.length>1 ? `${name}_${i+1}` : name}.png`, blob});
+      const out = await drawFbPage(sh, W, H, designed);
+      if(format==='pdf'){
+        const w = FB.w, h = Math.round(out.height/out.__s);
+        if(!pdf) pdf = new window.jspdf.jsPDF({orientation:h > w ? 'portrait' : 'landscape', unit:'px', format:[w, h], hotfixes:['px_scaling'], compress:true});
+        else pdf.addPage([w, h], h > w ? 'portrait' : 'landscape');
+        pdf.addImage(out.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h, undefined, 'FAST');
+      } else {
+        files.push({name:`${built.length>1 ? `${name}_${i+1}` : name}.png`, blob: await canvasBlob(out)});
       }
-      await deliverFiles(files);
+      freeCanvas(out);
+      built[i].host.remove();
+      await new Promise(r=>setTimeout(r, 0));
     }
-  }catch(e){ console.error(e); toast('Export failed. Try again.', true) }
+    if(format==='pdf') await deliverFiles([{name:`${name}.pdf`, blob:pdf.output('blob')}]);
+    else await deliverFiles(files);
+  }catch(e){ console.error('export', e); toast(exportErrorText(e), true) }
   finally{ built.forEach(b=>b.host.remove()); EXPORT_CTX.zPerPage = false; EXPORT_CTX.zMax = 0; EXPORT_CTX.zMin = 0 }
 }
 /* Posters always use the brand navy, whatever theme the app is in. */
 const PZ_BG = '#0A1630';
+/* Draws one page at 2× (2160 × 2700). If the phone refuses a canvas that big, it tries again at 1.5×. */
+async function drawFbPage(sh, W, H, designed){
+  for(const S of [2, 1.5]){
+    let c = null;
+    try{
+      c = await sheetCanvas(sh, W, H, S, designed ? PZ_BG : null);
+      if(!c || !c.width || !c.height) throw new Error('blank canvas');
+      const FW = Math.round(FB.w*S), FH = Math.round(FB.h*S);
+      const k = Math.min(FW/c.width, FH/c.height), dw = c.width*k, dh = c.height*k;
+      const out = document.createElement('canvas'); out.width = FW; out.height = FH; out.__s = S;
+      const g = out.getContext('2d'); if(!g) throw new Error('no 2d context');
+      g.fillStyle = designed ? PZ_BG : exportBg(); g.fillRect(0,0,FW,FH);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(c, (FW-dw)/2, designed ? 0 : (FH-dh)/2, dw, dh);
+      freeCanvas(c);
+      return out;
+    }catch(e){ if(c) freeCanvas(c); if(S===1.5) throw e; console.warn('export: retrying smaller', e) }
+  }
+}
+/* Gives a canvas's memory back straight away (Safari otherwise keeps it until garbage collection). */
+function freeCanvas(c){ try{ c.width = 0; c.height = 0 }catch{} }
+/* PNG file from a canvas. Safari sometimes hands back null from toBlob; then go through a data URL. */
+async function canvasBlob(c){
+  const b = await new Promise(res=>{ try{ c.toBlob(res, 'image/png') }catch{ res(null) } });
+  if(b) return b;
+  const url = c.toDataURL('image/png'); if(!url || url.length < 100) throw new Error('empty image');
+  const bin = atob(url.split(',')[1]), arr = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], {type:'image/png'});
+}
+function exportErrorText(e){
+  const m = String(e && (e.message || e.name) || '');
+  if(/secur|taint|cross/i.test(m)) return 'Export failed: a picture could not be loaded. Check your connection and try again.';
+  if(/memory|canvas|blank|context|empty/i.test(m)) return 'Export failed: not enough memory on this phone. Close other apps and try again.';
+  return 'Export failed. Check your connection and try again.';
+}
 /* The banner title stays on one line: long names step down in size, and only wrap below 42 px. */
 function pzFitTitle(sheet){
   const h = sheet.querySelector('.pz-title'); if(!h) return;
@@ -1524,6 +1552,12 @@ function buildSheet(html, width){
   sheet.style.width = width ? width+'px' : 'max-content';
   sheet.innerHTML = String(html).replace(/\sloading="lazy"/g, '');
   sheet.querySelectorAll('.no-export').forEach(x=>x.remove());
+  // Pictures from another site (logos, photos): ask for them with CORS, under a fresh address. Safari reuses a
+  // cached copy fetched without CORS otherwise, and the export then fails or loses the picture.
+  sheet.querySelectorAll('img').forEach(img=>{
+    const src = img.getAttribute('src') || '';
+    if(/^https?:/i.test(src) && !src.startsWith(location.origin)){ img.crossOrigin = 'anonymous'; img.src = src + (src.includes('?') ? '&' : '?') + 'xs=1' }
+  });
   const host = document.createElement('div');
   host.className = 'xs-host';
   host.appendChild(sheet);
@@ -1538,7 +1572,10 @@ const EXPORT_SCALE = 2;
 /* Exports follow the app's theme: dark exports in dark mode, light exports in light mode. */
 const exportBg = ()=> document.documentElement.dataset.theme==='dark' ? '#0A1120' : '#EEF2F8';
 function sheetCanvas(sheet, W, H, scale, bg){
-  return html2canvas(sheet, { backgroundColor:bg || exportBg(), scale, useCORS:true, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40 });
+  const host = sheet.closest('.xs-host');
+  // html2canvas copies the page before drawing; copy only this poster (the rest of the app is large and slow on phones).
+  const skip = el => el.parentElement===document.body && el!==host && !/^(STYLE|LINK|SCRIPT)$/.test(el.tagName);
+  return html2canvas(sheet, { backgroundColor:bg || exportBg(), scale, useCORS:true, allowTaint:false, imageTimeout:20000, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40, ignoreElements:skip });
 }
 async function captureSheet(sheet, filename, W, H, scale){
   const canvas = await sheetCanvas(sheet, W, H, scale);
