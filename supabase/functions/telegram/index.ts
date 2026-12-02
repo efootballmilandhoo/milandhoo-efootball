@@ -81,7 +81,7 @@ function deadlineRules(t: Obj, html = true, now = Date.now()): string[] {
     now < cut
       ? `• If your opponent doesn't play your match, ${b("inform an admin " + cutText)}. ${b("Reports after that won't be accepted.")}`
       : `• ${b("Reports of an opponent not playing are closed")} since ${b(new Date(cut).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ }))}.`,
-    `• A player who doesn't play gets a ${b("1–0 loss")}: ${b("the win goes to their opponent")}.`,
+    `• A player who avoids a match on purpose gets a ${b("3–0 loss")}: ${b("the win goes to their opponent")}.`,
   ];
 }
 
@@ -123,6 +123,28 @@ function settingsLines(m: Obj | undefined, html: boolean): string[] {
   if (!m) return [];
   return MATCH_LABELS.filter(([k]) => has(m[k])).map(([k, l, f]) => `• ${l}: ${b(f(String(m[k])))}`);
 }
+/* Rules are stored with {placeholders} that follow the tournament's settings (same wording as the app). */
+function fmtDT(v: unknown): string {
+  const ms = deadlineMs(v);
+  if (!Number.isFinite(ms)) return "the deadline";
+  const d = new Date(ms);
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: TZ }) + " · " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+}
+function koPairingText(q: unknown): string {
+  return q === 4 ? "1st vs 4th and 2nd vs 3rd" : q === 2 ? "group winners vs runners-up" : q === 1 ? "group winners against each other" : "higher-placed players face lower-placed players";
+}
+function fillRules(t: Obj, text: unknown): string {
+  const set = t.groupsSetAtStart || t.groupsDrawn;
+  const fin = t.rules?.roundDeadlines?.Final;
+  return String(text || "").split("\n").map((line) => {
+    if (/\{(groups|qualify)\}/.test(line) && !set) return "The number of groups and the players who qualify from each group will be announced when registration closes.";
+    return line.replace(/\{groups\}/g, String(t.groups ?? "")).replace(/\{qualify\}/g, String(t.qualifyPerGroup ?? ""))
+      .replace(/\{groupDeadline\}/g, has(t.groupDeadline) ? fmtDT(t.groupDeadline) : "the deadline")
+      .replace(/\{finalDeadline\}/g, has(fin) ? fmtDT(fin) : "the deadline")
+      .replace(/\{koPairing\}/g, set ? koPairingText(t.qualifyPerGroup) : "set when the groups are drawn")
+      .replace(/\{\w+\}/g, "");
+  }).join("\n");
+}
 function ruleLines(txt: unknown): string[] {
   return String(txt || "").split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => `• ${esc(x)}`);
 }
@@ -146,10 +168,10 @@ function koBriefText(t: Obj, pid: string, nm: Record<string, string>, html = tru
     if (dl) lines.push(`⏰ ${esc(round)} deadline: ${b(when(dl))}`);
     lines.push("");
   }
-  const ko = ruleLines(r.koRules), kos = settingsLines(r.koMatch, html);
+  const ko = ruleLines(fillRules(t, r.koRules)), kos = settingsLines(r.koMatch, html);
   if (ko.length) lines.push(html ? "📋 <b>Knockout stage rules</b>" : "📋 Knockout stage rules", ...ko, "");
   if (kos.length) lines.push(html ? "⚙️ <b>Knockout match settings</b>" : "⚙️ Knockout match settings", ...kos, "");
-  const tb = ruleLines(r.tbRules), tbs = settingsLines(r.tbMatch, html);
+  const tb = ruleLines(fillRules(t, r.tbRules)), tbs = settingsLines(r.tbMatch, html);
   if (tb.length) lines.push(html ? "⚖️ <b>Tie-breaker rules</b>" : "⚖️ Tie-breaker rules", ...tb, "");
   if (tbs.length) lines.push(html ? "⚙️ <b>Tie-breaker match settings</b>" : "⚙️ Tie-breaker match settings", ...tbs, "");
   lines.push(`Good luck! Bracket and results: ${APP}/#t=${t.id}`);
