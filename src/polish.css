@@ -234,3 +234,16 @@
 @media(max-width:700px){ .app .hf-top .decorated-item:nth-child(n+4){display:none} }
 .app .hf-tab b{overflow-wrap:normal;word-break:normal;hyphens:none}
 @media(max-width:600px){ .app .hf-tab{padding:12px 14px} .app .hf-tab b{font-size:20px} }
+
+/* Tournament players list on phones: squad picture and Remove get their own columns, so they never overlap */
+@media(max-width:600px){
+  #main .reg-table tr{grid-template-columns:26px minmax(0,1fr) auto auto}
+  #main .reg-table .rg-sq{grid-column:3;grid-row:1 / span 3;justify-self:end;align-self:center}
+  #main .reg-table .rg-x{grid-column:4;grid-row:1 / span 3;align-self:center}
+  #main .reg-table .rg-sq .sq-thumb{width:56px;height:40px;border-radius:8px}
+  #main .reg-table .rg-sq .sq-thumb img{width:100%;height:100%;object-fit:cover}
+  #main .reg-table .rg-acts{flex-direction:column;align-items:flex-end}
+  #main .reg-table .rg-x .btn-sm{padding-left:8px;padding-right:8px}
+}
+.app .rules-chip .rules-part{font-style:normal;margin-left:6px;padding:2px 8px;border-radius:var(--r-chip);background:var(--primary);color:#FFFFFF;font-size:.85em;letter-spacing:.02em}
+.app .rules-chip .rules-part.settings{background:var(--gold);color:#2A1E00}

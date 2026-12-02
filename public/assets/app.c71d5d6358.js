@@ -1231,15 +1231,18 @@ function fbRules(tid, key){
   const secs = ruleSections(t).filter(s=>!key || s.id===key).filter(s=>key || secHasContent(t, s));
   if(!secs.length){ toast('Nothing to export yet', true); return }
   // A stage stays on one page whenever it fits at a readable size; otherwise rules first, then settings.
-  const wrap = (sec, body) => `<div class="fb-card fb-rulecard">${body}</div>`;
-  const sheet = (sec, body, i=1, n=1) => fbSheet(t, sec.title, sec.part==='rules' ? 'Rules' : sec.part==='settings' ? 'Match settings' : 'Rules &amp; match settings', wrap(sec, body), i, n);
+  // Each page says what it is in large type: the stage, then RULES or MATCH SETTINGS.
+  const partName = sec => sec.part==='rules' ? 'Rules' : sec.part==='settings' ? 'Match settings' : 'Rules &amp; match settings';
+  const tag = sec => `<div class="pz-rtag ${sec.part||'both'}"><span>${esc(sec.title)}</span><b>${partName(sec)}</b></div>`;
+  const wrap = (sec, body) => `${tag(sec)}<div class="fb-card fb-rulecard">${body}</div>`;
+  const sheet = (sec, body, i=1, n=1) => fbSheet(t, sec.title, partName(sec), wrap(sec, body), i, n);
   const fits = (sec, body) => fbMeasure(sheet(sec, body), 0.85) <= FB.h;
   const parts = [];
   secs.forEach(sec=>{
     const lines = sec.part==='settings' ? [] : ruleLines(stageData(t, sec.key).rules), set = sec.part==='rules' ? [] : settingsList(t, sec.key);
     const dl = t.rules?.roundDeadlines || {}, rounds = sec.key==='ko' && sec.part!=='rules' ? koDeadlineRounds(t).filter(x=>dl[x]) : [];
-    const rulesHTML = (list, start=1) => list.length ? `<div class="fb-sec"><h3>Rules</h3><ol class="fb-rules" style="counter-reset:fbr ${start-1}">${list.map(l=>`<li>${esc(l)}</li>`).join('')}</ol></div>` : '';
-    const setHTML = set.length ? `<div class="fb-sec"><h3>Match settings</h3><div class="fb-set">${set.map(x=>`<div><span>${esc(x.label)}</span><b>${esc(x.value)}</b></div>`).join('')}</div></div>` : '';
+    const rulesHTML = (list, start=1) => list.length ? `<div class="fb-sec">${sec.part ? '' : '<h3>Rules</h3>'}<ol class="fb-rules" style="counter-reset:fbr ${start-1}">${list.map(l=>`<li>${esc(l)}</li>`).join('')}</ol></div>` : '';
+    const setHTML = set.length ? `<div class="fb-sec">${sec.part ? '' : '<h3>Match settings</h3>'}<div class="fb-set">${set.map(x=>`<div><span>${esc(x.label)}</span><b>${esc(x.value)}</b></div>`).join('')}</div></div>` : '';
     const dlHTML = rounds.length ? `<div class="fb-sec"><h3>Round deadlines</h3><div class="fb-set dl">${rounds.map(x=>`<div><span>${esc(x)}</span><b>${fmtShort(dl[x])}</b></div>`).join('')}</div></div>` : '';
     const finDl = t.rules?.roundDeadlines?.Final;
     const groupDl = sec.key==='group' && t.groupDeadline ? `<div class="fb-note">${ICON.calendar}<span>Deadline <b>${fmtDateTime(t.groupDeadline)}</b></span></div>` : sec.key==='final' && finDl ? `<div class="fb-note">${ICON.calendar}<span>Final deadline <b>${fmtDateTime(finDl)}</b></span></div>` : '';
@@ -5079,19 +5082,20 @@ function fmtShort(d){ if(!d) return '—'; const dt = new Date(d); if(isNaN(dt))
 function ruleSections(t){
   const s = [];
   if(frMode(t)==='vs') return [{key:'ko', id:'ko', title:'Ties', short:'Ties'}, {key:'tb', id:'tb', title:'Tie-breaker match', short:'Tie-breaker'}];
-  if(t.format==='league') s.push({key:'group', title:'League', short:'League'});
-  if(t.format==='group_knockout') s.push({key:'group', title:'Group stage', short:'Group stage'});
-  if(t.format!=='league'){ const title = t.format==='single_elimination' ? 'Knockout' : 'Knockout stage';
-    s.push({key:'ko', part:'rules', title, short:'Knockout'}, {key:'ko', id:'ko-set', part:'settings', title, short:'Knockout'}) }
-  if(t.format!=='league') s.push({key:'final', title: t.thirdPlaceMatch ? 'Final & 3rd place' : 'Final', short:'Final'});
-  if(t.format!=='league' && (t.knockoutFormat==='2leg' || finalFmt(t)==='2leg')) s.push({key:'tb', title:'Tie-breaker match', short:'Tie-breaker'});
+  // Every stage has two cards (and two exports): its rules, and its match settings.
+  const pair = (key, title, short) => s.push({key, part:'rules', title, short}, {key, id:key+'-set', part:'settings', title, short});
+  if(t.format==='league') pair('group', 'League', 'League');
+  if(t.format==='group_knockout') pair('group', 'Group stage', 'Group stage');
+  if(t.format!=='league') pair('ko', t.format==='single_elimination' ? 'Knockout' : 'Knockout stage', 'Knockout');
+  if(t.format!=='league') pair('final', t.thirdPlaceMatch ? 'Final & 3rd place' : 'Final', 'Final');
+  if(t.format!=='league' && (t.knockoutFormat==='2leg' || finalFmt(t)==='2leg')) pair('tb', 'Tie-breaker match', 'Tie-breaker');
   return s.map(x=>({...x, id: x.id || x.key}));
 }
 /* A card's label: "Knockout stage · Rules" for split stages, else the stage name. */
 const secLabel = sec => sec.part==='rules' ? `${sec.title} · Rules` : sec.part==='settings' ? `${sec.title} · Match settings` : sec.title;
 function secHasContent(t, sec){
   if(sec.part==='rules') return !!stageData(t, sec.key).rules.trim();
-  if(sec.part==='settings') return settingsList(t, sec.key).length>0 || Object.values(t.rules?.roundDeadlines||{}).some(Boolean);
+  if(sec.part==='settings') return settingsList(t, sec.key).length>0 || (sec.key==='ko' && Object.values(t.rules?.roundDeadlines||{}).some(Boolean));
   return stageHasContent(t, sec.key);
 }
 function expectedKoRounds(t){
@@ -5156,7 +5160,7 @@ function rulesSectionHTML(t, sec, admin){
   const has = secHasContent(t, sec), showR = sec.part!=='settings', showS = sec.part!=='rules';
   return `<section class="rules-card" id="rules-${sec.id}">
     <div class="rules-card-head">
-      <span class="rules-chip">${esc(sec.title)}</span>
+      <span class="rules-chip">${esc(sec.title)}${sec.part ? ` <i class="rules-part ${sec.part}">${sec.part==='rules' ? 'Rules' : 'Match settings'}</i>` : ''}</span>
       <span class="rules-card-actions no-export">
         ${has ? `<button type="button" class="btn-icon-square" onclick="exportRulesSheet('${t.id}','${sec.id}')" aria-label="Export ${esc(secLabel(sec))} (image or PDF)" title="Export ${esc(secLabel(sec))} (image or PDF)">${ICON_DL}</button>` : ''}
         ${admin ? `<button type="button" class="btn btn-primary btn-sm" style="min-height:44px" onclick="openRulesModal('${t.id}','${sec.key}')">${has?'Edit':'Add rules'}</button>` : ''}

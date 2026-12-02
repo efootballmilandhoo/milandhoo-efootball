@@ -243,3 +243,10 @@
 .xs.fb .pz-hofkey .hf-badge{width:calc(32px*var(--z));height:calc(32px*var(--z));font-size:calc(18px*var(--z))}
 .xs.fb .pz-hofkey .hf-badge svg{width:calc(18px*var(--z));height:calc(18px*var(--z))}
 .xs.fb .pz-hofkey span + .hf-badge{margin-left:calc(18px*var(--z))}
+
+/* Rules exports: the stage and the part (RULES / MATCH SETTINGS) in large type at the top, so each image is obvious */
+.xs.fb .pz-rtag{display:flex;flex-direction:column;gap:calc(6px*var(--z));padding-left:calc(22px*var(--z));border-left:calc(8px*var(--z)) solid var(--primary)}
+.xs.fb .pz-rtag.settings{border-left-color:var(--gold)}
+.xs.fb .pz-rtag span{font-size:calc(24px*var(--z));font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky)}
+.xs.fb .pz-rtag b{font-family:var(--font-display);font-weight:800;font-size:calc(76px*var(--z));line-height:.95;text-transform:uppercase;color:#FFFFFF}
+.xs.fb .pz-rtag.settings span{color:var(--gold)}
