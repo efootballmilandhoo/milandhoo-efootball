@@ -325,7 +325,7 @@ function dtField(id, value, defTime='23:59', attrs=''){
 }
 function openPicker(el){ try{ if(el.showPicker) el.showPicker() }catch{} }
 function dtChanged(id){ const t = document.getElementById(id+'_t'); const d = document.getElementById(id+'_d'); if(d.value && t && !t.value) t.value = document.getElementById(id).dataset.deftime || '23:59' }
-function clearDT(id){ document.getElementById(id+'_d').value = ''; document.getElementById(id+'_t').value = '' }
+function clearDT(id){ const d = document.getElementById(id+'_d'); d.value = ''; document.getElementById(id+'_t').value = ''; d.dispatchEvent(new Event('change', {bubbles:true})) }
 function readDT(id){ const d = document.getElementById(id+'_d')?.value; if(!d) return ''; const t = document.getElementById(id+'_t')?.value || document.getElementById(id)?.dataset.deftime || '23:59'; return `${d}T${t}` }
 
 function fmtDate(d){ if(!d) return '—'; const dt=new Date(d); if(isNaN(dt)) return '—'; return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) }
@@ -1724,6 +1724,7 @@ function toast(msg, err=false){
   setTimeout(()=>t.remove(), err ? 4500 : 3000);
 }
 function openModal(html, size='md'){
+  if(AUTO.fn) flushAutoSave();
   const m = document.getElementById('modal');
   const sizeClass = size==='lg'?'modal-lg':size==='xl'?'modal-xl':'';
   m.innerHTML = `<div class="modal ${sizeClass}" role="dialog" aria-modal="true">${html}</div>`;
@@ -1732,6 +1733,7 @@ function openModal(html, size='md'){
 }
 let _confirmResolve = null;
 function closeModal(){
+  if(AUTO.fn) flushAutoSave();
   if(FORM_DRAFT.kind){ clearTimeout(FORM_DRAFT.timer); saveFormDraft(); const k = FORM_DRAFT.kind; FORM_DRAFT.kind = null; if(readDraft(k) && currentView==='tournaments') setTimeout(rerender, 0) }
   document.getElementById('modal').classList.remove('show');
   if(_confirmResolve){ const r=_confirmResolve; _confirmResolve=null; r(false) }
@@ -3539,7 +3541,7 @@ function renderTournamentDetail(id){
       ${admin ? `<div class="toolbar-actions t-actions">
         ${t.status==='active' ? `<button type="button" class="btn btn-primary" onclick="openCompleteTournamentModal('${t.id}')">Complete ${isFriendly(t)?'friendly':'tournament'}</button>`:''}
         ${(t.groupsDrawn || t.knockoutDrawn) && t.status!=='completed' && !isFriendly(t) ? `<button type="button" class="btn btn-secondary" onclick="openMessagePlayersModal('${t.id}')">${TG_SVG} Message players</button>` : ''}
-        ${!isFriendly(t) && (t.status==='active' || t.status==='completed') ? `<button type="button" class="btn btn-secondary" onclick="openScheduleModal('${t.id}')">Groups &amp; deadlines</button>` : ''}
+        ${!isFriendly(t) ? `<button type="button" class="btn btn-secondary" onclick="openScheduleModal('${t.id}')">${t.format==='group_knockout' ? 'Groups &amp; deadlines' : 'Deadlines'}</button>` : ''}
         <button type="button" class="btn btn-secondary" onclick="editTournament('${t.id}')">Edit settings</button>
         ${isFriendly(t) && frMode(t)==='ko' && t.knockoutDrawn && t.status==='active' ? `<button type="button" class="btn btn-secondary" onclick="friendlyKoToVs('${t.id}')">Switch to Team vs Team</button>` : ''}
         <button type="button" class="btn btn-danger" onclick="deleteTournament('${t.id}')">Delete</button>
@@ -3797,11 +3799,11 @@ function openScheduleModal(tid, starting){
   const sg = suggestGroups(n), g0 = t.groups && t.groupsSetAtStart ? t.groups : sg.groups, q0 = t.qualifyPerGroup && t.groupsSetAtStart ? t.qualifyPerGroup : sg.qualify;
   const gk = t.format==='group_knockout', league = t.format==='league', ko = t.format!=='league' && !isFriendly(t);
   const groupsLocked = !starting && t.groupsDrawn;
-  const now = new Date(), startDef = t.startDateTime || localDT(new Date(now.getTime() - now.getSeconds()*1000)).slice(0,16);
+  const now = new Date(), startDef = t.startDateTime || (starting ? localDT(new Date(now.getTime() - now.getSeconds()*1000)).slice(0,16) : '');
   openModal(`
     <div class="modal-head"><div class="modal-title">${starting ? `Start ${esc(t.name)}` : 'Groups &amp; deadlines'}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
     <div class="modal-body">
-      <div class="start-count"><span class="stat-icon tint-blue">${ICON.users}</span><div><b>${n} players registered</b><span class="text-sm text-muted">${starting ? (regOpen(t) ? 'Registration is still open. Starting closes it.' : 'Registration is closed.') : 'Rules update automatically with these values.'} <button type="button" class="btn-link" onclick="closeModal();currentTab='tab-registration';rerender()">Check the players</button></span></div></div>
+      <div class="start-count"><span class="stat-icon tint-blue">${ICON.users}</span><div><b>${n} players registered</b><span class="text-sm text-muted">${starting ? (regOpen(t) ? 'Registration is still open. Starting closes it.' : 'Registration is closed.') : 'Rules update automatically with these values. Changes save as you go.'} <button type="button" class="btn-link" onclick="closeModal();currentTab='tab-registration';rerender()">Check the players</button></span></div></div>
       ${gk ? `<h3 class="sch-h">Groups</h3>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="st_groups">Number of groups</label><input class="form-input" type="number" id="st_groups" value="${g0}" min="1" max="16" ${groupsLocked?'disabled':''} oninput="updateStartPreview('${tid}')"></div>
@@ -3812,10 +3814,11 @@ function openScheduleModal(tid, starting){
       <div class="form-group"><label class="form-label" for="st_start_d">Start date &amp; time</label>${dtField('st_start', startDef, '20:00')}</div>
       ${gk || league ? `<div class="form-group"><label class="form-label" for="st_dl_d">${league ? 'League' : 'Group stage'} deadline</label>${dtField('st_dl', t.groupDeadline||'', '23:59')}</div>` : ''}
       ${ko ? `<div id="st_rounds"></div>` : ''}
-      <p class="text-sm text-muted" style="margin:4px 0 0">${starting ? `${gk ? 'Starting draws the groups and creates every group fixture.' : league ? 'Starting creates every league fixture.' : 'Starting draws the bracket.'} Players are notified. ` : ''}Deadlines can be changed later here.</p>
+      <p class="text-sm text-muted" style="margin:4px 0 0">${starting ? `Every deadline is needed before starting. ${gk ? 'Starting draws the groups and creates every group fixture.' : league ? 'Starting creates every league fixture.' : 'Starting draws the bracket.'} Players are notified. ` : ''}Deadlines can be changed later here.</p>
     </div>
-    <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>${starting ? `<button type="button" class="btn btn-success" onclick="confirmStart('${tid}')">Start tournament</button>` : `<button type="button" class="btn btn-primary" onclick="saveSchedule('${tid}')">Save</button>`}</div>`);
+    <div class="modal-foot">${starting ? `<button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-success" onclick="confirmStart('${tid}')">Start tournament</button>` : autoFootHTML()}</div>`);
   updateStartPreview(tid);
+  if(!starting) autoSave(()=>saveSchedule(tid, true), 'change');
 }
 /* Knockout rounds for the chosen groups and qualifiers, each with its own deadline field. */
 function scheduleRoundsHTML(t, g, q){
@@ -3861,17 +3864,22 @@ function applySchedule(t){
 }
 function confirmStart(tid){
   const {all, t} = getT(tid);
+  const missing = [];
+  if(document.getElementById('st_dl_d') && !readDT('st_dl')) missing.push(t.format==='league' ? 'league' : 'group stage');
+  document.querySelectorAll('#st_rounds [data-round]').forEach(el=>{ if(!readDT(el.id)) missing.push(el.dataset.round) });
+  if(missing.length){ toast(`Add every deadline before starting. Missing: ${missing.join(', ')}`, true); return }
   if(!applySchedule(t)) return;
   DB.set('tournaments', all);
   closeModal();
   startTournament(tid);
 }
-function saveSchedule(tid){
+function saveSchedule(tid, auto){
   const {all, t} = getT(tid);
-  if(!applySchedule(t)) return;
+  if(!applySchedule(t)) return false;
   DB.set('tournaments', all);
-  closeModal(); rerender();
-  toast('Groups & deadlines saved');
+  rerender();
+  if(!auto){ closeModal(); toast('Saved') }
+  return true;
 }
 function startTournament(tid){
   if(!isAdmin()){ toast('Admin access required', true); return }
@@ -4467,12 +4475,32 @@ function editFixtureScore(tid, fid){
     </div>
     <div class="modal-foot">
       ${hasScore(f.score1) ? `<button class="btn btn-ghost" style="margin-right:auto;color:var(--danger)" onclick="clearFixtureResult('${tid}','${fid}')">Clear result</button>`:''}
-      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveFixtureScore('${tid}','${fid}')">Save</button>
+      ${autoFootHTML()}
     </div>`);
-  enterSaves(()=>saveFixtureScore(tid, fid));
+  autoSave(()=>saveFixtureScore(tid, fid, false, true), 'input', 900);
+  enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveFixtureScore(tid, fid) });
   setTimeout(()=>{ const a = document.getElementById('fs_score1'); a?.focus(); a?.select() }, 50);
 }
+/* ---------- Autosave in windows ----------
+   Changes in the open window save a moment after typing stops; Done (or closing) saves anything still pending.
+   fn returns true when saved, or a short message when there is nothing valid to save yet. */
+const AUTO = {timer:null, fn:null};
+function autoFootHTML(lead=''){
+  return `${lead}<span class="auto-status" id="autoStatus" role="status" aria-live="polite">Changes save automatically</span><button type="button" class="btn btn-primary" onclick="closeModal()">Done</button>`;
+}
+function autoSave(fn, events='input change', delay=700){
+  const m = document.querySelector('#modal .modal'); if(!m) return;
+  AUTO.fn = fn; clearTimeout(AUTO.timer); AUTO.timer = null;
+  const run = () => { AUTO.timer = null; let r; try{ r = fn() }catch(e){ console.warn(e); r = 'Could not save. Check your connection.' } autoStatus(r) };
+  const kick = () => { clearTimeout(AUTO.timer); autoStatus('…'); AUTO.timer = setTimeout(run, delay) };
+  events.split(' ').forEach(ev=>m.addEventListener(ev, kick));
+}
+function autoStatus(r){
+  const el = document.getElementById('autoStatus'); if(!el) return;
+  el.classList.toggle('ok', r===true); el.classList.toggle('wait', typeof r==='string' && r!=='…');
+  el.textContent = r===true ? 'Saved' : r==='…' ? 'Saving…' : (r || 'Not saved');
+}
+function flushAutoSave(){ if(AUTO.timer){ clearTimeout(AUTO.timer); AUTO.timer = null; try{ AUTO.fn && AUTO.fn() }catch(e){ console.warn(e) } } AUTO.fn = null }
 /* Pressing Enter in a modal's inputs runs its Save action. */
 function enterSaves(fn){
   const m = document.querySelector('#modal .modal'); if(!m) return;
@@ -4493,7 +4521,13 @@ async function clearFixtureResult(tid, fid){
 
 function readScore(id){ const v = document.getElementById(id)?.value; if(v===undefined || v==='') return null; const n = parseInt(v,10); return Number.isFinite(n) && n>=0 ? n : NaN }
 
-function saveFixtureScore(tid, fid, clear=false){
+function saveFixtureScore(tid, fid, clear=false, auto=false){
+  if(auto){ const s1 = readScore('fs_score1'), s2 = readScore('fs_score2');
+    if(s1===null || s2===null) return 'Enter both scores to save';
+    if(Number.isNaN(s1) || Number.isNaN(s2)) return 'Scores must be whole numbers';
+    const f0 = STORE.tournaments.find(x=>x.id===tid)?.fixtures?.find(x=>x.id===fid);
+    if(f0 && f0.score1===s1 && f0.score2===s2 && !f0.autoDraw) return true }
+  if(clear || !auto) AUTO.fn = null;
   const {all, t} = getT(tid);
   if(groupLocked(t)){ closeModal(); toast('Group stage results are locked (30 minutes after the deadline)', true); rerender(); return }
   const f = t.fixtures.find(x=>x.id===fid);
@@ -4508,6 +4542,7 @@ function saveFixtureScore(tid, fid, clear=false){
   }
   t.resultsAt = new Date().toISOString();
   DB.set('tournaments', all);
+  if(auto){ rerender(); return true }
   closeModal();
   rerender();
   toast(clear ? 'Result cleared' : 'Score saved · Standings updated');
@@ -4737,11 +4772,11 @@ function openKnockoutMatchModal(tid, roundIdx, matchId){
     </div>
     <div class="modal-foot">
       ${m.winner || legs.some(l=>hasScore(l[0])||hasScore(l[1])) ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--danger-ink)" onclick="clearKnockoutResult('${tid}',${roundIdx},'${matchId}')">Clear result</button>`:''}
-      <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="saveKnockoutMatch('${tid}',${roundIdx},'${matchId}')">Save result</button>
+      ${autoFootHTML()}
     </div>`);
   koPreview(tid, roundIdx, matchId);
-  enterSaves(()=>saveKnockoutMatch(tid, roundIdx, matchId));
+  autoSave(()=>saveKnockoutMatch(tid, roundIdx, matchId, false, true), 'input', 900);
+  enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveKnockoutMatch(tid, roundIdx, matchId) });
 }
 
 function koReadInputs(fmt){
@@ -4797,21 +4832,23 @@ async function clearKnockoutResult(tid, roundIdx, matchId){
   if(!ok){ openKnockoutMatchModal(tid, roundIdx, matchId); return }
   saveKnockoutMatch(tid, roundIdx, matchId, true);
 }
-function saveKnockoutMatch(tid, roundIdx, matchId, clear=false){
+function saveKnockoutMatch(tid, roundIdx, matchId, clear=false, auto=false){
+  if(!auto) AUTO.fn = null;
+  const say = msg => { if(auto) return msg; toast(msg, true) };
   const t0 = STORE.tournaments.find(x=>x.id===tid);
   const fmt = koFmt(t0, t0.knockoutBracket[roundIdx].find(x=>x.id===matchId));
   let legs = [], pens = null, tb;
   if(!clear){
     ({legs, pens, tb} = koReadInputs(fmt));
-    if(legs.some(l=>Number.isNaN(l[0])||Number.isNaN(l[1])) || (pens && pens.some(x=>Number.isNaN(x))) || (tb && tb.some(x=>Number.isNaN(x)))){ toast('Scores must be whole numbers (0 or more)', true); return }
-    if(tb && hasScore(tb[0])!==hasScore(tb[1])){ toast('Enter both scores for the tie-breaker match', true); return }
+    if(legs.some(l=>Number.isNaN(l[0])||Number.isNaN(l[1])) || (pens && pens.some(x=>Number.isNaN(x))) || (tb && tb.some(x=>Number.isNaN(x)))) return say('Scores must be whole numbers (0 or more)');
+    if(tb && hasScore(tb[0])!==hasScore(tb[1])) return say('Enter both scores for the tie-breaker match');
     const half = legs.findIndex(l=>hasScore(l[0])!==hasScore(l[1]));
-    if(half>=0){ toast(`Enter both scores for ${koFieldLabels(fmt)[half]}`, true); return }
+    if(half>=0) return say(`Enter both scores for ${koFieldLabels(fmt)[half]}`);
+    if(auto && pens && hasScore(pens[0])!==hasScore(pens[1])) return 'Enter both penalty scores';
   }
   const r = clear ? {winner:null, played:0} : evalKO(fmt, legs, pens, tb);
   if(!clear && r.level && !r.byPens && !r.byTb){
-    toast(r.needTb && !r.tbLevel ? 'Level on aggregate. Enter the tie-breaker match score before saving.' : pens && hasScore(pens[0]) && hasScore(pens[1]) ? 'A penalty shoot-out cannot end level' : 'Scores are level. Enter the penalty shoot-out before saving.', true);
-    return;
+    return say(r.needTb && !r.tbLevel ? 'Level on aggregate. Enter the tie-breaker score.' : pens && hasScore(pens[0]) && hasScore(pens[1]) ? 'A penalty shoot-out cannot end level' : 'Scores are level. Enter the penalty shoot-out.');
   }
   const {all, t} = getT(tid);
   const m = t.knockoutBracket[roundIdx].find(x=>x.id===matchId);
@@ -4831,6 +4868,7 @@ function saveKnockoutMatch(tid, roundIdx, matchId, clear=false){
   t.resultsAt = stamp;
   propagateBracket(t.knockoutBracket);
   DB.set('tournaments', all);
+  if(auto){ rerender(); return true }
   closeModal();
   rerender();
   toast(clear ? 'Result cleared' : m.winner ? `${playerName(m.winner)} goes through` : 'Result saved · tie still in progress');
@@ -5277,7 +5315,7 @@ function settingRowHTML(label='', value=''){
   return `<div class="setting-row">
     <input class="form-input" data-cl maxlength="40" value="${esc(label)}" placeholder="Setting, e.g. Server" aria-label="Setting name">
     <input class="form-input" data-cv maxlength="60" value="${esc(value)}" placeholder="Value, e.g. Asia" aria-label="Setting value">
-    <button type="button" class="btn btn-ghost btn-icon" onclick="this.parentElement.remove()" aria-label="Remove setting">${ICON_X}</button>
+    <button type="button" class="btn btn-ghost btn-icon" onclick="const m=this.closest('.modal');this.parentElement.remove();m&&m.dispatchEvent(new Event('change'))" aria-label="Remove setting">${ICON_X}</button>
   </div>`;
 }
 function addSettingRow(){ document.getElementById('rs_custom').insertAdjacentHTML('beforeend', settingRowHTML()); const ins = document.querySelectorAll('[data-cl]'); ins[ins.length-1].focus() }
@@ -5288,6 +5326,13 @@ function openRulesModal(tid, key, part){
   const t = STORE.tournaments.find(x=>x.id===tid);
   const sec = ruleSections(t).find(s=>s.key===key && (!part || s.part===part)) || ruleSections(t).find(s=>s.key===key);
   part = part || sec.part || 'rules';
+  // A stage with no match settings yet starts from the standard ones (saved straight away, editable below).
+  if(part==='settings' && !Object.keys(t.rules?.[stagePre(key)+'Match']||{}).filter(k=>k!=='tiebreak').length){
+    const {all, t: tt} = getT(tid); const r = {...(tt.rules||{})};
+    r[stagePre(key)+'Match'] = {...standardMatch(tt, key), ...(r[stagePre(key)+'Match']||{})}; r.updatedAt = new Date().toISOString(); tt.rules = r;
+    DB.set('tournaments', all); rerender();
+    return openRulesModal(tid, key, part);
+  }
   const d = stageData(t, key);
   const what = part==='settings' ? 'Match settings' : 'Rules';
   openModal(`
@@ -5297,6 +5342,10 @@ function openRulesModal(tid, key, part){
       <div class="page-sub">${key==='tb' ? 'Used for the tie-breaker match when a 2-leg tie is level on aggregate.' : key==='final' ? `Final format: <b>${koLabel(finalFmt(t))}</b> (change it in Edit settings).` : `Match settings for the ${esc(sec.title.toLowerCase())} of <b>${esc(t.name)}</b>.`}</div>
       <fieldset class="rules-edit">
         <legend>Match settings</legend>
+        <div class="flex-between" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <span class="text-sm text-muted">Starts from the standard settings. Change anything below.</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="useStandardMatch('${tid}','${key}')">Use standard settings</button>
+        </div>
         <div class="match-fields">
           ${MATCH_FIELDS.filter(f=>!f.tbOnly || key==='tb').map(f=>`<label class="match-field" for="mf_${f.k}"><span>${f.label}</span>
             <select class="form-select" id="mf_${f.k}" data-mf="${f.k}"><option value="">Not set</option>${f.opts.map(([v,l])=>`<option value="${v}" ${String(d.match[f.k]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}
@@ -5311,23 +5360,33 @@ function openRulesModal(tid, key, part){
           <span class="form-label" style="margin:0">One rule per line</span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="generateRules('${tid}','${key}')">Use standard rules</button>
         </div>
-        <textarea class="form-textarea" id="rr_text" rows="9" placeholder="Press Use standard rules to start from the standard list, then edit it.">${esc(d.rules)}</textarea>
-        <div class="rule-tokens">Filled in automatically: ${RULE_TOKENS.map(([k,l])=>`<code>${k}</code> ${l}`).join(' · ')}</div>
+        <textarea class="form-textarea rules-text" id="rr_text" rows="6" oninput="growText(this)" placeholder="Press Use standard rules to start from the standard list, then edit it.">${esc(ruleTextOf(t, key))}</textarea>
+        <p class="rule-note">${key==='group' || key==='final' ? 'The number of groups, qualifiers and deadlines update by themselves when you change them in Groups &amp; deadlines.' : 'Edit any line. Pairings and deadlines update by themselves when you change them in Groups &amp; deadlines.'}</p>
       </fieldset>`}
     </div>
-    <div class="modal-foot">
-      <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="saveRules('${tid}','${key}','${part}')">Save ${what.toLowerCase()}</button>
-    </div>`, 'lg');
+    <div class="modal-foot">${autoFootHTML()}</div>`, 'lg');
+  const ta = document.getElementById('rr_text'); if(ta) requestAnimationFrame(()=>growText(ta));
+  autoSave(()=>saveRules(tid, key, part, true), part==='settings' ? 'input change' : 'input', part==='settings' ? 300 : 800);
+}
+function growText(el){ el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px' }
+const stagePre = key => key==='group' ? 'group' : key==='tb' ? 'tb' : key==='final' ? 'final' : 'ko';
+/* Standard match settings (the organisers' usual setup). Ties that must end with a winner get extra time and penalties. */
+function standardMatch(t, key){
+  const base = {time:'10', extra:'OFF', pens:'OFF', subs:'6', windows:'3', condition:'EXCELLENT', injuries:'OFF'};
+  if(key==='tb') return {...base, tiebreak:'MATCH', extra:'ON', pens:'ON'};
+  const fmt = key==='final' ? finalFmt(t) : key==='ko' ? t.knockoutFormat : '';
+  if(fmt==='single' || fmt==='bo3') return {...base, extra:'ON', pens:'ON'};
+  return base;
+}
+function useStandardMatch(tid, key){
+  const t = STORE.tournaments.find(x=>x.id===tid), m = standardMatch(t, key);
+  document.querySelectorAll('[data-mf]').forEach(sel=>{ sel.value = m[sel.dataset.mf] || '' });
+  document.querySelector('#modal .modal')?.dispatchEvent(new Event('change'));
 }
 
 /* ---------- Standard rules ----------
    Written once by the organisers; words in {braces} are filled in from the tournament, so the rules always match
    the groups, qualifiers and deadlines set at Start (and any later change to them). */
-const RULE_TOKENS = [
-  ['{groups}', 'number of groups'], ['{qualify}', 'players who qualify from each group'],
-  ['{groupDeadline}', 'group stage deadline'], ['{finalDeadline}', 'Final deadline'], ['{koPairing}', 'how knockout fixtures are paired'],
-];
 function standardRules(t, key){
   const two = t.knockoutFormat==='2leg', tbMatch = (tbMode(t) || (two ? 'MATCH' : ''))==='MATCH';
   if(key==='group'){
@@ -5377,9 +5436,10 @@ function standardRules(t, key){
   return '';
 }
 /* Fills {groups}, {qualify}, deadlines… from the tournament. Lines about groups read sensibly before they are set. */
+function koPairingText(t){ const q = t.qualifyPerGroup; return q===4 ? '1st vs 4th and 2nd vs 3rd' : q===2 ? 'group winners vs runners-up' : q===1 ? 'group winners against each other' : 'higher-placed players face lower-placed players' }
 function fillRuleTokens(t, text){
   const q = t.qualifyPerGroup, set = t.groupsSetAtStart || t.groupsDrawn;
-  const pairing = q===4 ? '1st vs 4th and 2nd vs 3rd' : q===2 ? 'group winners vs runners-up' : q===1 ? 'group winners against each other' : 'higher-placed players face lower-placed players';
+  const pairing = koPairingText(t);
   const fin = t.rules?.roundDeadlines?.Final;
   return String(text||'').split('\n').map(line=>{
     if(/\{(groups|qualify)\}/.test(line) && !set) return 'The number of groups and the players who qualify from each group will be announced when registration closes.';
@@ -5389,15 +5449,35 @@ function fillRuleTokens(t, text){
       .replace(/\{koPairing\}/g, set ? pairing : 'set when the groups are drawn');
   }).join('\n');
 }
+/* The opposite of fillRuleTokens: the editor shows readable rules, and saving puts the live values back as
+   {placeholders}, so a later change to groups or deadlines still updates the rules. */
+function tokenizeRules(t, key, text){
+  const known = new Map();
+  [stageData(t, key).rules, standardRules(t, key)].forEach(src=>String(src||'').split('\n').forEach(l=>{ if(/\{\w+\}/.test(l)){ const k = fillRuleTokens(t, l).trim(); if(!known.has(k)) known.set(k, l.trim()) } }));
+  const set = t.groupsSetAtStart || t.groupsDrawn, fin = t.rules?.roundDeadlines?.Final;
+  return String(text||'').split('\n').map(line=>{
+    const k = line.trim(); if(known.has(k)) return known.get(k);
+    let x = line;
+    if(t.groupDeadline) x = x.split(fmtDateTime(t.groupDeadline)).join('{groupDeadline}');
+    if(fin) x = x.split(fmtDateTime(fin)).join('{finalDeadline}');
+    if(set){
+      if(t.groups) x = x.replace(new RegExp(`\\b${t.groups} groups\\b`), '{groups} groups');
+      if(t.qualifyPerGroup) x = x.replace(new RegExp(`\\btop ${t.qualifyPerGroup}\\b`), 'top {qualify}');
+      x = x.split(koPairingText(t)).join('{koPairing}');
+    }
+    return x;
+  }).join('\n');
+}
 /* The rules of a stage as players read them (tokens filled in). */
 const ruleTextOf = (t, key) => fillRuleTokens(t, stageData(t, key).rules);
 /* Rules and settings a new tournament starts with. */
 function defaultRulesFor(t){
   const r = {};
-  if(t.format!=='single_elimination') r.groupRules = standardRules(t, 'group');
+  if(t.format!=='single_elimination'){ r.groupRules = standardRules(t, 'group'); r.groupMatch = standardMatch(t, 'group') }
   if(t.format!=='league'){
     r.koRules = standardRules(t, 'ko'); r.finalRules = standardRules(t, 'final');
-    if(t.knockoutFormat==='2leg' || finalFmt(t)==='2leg'){ r.tbMatch = {tiebreak:'MATCH', extra:'ON', pens:'ON'}; r.tbRules = standardRules({...t, rules:r}, 'tb') }
+    r.koMatch = standardMatch(t, 'ko'); r.finalMatch = standardMatch(t, 'final');
+    if(t.knockoutFormat==='2leg' || finalFmt(t)==='2leg'){ r.tbMatch = standardMatch(t, 'tb'); r.tbRules = standardRules({...t, rules:r}, 'tb') }
   }
   r.updatedAt = new Date().toISOString();
   return r;
@@ -5406,12 +5486,13 @@ function defaultRulesFor(t){
 function readMatchForm(){ const m = {}; document.querySelectorAll('[data-mf]').forEach(sel=>{ if(sel.value) m[sel.dataset.mf] = sel.value }); return m }
 
 function generateRules(tid, key){
-  const t = STORE.tournaments.find(x=>x.id===tid);
-  document.getElementById('rr_text').value = standardRules(t, key);
-  toast('Standard rules added. Words in {braces} fill in automatically.');
+  const t = STORE.tournaments.find(x=>x.id===tid), ta = document.getElementById('rr_text');
+  ta.value = fillRuleTokens(t, standardRules(t, key)); growText(ta);
+  ta.dispatchEvent(new Event('input', {bubbles:true}));
 }
 
-function saveRules(tid, key, part){
+function saveRules(tid, key, part, auto=false){
+  if(!auto) AUTO.fn = null;
   const {all, t} = getT(tid);
   const r = {...(t.rules||{})};
   const pre = key==='group' ? 'group' : key==='final' ? 'final' : key==='tb' ? 'tb' : 'ko';
@@ -5422,11 +5503,12 @@ function saveRules(tid, key, part){
     if(key==='tb' && r.koMatch && r.koMatch.tiebreak){ r.koMatch = {...r.koMatch}; delete r.koMatch.tiebreak }
     r[pre+'Match'] = match; r[pre+'Settings'] = custom;
   } else {
-    r[pre+'Rules'] = document.getElementById('rr_text').value.trim();
+    r[pre+'Rules'] = tokenizeRules(t, key, document.getElementById('rr_text').value.trim());
   }
   r.updatedAt = new Date().toISOString();
   t.rules = r;
   DB.set('tournaments', all);
+  if(auto){ rerender(); return true }
   closeModal(); currentTab = 'tab-rules'; rerender();
   toast(part==='settings' ? 'Match settings saved' : 'Rules saved');
 }
