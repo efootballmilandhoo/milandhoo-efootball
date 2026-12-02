@@ -3800,32 +3800,64 @@ function openScheduleModal(tid, starting){
   const gk = t.format==='group_knockout', league = t.format==='league', ko = t.format!=='league' && !isFriendly(t);
   const groupsLocked = !starting && t.groupsDrawn;
   const now = new Date(), startDef = t.startDateTime || (starting ? localDT(new Date(now.getTime() - now.getSeconds()*1000)).slice(0,16) : '');
+  const regNote = regOpen(t) ? (starting ? 'Registration is open · starting closes it' : 'Registration is open') : 'Registration closed';
   openModal(`
-    <div class="modal-head"><div class="modal-title">${starting ? `Start ${esc(t.name)}` : 'Groups &amp; deadlines'}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
-    <div class="modal-body">
-      <div class="start-count"><span class="stat-icon tint-blue">${ICON.users}</span><div><b>${n} players registered</b><span class="text-sm text-muted">${starting ? (regOpen(t) ? 'Registration is still open. Starting closes it.' : 'Registration is closed.') : 'Rules update automatically with these values. Changes save as you go.'} <button type="button" class="btn-link" onclick="closeModal();currentTab='tab-registration';rerender()">Check the players</button></span></div></div>
-      ${gk ? `<h3 class="sch-h">Groups</h3>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="st_groups">Number of groups</label><input class="form-input" type="number" id="st_groups" value="${g0}" min="1" max="16" ${groupsLocked?'disabled':''} oninput="updateStartPreview('${tid}')"></div>
-          <div class="form-group"><label class="form-label" for="st_qualify">Qualify per group</label><input class="form-input" type="number" id="st_qualify" value="${q0}" min="1" max="8" ${groupsLocked?'disabled':''} oninput="updateStartPreview('${tid}')"></div>
+    <div class="modal-head"><div class="modal-title">${starting ? 'Start tournament' : gk ? 'Groups &amp; deadlines' : 'Deadlines'}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body sch">
+      <div class="sch-top">
+        <div class="sch-name">${esc(t.name)}</div>
+        <div class="sch-meta"><span><b>${n}</b> players</span><span>${regNote}</span><button type="button" class="btn-link" onclick="closeModal();currentTab='tab-registration';rerender()">View players</button></div>
+      </div>
+      ${gk ? `<section class="sch-sec">
+        <h3 class="sch-h">Groups</h3>
+        <div class="sch-steps">
+          ${stepperHTML('st_groups', 'Number of groups', g0, 1, 16, groupsLocked, tid)}
+          ${stepperHTML('st_qualify', 'Qualify from each', q0, 1, 8, groupsLocked, tid)}
         </div>
-        ${groupsLocked ? '<p class="text-xs text-muted" style="margin:-6px 0 8px">Groups are already drawn. Use Redraw on the Players tab to change them.</p>' : '<div class="config-helper" id="startPreview"></div>'}` : ''}
-      <h3 class="sch-h">Dates</h3>
-      <div class="form-group"><label class="form-label" for="st_start_d">Start date &amp; time</label>${dtField('st_start', startDef, '20:00')}</div>
-      ${gk || league ? `<div class="form-group"><label class="form-label" for="st_dl_d">${league ? 'League' : 'Group stage'} deadline</label>${dtField('st_dl', t.groupDeadline||'', '23:59')}</div>` : ''}
-      ${ko ? `<div id="st_rounds"></div>` : ''}
-      <p class="text-sm text-muted" style="margin:4px 0 0">${starting ? `Every deadline is needed before starting. ${gk ? 'Starting draws the groups and creates every group fixture.' : league ? 'Starting creates every league fixture.' : 'Starting draws the bracket.'} Players are notified. ` : ''}Deadlines can be changed later here.</p>
+        ${groupsLocked ? '<p class="sch-note">Groups are already drawn. Use Redraw on the Players tab to change them.</p>' : '<div class="sch-facts" id="startPreview" aria-live="polite"></div>'}
+      </section>` : ''}
+      <section class="sch-sec">
+        <h3 class="sch-h">Schedule</h3>
+        <div class="sch-tl" id="sch_tl">
+          ${tlRowHTML('st_start', 'Start', 'When the first matches can be played', startDef, '20:00')}
+          ${gk || league ? tlRowHTML('st_dl', league ? 'League deadline' : 'Group stage deadline', 'Unplayed matches become 0–0 after this', t.groupDeadline||'', '23:59') : ''}
+          ${ko ? `<div id="st_rounds" class="sch-rounds"></div>` : ''}
+        </div>
+        <p class="sch-note">${starting ? 'Every deadline is needed to start. ' : 'Changes save as you go. '}${starting ? (gk ? 'Starting draws the groups, creates the fixtures and notifies the players.' : league ? 'Starting creates the fixtures and notifies the players.' : 'Starting draws the bracket and notifies the players.') : 'The rules update with these dates.'}</p>
+      </section>
     </div>
     <div class="modal-foot">${starting ? `<button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-success" onclick="confirmStart('${tid}')">Start tournament</button>` : autoFootHTML()}</div>`);
   updateStartPreview(tid);
+  const m = document.querySelector('#modal .modal');
+  m.addEventListener('change', markTimeline); m.addEventListener('input', markTimeline); markTimeline();
   if(!starting) autoSave(()=>saveSchedule(tid, true), 'change');
 }
-/* Knockout rounds for the chosen groups and qualifiers, each with its own deadline field. */
+function stepperHTML(id, label, value, min, max, disabled, tid){
+  return `<div class="stepper-field"><label for="${id}">${label}</label>
+    <div class="stepper${disabled?' is-disabled':''}">
+      <button type="button" onclick="stepNum('${id}',-1)" aria-label="Fewer" ${disabled?'disabled':''}>−</button>
+      <input type="number" inputmode="numeric" id="${id}" value="${value}" min="${min}" max="${max}" ${disabled?'disabled':''} oninput="updateStartPreview('${tid}')">
+      <button type="button" onclick="stepNum('${id}',1)" aria-label="More" ${disabled?'disabled':''}>+</button>
+    </div></div>`;
+}
+function stepNum(id, d){
+  const el = document.getElementById(id); if(!el || el.disabled) return;
+  const v = Math.min(+el.max||99, Math.max(+el.min||1, (parseInt(el.value)||0) + d));
+  el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+/* One stop on the schedule: name, what it means, and its date and time. */
+function tlRowHTML(id, title, hint, value, defTime, attrs=''){
+  return `<div class="tl-row" data-tl="${id}"><span class="tl-dot" aria-hidden="true"></span>
+    <div class="tl-body"><div class="tl-label"><label for="${id}_d">${title}</label>${hint ? `<small>${hint}</small>` : ''}</div>${dtField(id, value, defTime, attrs)}</div></div>`;
+}
+function markTimeline(){
+  document.querySelectorAll('#sch_tl .tl-row').forEach(r=>{ const set = !!readDT(r.dataset.tl); r.classList.toggle('is-set', set); if(set) r.classList.remove('missing') });
+}
+/* Knockout rounds for the chosen groups and qualifiers, each with its own deadline. */
 function scheduleRoundsHTML(t, g, q){
   const rounds = expectedKoRounds(t.format==='group_knockout' && g ? {...t, groups:g, qualifyPerGroup:q} : t);
   const dl = t.rules?.roundDeadlines || {};
-  if(!rounds.length) return '';
-  return `<h3 class="sch-h">Knockout deadlines</h3><div class="round-dl-edit">${rounds.map((x,i)=>`<div class="rd-row"><label for="rd_${i}_d">${esc(x)}${x==='Final' && t.thirdPlaceMatch ? ' &amp; 3rd place' : ''}</label>${dtField('rd_'+i, dl[x]||'', '23:59', `data-round="${esc(x)}"`)}</div>`).join('')}</div>`;
+  return rounds.map((x,i)=>tlRowHTML('rd_'+i, `${esc(x)}${x==='Final' && t.thirdPlaceMatch ? ' &amp; 3rd place' : ''}`, i===0 ? 'Deadline for every tie in this round' : '', dl[x]||'', '23:59', `data-round="${esc(x)}"`)).join('');
 }
 function updateStartPreview(tid){
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
@@ -3835,12 +3867,17 @@ function updateStartPreview(tid){
   if(rd){
     const keep = {}; rd.querySelectorAll('[data-round]').forEach(el=>{ const v = readDT(el.id); if(v) keep[el.dataset.round] = v });
     rd.innerHTML = scheduleRoundsHTML({...t, rules:{...(t.rules||{}), roundDeadlines:{...(t.rules?.roundDeadlines||{}), ...keep}}}, g, q);
+    markTimeline();
   }
   const el = document.getElementById('startPreview'); if(!el || !gi) return;
   const n = (t.registrations||[]).length;
-  if(g > n){ el.innerHTML = `${ICON_WARN} More groups than players.`; return }
+  if(g > n){ el.innerHTML = `<p class="sch-warn">${ICON_WARN} More groups than players.</p>`; return }
   const dist = distributePlayersToGroups(n, g), totalQ = dist.reduce((s,x)=>s+Math.min(x,q),0), bracket = nextPow2(totalQ);
-  el.innerHTML = `<strong>Preview</strong><br>• Group sizes: <strong>${dist.join(', ')}</strong>${dist.some(x=>x!==dist[0])?' (uneven)':''} · <strong>${dist.reduce((s,x)=>s+x*(x-1)/2,0)}</strong> group matches<br>• Qualifiers: <strong>${totalQ}</strong> → knockout of <strong>${bracket}</strong>${bracket>totalQ?` (${bracket-totalQ} bye${bracket-totalQ>1?'s':''} for top seeds)`:''}${dist.some(x=>x<q)?`<br>${ICON_WARN} Some groups have fewer players than qualifiers.`:''}`;
+  const lo = Math.min(...dist), hi = Math.max(...dist), byes = bracket - totalQ;
+  el.innerHTML = `<div><b>${lo===hi ? lo : `${lo}–${hi}`}</b><span>players per group</span></div>
+    <div><b>${dist.reduce((s,x)=>s+x*(x-1)/2,0)}</b><span>group matches</span></div>
+    <div><b>${totalQ}</b><span>qualify for ${roundLabel(bracket/2)==="Final" ? "the Final" : "the " + roundLabel(bracket/2)}</span></div>
+    ${byes>0 ? `<p class="sch-warn">${byes} bye${byes>1?'s':''} for the top seeds.</p>` : ''}${dist.some(x=>x<q) ? `<p class="sch-warn">${ICON_WARN} Some groups have fewer players than qualifiers.</p>` : ''}`;
 }
 /* Reads the Groups & deadlines window into the tournament. Returns false if something is wrong. */
 function applySchedule(t){
@@ -3867,7 +3904,10 @@ function confirmStart(tid){
   const missing = [];
   if(document.getElementById('st_dl_d') && !readDT('st_dl')) missing.push(t.format==='league' ? 'league' : 'group stage');
   document.querySelectorAll('#st_rounds [data-round]').forEach(el=>{ if(!readDT(el.id)) missing.push(el.dataset.round) });
-  if(missing.length){ toast(`Add every deadline before starting. Missing: ${missing.join(', ')}`, true); return }
+  if(missing.length){
+    document.querySelectorAll('#sch_tl .tl-row').forEach(r=>{ if(r.dataset.tl!=='st_start' && !readDT(r.dataset.tl)) r.classList.add('missing') });
+    document.querySelector('#sch_tl .tl-row.missing')?.scrollIntoView({block:'center', behavior:'smooth'});
+    toast(`Add every deadline before starting. Missing: ${missing.join(', ')}`, true); return }
   if(!applySchedule(t)) return;
   DB.set('tournaments', all);
   closeModal();
