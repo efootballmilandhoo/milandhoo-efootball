@@ -2985,6 +2985,30 @@ function playerFinish(t, pid){
   }
   return live ? {label:'In progress', tone:'live'} : {label:'Took part', tone:'plain'};
 }
+/* A tournament the player is in right now: live pill, where they stand, their record and what's left. */
+function liveFinishHTML(t, pid, f){
+  const logo = t.logo ? tournamentLogo(t, 44) : `<span class="code-tile sm" style="background:${tColor(t)}">${esc(tCode(t))}</span>`;
+  let stand = esc(f.label), stats = '', prog = '', next = '';
+  const mine = (t.fixtures||[]).filter(x=>x.team1===pid || x.team2===pid);
+  const tie = (t.knockoutBracket||[]).flat().find(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner && (m.team1===pid || m.team2===pid));
+  const g = (t.groupData||[]).find(g=>g.players.some(x=>x.playerId===pid));
+  if(tie){
+    const opp = tie.team1===pid ? tie.team2 : tie.team1;
+    stand = `${esc(tie.round || 'Knockout')}`;
+    next = `<span class="lf-next">${ic('swords',14)}vs <b>${esc(playerName(opp))}</b></span>`;
+  } else if(g && !t.knockoutDrawn){
+    const rows = computeStandings(t, g), i = rows.findIndex(r=>r.playerId===pid), r = rows[i];
+    const q = t.format==='league' ? 0 : (+t.qualifyPerGroup || 0);
+    stand = `${t.format==='league' ? 'League' : 'Group '+esc(g.name)} · <b>${ordinalN(i+1)}</b> of ${rows.length}`;
+    if(r) stats = `<span class="lf-stats"><i><b>${r.points}</b>pts</i><i><b>${r.wins}</b>W</i><i><b>${r.draws}</b>D</i><i><b>${r.losses}</b>L</i>${q ? `<i class="${i < q ? 'in' : 'out'}">${i < q ? 'In a qualifying place' : `Top ${q} go through`}</i>` : ''}</span>`;
+    const done = mine.filter(x=>hasScore(x.score1) && hasScore(x.score2)).length;
+    if(mine.length) prog = `<span class="lf-prog"><span class="lf-bar"><i style="width:${Math.round(done/mine.length*100)}%"></i></span><small>${done} of ${mine.length} played${mine.length-done ? ` · <b>${mine.length-done} left</b>` : ''}</small></span>`;
+  }
+  return `<li class="lf-li"><button type="button" class="lf" onclick="navigate('tournament-detail','${t.id}')">
+    <span class="lf-top">${logo}<span class="lf-name"><b>${esc(t.name)}</b><span class="lf-stand">${stand}</span></span>${/^Out /.test(f.label) ? '<span class="lf-live off">Out</span>' : '<span class="lf-live"><i></i>Live</span>'}</span>
+    ${stats}${prog}${next}
+  </button></li>`;
+}
 const ordinalN = n => n + (n%100>=11 && n%100<=13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10] || 'th'));
 /* Last results, newest first: W / D / L with score and opponent. Knockout ties count once. */
 function playerForm(pid, n=5){
@@ -3091,7 +3115,7 @@ function renderPlayerProfile(pid){
     <div class="pp-cols">
       <section class="card pp-card">
         <h3 class="pp-h">Recent tournaments</h3>
-        ${finishes.length ? `<ol class="pp-fin">${finishes.slice(0,8).map(({t,f})=>`<li><button type="button" onclick="navigate('tournament-detail','${t.id}')">
+        ${finishes.length ? `<ol class="pp-fin">${finishes.slice(0,8).map(({t,f})=> t.status==='active' ? liveFinishHTML(t, pid, f) : `<li><button type="button" onclick="navigate('tournament-detail','${t.id}')">
             ${t.logo ? tournamentLogo(t, 40) : `<span class="code-tile sm" style="background:${tColor(t)}">${esc(tCode(t))}</span>`}
             <span class="pp-fin-t"><b>${esc(t.name)}</b><small>${esc(fmtDate(t.completedAt||t.startDateTime||t.date||t.createdAt))}</small></span>
             <span class="fin-badge ${f.tone}">${f.tone==='gold'||f.tone==='silver'||f.tone==='bronze' ? ic(f.tone==='gold'?'trophy':'medal',14) : ''}${esc(f.label)}</span>

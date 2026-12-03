@@ -138,12 +138,12 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   const stageOf = (f: Obj) => (n.format === "league" ? "League" : f.group ? "Group " + f.group : "");
   const quietGroups = n.format === "group_knockout";
   (n.fixtures || []).forEach((f: Obj) => {
-    if (!has(f.score1) || !has(f.score2)) return;
+    if (!has(f.score1) || !has(f.score2) || f.autoDraw) return; // deadline 0-0s are not sent one by one
     const p = oldFx.get(f.id) as Obj | undefined;
     if (p && p.score1 === f.score1 && p.score2 === f.score2) return;
     const line = `${P(f.team1)} ${f.score1}–${f.score2} ${P(f.team2)}`;
     [[f.team1, f.score1, f.score2], [f.team2, f.score2, f.score1]].forEach(([pid, a, b]) => {
-      const out = f.autoDraw ? "Not played by the deadline · 0 points" : a > b ? "You won" : a < b ? "You lost" : "Draw";
+      const out = a > b ? "You won" : a < b ? "You lost" : "Draw";
       personal.push({ pid, title: `Your result: ${line}`, body: `${tn}${stageOf(f) ? " · " + stageOf(f) : ""} · ${out}`, url, tag: `me-${id}-${f.id}` });
     });
   });
