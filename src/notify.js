@@ -14,6 +14,24 @@ const NOTIF = {
 function nsave(k, v){ try{ localStorage.setItem('mec_'+k, JSON.stringify(v)) }catch{} }
 
 function scoreLine(a, b){ return `${a}–${b}` }
+/* The player this device belongs to ("This is me"): only their own match results are announced to them. */
+const meId = () => { const id = LS.get('me', null); return id && STORE.players.some(p=>p.id===id) ? id : null };
+function setMe(pid){
+  LS.set('me', pid || null);
+  // Results already in the data count as seen, so picking yourself doesn't flood the feed with old matches.
+  try{ const seen = new Set(LS.get('notif_seen', []) || []); deriveEvents().forEach(e=>seen.add(e.key)); nsave('notif_seen', [...seen]) }catch{}
+  if(PUSH.sub && AUTH.sb) AUTH.sb.rpc('push_set_player', {p_endpoint:PUSH.sub.endpoint, p_player:pid || null}).then(()=>{}, ()=>{});
+  toast(pid ? `Done. You'll get ${playerName(pid)}'s match results.` : 'Match results turned off on this device');
+  if(NOTIF.open) renderNotifPanel();
+}
+function removeUpdate(key){
+  NOTIF.feed = NOTIF.feed.filter(e=>e.key!==key); nsave('notif_feed', NOTIF.feed);
+  renderBell(); if(NOTIF.open) renderNotifPanel();
+}
+function clearUpdates(){
+  NOTIF.feed = []; nsave('notif_feed', []);
+  renderBell(); if(NOTIF.open) renderNotifPanel(); toast('Updates cleared');
+}
 function deriveEvents(){
   const ev = [];
   const name = id => playerName(id);
@@ -31,17 +49,22 @@ function deriveEvents(){
       const top = computeStandings(t, g).slice(0, Math.max(1, t.qualifyPerGroup||1)).map(r=>name(r.playerId));
       ev.push({key:`gc:${t.id}:${g.name}`, kind:'result', title:`${tn}: Group ${g.name} is complete`, sub: top.length ? `Through to the knockouts: ${top.join(', ')}` : 'See the final group standings', tid:t.id});
     });
-    (t.fixtures||[]).forEach(f=>{
-      if(quietGroups && f.group) return;
+    // A match result goes only to the two players in it (the device's "This is me" player).
+    const me = meId();
+    if(me) (t.fixtures||[]).forEach(f=>{
+      if(f.team1!==me && f.team2!==me) return;
       if(!hasScore(f.score1) || !hasScore(f.score2)) return;
-      ev.push({key:`fx:${t.id}:${f.id}:${f.score1}-${f.score2}`, kind:'result', title:`${name(f.team1)} ${scoreLine(f.score1,f.score2)} ${name(f.team2)}`, sub:`${tn}${f.group?' · Group '+f.group:''}`, tid:t.id});
+      const mine = f.team1===me ? f.score1 : f.score2, theirs = f.team1===me ? f.score2 : f.score1;
+      const out = f.autoDraw ? 'Not played by the deadline · 0 pts' : mine>theirs ? 'You won' : mine<theirs ? 'You lost' : 'Draw';
+      ev.push({key:`fx:${t.id}:${f.id}:${f.score1}-${f.score2}`, kind:'result', title:`Your result: ${name(f.team1)} ${scoreLine(f.score1,f.score2)} ${name(f.team2)}`, sub:`${tn}${f.group?' · Group '+f.group:''} · ${out}`, tid:t.id});
     });
-    (t.knockoutBracket||[]).forEach(round=>round.forEach(m=>{
+    if(me) (t.knockoutBracket||[]).forEach(round=>round.forEach(m=>{
       if(m.isBye || !m.winner || !m.team1 || !m.team2) return;
+      if(m.team1!==me && m.team2!==me) return;
       const loser = m.winner===m.team1 ? m.team2 : m.team1;
       let sc = '';
       try{ const r = koResult(t, m); if(r && r.total){ const w = m.winner===m.team1 ? 0 : 1; sc = ' ' + scoreLine(r.total[w], r.total[1-w]) + (r.byPens ? ' (pens)' : '') } }catch{}
-      ev.push({key:`ko:${t.id}:${m.id}:${m.winner}`, kind:'result', title:`${name(m.winner)} beat ${name(loser)}${sc}`, sub:`${tn} · ${m.round || 'Knockout'}`, tid:t.id});
+      ev.push({key:`ko:${t.id}:${m.id}:${m.winner}`, kind:'result', title:`Your result: ${name(m.winner)} beat ${name(loser)}${sc}`, sub:`${tn} · ${m.round || 'Knockout'} · ${m.winner===me ? 'You go through' : 'You are out'}`, tid:t.id});
     }));
     if(t.status==='completed' && t.champion) ev.push({key:'tc:'+t.id, kind:'champion', title:`${name(t.champion)} won ${tn}!`, sub: t.runnerUp ? `Runner-up: ${name(t.runnerUp)}` : 'Tournament complete', tid:t.id});
   });
@@ -126,11 +149,14 @@ function timeAgo(ms){
 }
 function notifItem(e){
   const unread = isUnread(e);
-  return `<button type="button" class="notif-item ${unread?'unread':''}" onclick="openUpdate('${esc(e.key)}')">
-    <span class="notif-ic k-${e.kind}">${KIND_ICON[e.kind]||KIND_ICON.result}</span>
-    <span class="notif-txt"><b>${esc(e.title)}</b><span>${esc(e.sub||'')}</span></span>
-    <span class="notif-time">${timeAgo(e.at)}</span>
-  </button>`;
+  return `<div class="notif-row ${unread?'unread':''}">
+    <button type="button" class="notif-item ${unread?'unread':''}" onclick="openUpdate('${esc(e.key)}')">
+      <span class="notif-ic k-${e.kind}">${KIND_ICON[e.kind]||KIND_ICON.result}</span>
+      <span class="notif-txt"><b>${esc(e.title)}</b><span>${esc(e.sub||'')}</span></span>
+      <span class="notif-time">${timeAgo(e.at)}</span>
+    </button>
+    <button type="button" class="notif-del" onclick="removeUpdate('${esc(e.key)}')" aria-label="Remove this update" title="Remove">${ICON_X}</button>
+  </div>`;
 }
 function renderNotifPanel(){
   let p = document.getElementById('notifPanel');
@@ -141,6 +167,7 @@ function renderNotifPanel(){
       <div><b>Updates</b><span>${n ? n+' new' : 'You’re all caught up'}</span></div>
       <div class="flex gap-8">
         ${n ? `<button type="button" class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>` : ''}
+        ${NOTIF.feed.length ? `<button type="button" class="btn btn-ghost btn-sm notif-clear" onclick="clearUpdates()">${ic('trash-2',15)} Clear all</button>` : ''}
         <button type="button" class="btn btn-ghost btn-icon" onclick="toggleNotifPanel(false)" aria-label="Close updates">${ICON_X}</button>
       </div>
     </div>
@@ -149,6 +176,11 @@ function renderNotifPanel(){
     </div>
     <div class="notif-foot">
       ${pushControlHTML()}
+      <label class="me-row"><span><b>My match results</b><span>Pick yourself to get a notification when your own match score is entered</span></span>
+        <select class="form-select me-pick" onchange="setMe(this.value)" aria-label="This is me">
+          <option value="">Not set</option>
+          ${[...STORE.players].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}" ${meId()===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
+        </select></label>
       <label class="switch-row"><span><b>Pop-up alerts</b><span>Show a card when something new happens while the app is open</span></span>
         <input type="checkbox" class="switch" ${NOTIF.popups?'checked':''} onchange="setPopups(this.checked)"></label>
       ${isStandalone() ? '' : `<button type="button" class="btn btn-secondary btn-block" onclick="toggleNotifPanel(false);installApp()">${INSTALL_SVG} Add to home screen</button>`}

@@ -72,6 +72,24 @@ async function telegram(body: Obj) {
   } catch (e) { console.error("telegram call failed", e); }
 }
 
+const APP = "https://milandhoo-efootball.vercel.app";
+const escH = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/* Private Telegram message straight from the bot to players who linked it (no group or broadcast). */
+async function telegramDirect(msgs: { pid: string; text: string }[]) {
+  try {
+    const s = await secrets();
+    const { data } = await sb.from("telegram_links").select("player_id,chat_id").in("player_id", [...new Set(msgs.map((m) => m.pid))]);
+    const chat = new Map((data || []).map((r: Obj) => [r.player_id, r.chat_id]));
+    for (const m of msgs) {
+      const c = chat.get(m.pid); if (!c) continue;
+      const r = await fetch(`https://api.telegram.org/bot${s.telegram_token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: c, text: m.text, parse_mode: "HTML", disable_web_page_preview: true }) });
+      const j = await r.json().catch(() => ({}));
+      if (!j?.ok) console.error("telegram direct failed", j?.error_code, j?.description);
+      await new Promise((res) => setTimeout(res, 40));
+    }
+  } catch (e) { console.error("telegram direct", e); }
+}
+
 async function eventsFor(body: Obj): Promise<Obj[]> {
   const { coll, id, old: o, new: n } = body;
   const out: Obj[] = [];
@@ -115,15 +133,19 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   // Short names in notifications ("MG Saanihu" → "Saanihu"); the phone already shows the app name.
   const P = (pid: string) => (nm[pid] || n.guests?.[pid] || "TBD").replace(/^MG\s+/i, "");
   const oldFx = new Map((o.fixtures || []).map((f: Obj) => [f.id, f]));
-  const results: Obj[] = [];
-  // Group-stage matches are not announced one by one; a group is announced once all its fixtures have scores.
+  // A match result is sent only to the two players in that match (app notification on their own phones + Telegram).
+  const personal: Obj[] = [];
+  const stageOf = (f: Obj) => (n.format === "league" ? "League" : f.group ? "Group " + f.group : "");
   const quietGroups = n.format === "group_knockout";
   (n.fixtures || []).forEach((f: Obj) => {
-    if (quietGroups && f.group) return;
     if (!has(f.score1) || !has(f.score2)) return;
     const p = oldFx.get(f.id) as Obj | undefined;
     if (p && p.score1 === f.score1 && p.score2 === f.score2) return;
-    results.push({ title: `${P(f.team1)} ${f.score1}–${f.score2} ${P(f.team2)}`, body: `${tn}${f.group ? " · Group " + f.group : ""}` });
+    const line = `${P(f.team1)} ${f.score1}–${f.score2} ${P(f.team2)}`;
+    [[f.team1, f.score1, f.score2], [f.team2, f.score2, f.score1]].forEach(([pid, a, b]) => {
+      const out = f.autoDraw ? "Not played by the deadline · 0 points" : a > b ? "You won" : a < b ? "You lost" : "Draw";
+      personal.push({ pid, title: `Your result: ${line}`, body: `${tn}${stageOf(f) ? " · " + stageOf(f) : ""} · ${out}`, url, tag: `me-${id}-${f.id}` });
+    });
   });
   if (quietGroups) {
     const done = (t: Obj, g: string) => { const fx = (t.fixtures || []).filter((f: Obj) => f.group === g); return fx.length > 0 && fx.every((f: Obj) => has(f.score1) && has(f.score2)); };
@@ -145,14 +167,18 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
     const p = oldKo.get(m.id) as Obj | undefined;
     if (p && p.winner === m.winner) return;
     const loser = m.winner === m.team1 ? m.team2 : m.team1;
-    results.push({ title: `${P(m.winner)} beat ${P(loser)}${koScore(n.finalFormat && (m.round === "Final" || m.round === "Third Place") ? n.finalFormat : n.knockoutFormat, m)}`, body: `${tn} · ${m.round || "Knockout"}` });
+    const line = `${P(m.winner)} beat ${P(loser)}${koScore(n.finalFormat && (m.round === "Final" || m.round === "Third Place") ? n.finalFormat : n.knockoutFormat, m)}`;
+    personal.push({ pid: m.winner, title: `Your result: ${line}`, body: `${tn} · ${m.round || "Knockout"} · You go through`, url, tag: `me-${id}-${m.id}` });
+    personal.push({ pid: loser, title: `Your result: ${line}`, body: `${tn} · ${m.round || "Knockout"} · You are out`, url, tag: `me-${id}-${m.id}` });
     if (m.round === "Third Place") eliminated.push(m.team1, m.team2);
     else if (!semiIds.has(m.id)) eliminated.push(loser);
   });
   // Knocked-out players get a certificate of participation with their tournament stats (one per call, sent once each).
   if (n.status !== "draft" && !n.friendly) eliminated.forEach((pid) => telegramLater({ action: "eliminated", tid: id, pids: [pid] }));
-  if (results.length > 3) out.push({ title: `${results.length} new results`, body: `${tn}: tap to see the latest scores`, url, tag: "res-" + id });
-  else results.forEach((r, i) => out.push({ ...r, url, tag: `res-${id}-${Date.now()}-${i}` }));
+  personal.forEach((r) => { if (r.pid && !String(r.pid).startsWith("gx-")) out.push({ ...r, to: r.pid }); });
+  // Telegram: the same result goes privately to each player who linked the bot.
+  const tgMsgs = personal.filter((r) => r.pid && !String(r.pid).startsWith("gx-"));
+  if (tgMsgs.length) EdgeRuntime.waitUntil(telegramDirect(tgMsgs.map((r) => ({ pid: r.pid, text: `⚽ <b>${escH(r.title)}</b>\n${escH(r.body)}\n${APP}${r.url}` }))));
 
   if (o.status !== "completed" && n.status === "completed" && n.friendly?.mode === "vs") {
     const tm = n.friendly.teams || [], r = n.friendly.result || [0, 0];
@@ -240,12 +266,14 @@ Deno.serve(async (req) => {
     const events = body?.kind === "reminders" ? await dueReminders() : await eventsFor(body);
     if (!events.length) return Response.json({ sent: 0 });
     webpush.setVapidDetails(s.vapid_subject, s.vapid_public, s.vapid_private);
-    const { data: subs } = await sb.from("push_subscriptions").select("endpoint,p256dh,auth");
+    const { data: subs } = await sb.from("push_subscriptions").select("endpoint,p256dh,auth,player_id");
     let sent = 0;
     const gone: string[] = [];
     for (const ev of events) {
-      const payload = JSON.stringify(ev);
-      await Promise.all((subs || []).map(async (sub: Obj) => {
+      const { to, pid: _p, ...shown } = ev;
+      const payload = JSON.stringify(shown);
+      const targets = to ? (subs || []).filter((x: Obj) => x.player_id === to) : (subs || []);
+      await Promise.all(targets.map(async (sub: Obj) => {
         try {
           await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: body?.kind === "reminders" ? 60 * 60 : 60 * 60 * 24, urgency: body?.kind === "reminders" ? "high" : "normal" });
           sent++;

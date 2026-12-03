@@ -208,38 +208,42 @@ function contactAdminBtn(cls='', label='Contact an admin'){
   return `<a class="btn btn-tg contact-admin ${cls}" href="${ADMIN_TG_LINK}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span>${label}</span></a>`;
 }
 
-/* ---- Hall of Fame emblem: laurel wreath and cup with turning light rays, always moving ---- */
-const HOF_LAUREL = (()=>{
-  // Two branches rising from the bottom, leaves in pairs (outer and inner), getting smaller towards the top.
-  const out = [], C = [40, 41], R = 27;
-  for(let i=0;i<6;i++){
-    const deg = 258 - i*21, a = deg*Math.PI/180, sz = 1 - i*0.07;
-    const tan = -(deg + 90);                       // screen angle of the branch direction
-    [[R+3.2, tan-32], [R-3.2, tan+32]].forEach(([r, rot])=>{
-      const x = C[0] + r*Math.cos(a), y = C[1] - r*Math.sin(a);
-      [[x, rot], [80-x, 180-rot]].forEach(([px, pr])=>out.push(`<ellipse class="he-leaf" cx="${px.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4.6*sz).toFixed(1)}" ry="${(2*sz).toFixed(1)}" transform="rotate(${pr.toFixed(1)} ${px.toFixed(1)} ${y.toFixed(1)})"/>`));
-    });
-  }
-  // the stems
-  const arc = side => { const pts = []; for(let d=262; d>=150; d-=8){ const a = d*Math.PI/180; const x = C[0]+R*Math.cos(a); pts.push(`${(side ? 80-x : x).toFixed(1)},${(C[1]-R*Math.sin(a)).toFixed(1)}`) } return `<polyline points="${pts.join(' ')}" fill="none" stroke="#D99600" stroke-width="1.4" stroke-linecap="round"/>` };
-  return arc(0) + arc(1) + out.join('');
-})();
+/* ---- Hall of Fame emblem: a glossy 3D gold cup that sways, floats and catches a moving shine ---- */
 function hofEmblemHTML(){
-  return `<div class="hof-emblem2" aria-hidden="true">
-    <span class="he-rays"></span><span class="he-glow"></span>
-    <svg class="he-svg" viewBox="0 0 80 80">
+  return `<div class="hof-emblem3" aria-hidden="true">
+    <span class="he3-rays"></span><span class="he3-glow"></span>
+    <svg class="he3-svg" viewBox="0 0 100 100">
       <defs>
-        <linearGradient id="heGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1BF"/><stop offset=".5" stop-color="#FFC531"/><stop offset="1" stop-color="#C98A00"/></linearGradient>
-        <linearGradient id="heCup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE38A"/><stop offset=".45" stop-color="#FFC531"/><stop offset="1" stop-color="#D99600"/></linearGradient>
+        <linearGradient id="h3Metal" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7A4A00"/><stop offset=".16" stop-color="#D08F0B"/><stop offset=".34" stop-color="#FFD866"/>
+          <stop offset=".44" stop-color="#FFF7D6"/><stop offset=".56" stop-color="#FFCB3A"/><stop offset=".82" stop-color="#C07F00"/><stop offset="1" stop-color="#6E4300"/>
+        </linearGradient>
+        <linearGradient id="h3Base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B4687"/><stop offset="1" stop-color="#0E1B3D"/></linearGradient>
+        <radialGradient id="h3Rim" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#6E4300"/><stop offset=".7" stop-color="#A86C00"/><stop offset="1" stop-color="#FFE08A"/></radialGradient>
+        <linearGradient id="h3Shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="h3Clip">
+          <path d="M27 17H73V33C73 48.5 62.7 58 50 58S27 48.5 27 33Z"/><path d="M45.5 58H54.5L53.2 67H46.8Z"/><rect x="41" y="66" width="18" height="5" rx="2"/><path d="M36 71H64L67 79H33Z"/>
+        </clipPath>
+        <filter id="h3Blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
       </defs>
-      <g class="he-laurel" fill="url(#heGold)">${HOF_LAUREL}</g>
-      <g transform="translate(0 2.5)"><g class="he-cup">
-        <path d="M30.5 24h19v8.5a9.5 9.5 0 0 1-19 0z" fill="url(#heCup)"/>
-        <path d="M30.5 26.5h-4a4.5 4.5 0 0 0 4.6 6.2M49.5 26.5h4a4.5 4.5 0 0 1-4.6 6.2" fill="none" stroke="#FFC531" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="38" y="41.5" width="4" height="5" rx="1" fill="#E0A100"/>
-        <rect x="33" y="46.5" width="14" height="4.5" rx="1.6" fill="url(#heCup)"/>
-        <path class="he-star" d="M40 26.2l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#FFFBEA"/>
-      </g></g>
+      <ellipse cx="50" cy="91" rx="25" ry="3.6" fill="#000" opacity=".45" filter="url(#h3Blur)"/>
+      <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2.6;0 0" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;.9 1;1 1;.9 1;1 1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)">
+      <g class="he3-cup">
+        <path d="M28 22H19.5C15.5 22 13.5 25 13.5 29C13.5 37.5 20.5 43.5 30 44.5" fill="none" stroke="url(#h3Metal)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M72 22H80.5C84.5 22 86.5 25 86.5 29C86.5 37.5 79.5 43.5 70 44.5" fill="none" stroke="url(#h3Metal)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M27 17H73V33C73 48.5 62.7 58 50 58S27 48.5 27 33Z" fill="url(#h3Metal)"/>
+        <ellipse cx="50" cy="17" rx="23" ry="4.2" fill="url(#h3Rim)"/>
+        <path d="M33.5 22C33 35 36 46.5 43.5 53.5C38.5 46 37 34.5 37.6 22Z" fill="#fff" opacity=".55"/>
+        <path d="M50 26.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#FFF4C7" stroke="#B57800" stroke-width=".8"/>
+        <path d="M45.5 58H54.5L53.2 67H46.8Z" fill="url(#h3Metal)"/>
+        <rect x="41" y="66" width="18" height="5" rx="2" fill="url(#h3Metal)"/>
+        <path d="M36 71H64L67 79H33Z" fill="url(#h3Metal)"/>
+        <rect x="30" y="79" width="40" height="9" rx="2.5" fill="url(#h3Base)" stroke="#FFC93C" stroke-width="1.2"/>
+        <rect x="42" y="81.6" width="16" height="3.8" rx="1" fill="#FFC93C" opacity=".9"/>
+        <g clip-path="url(#h3Clip)"><rect class="he3-shine" x="-40" y="0" width="26" height="100" fill="url(#h3Shine)" transform="skewX(-18)">
+          <animate attributeName="x" values="-40;130;130" keyTimes="0;.55;1" dur="3.4s" repeatCount="indefinite"/></rect></g>
+      </g></g></g></g></g>
     </svg>
     <i class="he-spark s1"></i><i class="he-spark s2"></i><i class="he-spark s3"></i>
   </div>`;
@@ -1707,7 +1711,7 @@ function renderSiteFoot(){
     <div class="sf5">
       <div class="sf-center">
         <div class="sf4-brand sf-brand2">${communityMark(52)}<b>${esc(commName())}</b><span>Play · Compete · Belong</span></div>
-        <div class="sf-help"><span>Questions, a no-show or a result to fix?</span>${contactAdminBtn()}</div>
+        <div class="sf-help"><span>Want to join, or need to report an issue?</span>${contactAdminBtn('', 'Message an admin')}</div>
       </div>
       <section class="sf5-soc" aria-labelledby="sfFollow">
         <h2 id="sfFollow" class="sf5-h">Follow the community</h2>
@@ -2335,13 +2339,18 @@ function renderDashboard(){
       <button type="button" class="tg-cta-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
     </section>` : '';
 
+  const helpCard = `<section class="help-card" aria-label="Contact an admin">
+      <span class="help-ic">${ic('message-circle',24)}</span>
+      <div class="help-txt"><b>New here or need help?</b><span>Message an admin on Telegram to join the community, register for a tournament or report a problem with a match.</span></div>
+      ${contactAdminBtn('help-btn','Message an admin')}
+    </section>`;
   document.getElementById('main').innerHTML = `
     <section class="dh ${slides.length?'has-slides':''}" aria-label="Community banner" aria-roledescription="carousel">
       ${slides.length ? `<div class="dh-slides" aria-hidden="true">${slides.map((x,i)=>`<i class="dh-slide${i===heroIdx?' on':''}" data-i="${i}"></i>`).join('')}</div>` : `<span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>`}
       ${admin ? `<button type="button" class="hero-edit" onclick="openSlidesModal()">${ICON.image}<span>${slides.length?'Edit slideshow':'Add pictures'}</span></button>` : ''}
       <div class="dh-main">
         <h2 class="dh-title">Play<br>Compete<br><em>Belong</em></h2>
-        <p class="dh-sub">Tournaments, results and rankings for the MG eFootball community.</p>
+        <p class="dh-sub"><span class="dh-welcome">Welcome to the Milandhoo eFootball Community</span>Join tournaments, follow live results and climb the rankings with players from Milandhoo.</p>
         <div class="dh-actions">
           ${f ? `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournament-detail','${f.id}')">${f.status==='open' ? 'Register now' : 'Live tournament'}</button>` : `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournaments')">Browse tournaments</button>`}
           <button type="button" class="btn btn-glass btn-lg" onclick="navigate('leaderboard')">Leaderboard</button>
@@ -2362,6 +2371,7 @@ function renderDashboard(){
         </button>`; })() : ''}
       ${(()=>{ const others = visibleTournaments().filter(x=>(x.status==='active'||x.status==='open') && x.id!==f?.id); return others.length ? `<div class="dh-more"><span>Also running</span>${others.slice(0,3).map(x=>`<button type="button" onclick="navigate('tournament-detail','${x.id}')">${x.status==='active'?'<i class="live"></i>':'<i></i>'}${esc(x.name)}${ic('chevron-right',14)}</button>`).join('')}</div>` : '' })()}
     </section>
+    ${helpCard}
     ${installBannerHTML()}
     ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
 
@@ -2676,7 +2686,7 @@ function playerForm(pid, n=5){
     (t.fixtures||[]).forEach(f=>{
       if(!realResult(f) || (f.team1!==pid && f.team2!==pid)) return;
       const me1 = f.team1===pid, a = me1 ? f.score1 : f.score2, b = me1 ? f.score2 : f.score1;
-      out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), ord:+f.matchday||0, r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
+      out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), ord:+f.matchday||0, grp:f.group||'', r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
     });
     (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
       if(!m || m.isBye || !m.winner || !m.team1 || !m.team2 || (m.team1!==pid && m.team2!==pid)) return;
@@ -2687,17 +2697,35 @@ function playerForm(pid, n=5){
   // Newest first. Results saved without a time keep the schedule order (later matchday or round = newer).
   return out.sort((x,y)=>y.at.localeCompare(x.at) || y.ord-x.ord).slice(0, n);
 }
+/* One achievement: medal tile in the placing's colour, the tournament, the organiser and the date. */
+const ACH_IC = {champion:['trophy','gold'], runner_up:['medal','silver'], third:['medal','bronze'], award:['star','award']};
+function achDate(h){
+  const w = String(h.when||'');
+  if(/^\d{4}-\d{2}-\d{2}/.test(w)){ try{ return new Date(w).toLocaleDateString('en-GB',{day:'numeric', month:'short', year:'numeric', timeZone:'Indian/Maldives'}) }catch{} }
+  return hofDate(h);
+}
+function achRowHTML(h){
+  const [icn, cls] = ACH_IC[h.type] || ACH_IC.award;
+  const org = h.organizer==='other' ? (h.organizerName || 'Other organiser') : titleCase(commName());
+  const what = hofTitle(h), d = achDate(h);
+  return `<li class="ach-row">
+    <span class="ach-ic ${cls}">${ic(icn,20)}${h.type==='runner_up' ? '<i>2</i>' : h.type==='third' ? '<i>3</i>' : ''}</span>
+    <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-meta"><em class="${cls}">${esc(what)}</em><span>${esc(org)}</span>${d ? `<span>${esc(d)}</span>` : ''}</span></span>
+  </li>`;
+}
 /* Last matches, oldest on the left and the latest on the right (marked), each with score and opponent. */
 function formStripHTML(form){
-  const list = [...form].reverse(), word = {W:'Won', D:'Drew', L:'Lost'};
-  return `<div class="pp-form2">
-    <div class="pf2-head"><span class="pf2-title">Last ${list.length} matches</span><span class="pf2-dir">Oldest ${ic('arrow-right',14)} Latest</span></div>
-    <ol class="pf2-row">${list.map((x,i)=>`<li class="pf2-item ${i===list.length-1?'latest':''}" title="${word[x.r]} ${esc(x.s)} vs ${esc(playerName(x.opp))} · ${esc(x.t.name)}">
-      ${i===list.length-1 ? '<span class="pf2-tag">Latest</span>' : ''}
-      <span class="frm ${x.r}">${x.r}</span>
-      <b class="pf2-score">${esc(x.s)}</b>
-      <span class="pf2-opp">${esc(playerName(x.opp))}</span>
-    </li>`).join('')}</ol>
+  const word = {W:'Won', D:'Draw', L:'Lost'};
+  const tally = ['W','D','L'].map(k=>[k, form.filter(x=>x.r===k).length]).filter(x=>x[1]);
+  return `<div class="pp-form3">
+    <div class="pf3-head"><span class="pf3-title">Last ${form.length} matches</span><span class="pf3-tally">${tally.map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></div>
+    <ol class="pf3-list">${form.map((x,i)=>{
+      const stage = x.ko ? x.ko : x.t.format==='league' ? 'League' : x.grp ? 'Group '+x.grp : '';
+      return `<li class="pf3-row ${x.r}">
+      <span class="frm ${x.r}" title="${word[x.r]}">${x.r}</span>
+      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b><small>${esc(x.t.name)}${stage ? ' · '+esc(stage) : ''}</small></span>
+      <span class="pf3-side"><b>${esc(x.s)}</b>${i===0 ? '<em>Latest</em>' : ''}</span>
+    </li>` }).join('')}</ol>
   </div>`;
 }
 const TG_LINKED = {ids:null, at:0};
@@ -2720,6 +2748,7 @@ function renderPlayerProfile(pid){
   const admin = isAdmin(), ph = STORE.phones[pid];
   const titles = playerAllTitles(pid, s);
   const form = playerForm(pid, 5);
+  const achList = hofAll().filter(h=>h.playerId===pid);
   const gd = s.gf - s.ga;
   const ts = STORE.tournaments.filter(t=>t.status!=='draft' && (t.registrations||[]).some(r=>r.playerId===pid))
     .sort((a,b)=>String(b.completedAt||b.startDateTime||b.createdAt||'').localeCompare(String(a.completedAt||a.startDateTime||a.createdAt||'')));
@@ -2764,15 +2793,13 @@ function renderPlayerProfile(pid){
       </section>
       <div class="pp-side">
         <section class="card pp-card">
-          <h3 class="pp-h">Titles</h3>
-          ${titles.length ? `<ul class="pp-titles">${titles.map(x=>`<li>${ic('trophy',16)}<span><b>${esc(x.name)}</b>${x.org ? `<small>${esc(x.org)}</small>` : ''}</span></li>`).join('')}</ul>` : `<div class="st-empty">No titles yet</div>`}
-          ${s.tourneyRunnerUp || s.tourneyThird ? `<div class="pp-podiums">${s.tourneyRunnerUp ? `<span>${ic('medal',14)}${s.tourneyRunnerUp}× runner-up</span>` : ''}${s.tourneyThird ? `<span>${ic('medal',14)}${s.tourneyThird}× 3rd place</span>` : ''}</div>` : ''}
+          <h3 class="pp-h">Achievements${achList.length ? `<span class="pp-h-n">${achList.length}</span>` : ''}</h3>
+          ${achList.length ? `<ul class="ach-list">${achList.map(achRowHTML).join('')}</ul>` : `<div class="st-empty">No achievements yet</div>`}
+          ${admin ? `<button type="button" class="btn btn-secondary btn-sm ach-add" onclick="openHofModal(); setTimeout(()=>{ const s=document.getElementById('h_player'); if(s){ s.value='${pid}'; s.dispatchEvent(new Event('change',{bubbles:true})) } }, 60)">${ic('plus',16)} Add achievement</button>` : ''}
         </section>
         <section class="card pp-card">
           <h3 class="pp-h">Details</h3>
           <dl class="pp-dl">
-            <div><dt>Joined</dt><dd>${p.createdAt ? esc(fmtDate(p.createdAt)) : '—'}</dd></div>
-            <div><dt>Best finish</dt><dd>${best ? `Champion ×${best}` : finishes.some(x=>x.f.label==='Runner-up') ? 'Runner-up' : finishes.some(x=>x.f.tone==='bronze') ? '3rd place' : '—'}</dd></div>
             ${admin ? `<div><dt>Phone</dt><dd>${ph ? `${telegramLink(ph)} <button type="button" class="btn-link" onclick="copyText('${esc(ph)}')">Copy</button>` : '<span class="text-muted">Not added</span>'}</dd></div>` : ''}
           </dl>
           ${squadChipHTML(p)}
@@ -3723,7 +3750,7 @@ function renderTournamentDetail(id){
         ${t.status==='completed' ? `<span class="badge badge-lock ${completedLocked(t)?'':'open'}">${ic(completedLocked(t)?'lock':'lock-open',13)}${completedLocked(t)?'Locked':'Editing'}</span>` : ''}
         <span class="page-sub">${tDateInfo(t).label} ${tDateText(t)} · ${esc(t.game||'eFootball')}</span>
       </div>
-      ${admin ? `<div class="toolbar-actions t-actions">
+      ${admin ? `<div class="toolbar-actions t-actions" data-n="${[(t.groupsDrawn || t.knockoutDrawn) && t.status!=='completed' && !isFriendly(t), !isFriendly(t), true, isFriendly(t) && frMode(t)==='ko' && t.knockoutDrawn && t.status==='active'].filter(Boolean).length}">
         ${t.status==='active' ? `<button type="button" class="btn btn-primary" onclick="openCompleteTournamentModal('${t.id}')">Complete ${isFriendly(t)?'friendly':'tournament'}</button>`:''}
         ${(t.groupsDrawn || t.knockoutDrawn) && t.status!=='completed' && !isFriendly(t) ? `<button type="button" class="btn btn-secondary" onclick="openMessagePlayersModal('${t.id}')">${TG_SVG} Message players</button>` : ''}
         ${!isFriendly(t) ? `<button type="button" class="btn btn-secondary" onclick="openScheduleModal('${t.id}')">${t.format==='group_knockout' ? 'Groups &amp; deadlines' : 'Deadlines'}</button>` : ''}
@@ -3808,7 +3835,7 @@ function renderTabPanel(t, tabId){
 function reportCutoffText(t){
   const d = String(t.groupDeadline||''); if(!d) return '';
   const day = d.slice(0,10), hm = d.slice(11,16);
-  return hm && hm > '21:00' ? `before 21:00 on ${fmtDate(day)}` : 'before the deadline';
+  return hm && hm > '23:30' ? `before 23:30 on ${fmtDate(day)}` : 'before the deadline';
 }
 function deadlineRulesHTML(t){
   return `<li>Any match not played by the deadline is counted as <b>0–0 with no points</b> for either player.</li>
@@ -6772,7 +6799,7 @@ function renderAdmin(){
       ${adminRunningHTML()}
       <section class="card adm-create"><h2 class="card-title">Create</h2>
         <div class="ac-grid">
-          ${[['trophy','Tournament','Groups, league or knockout',"openCreateTournament()"],['user-plus','Player','Photo, phone and squad',"openPlayerModal()"],['handshake','Friendly','Team vs team or knockout',"openFriendlyModal()"]].map(([i,l,sub,act])=>`<button type="button" class="ac-tile" onclick="${act}"><span class="ac-ic">${ic(i,22)}<i>${ic('plus',12)}</i></span><b>${l}</b><small>${sub}</small></button>`).join('')}
+          ${[['trophy','Tournament','Groups, league or knockout',"openCreateTournament()"],['user-plus','Player','Photo, phone and squad',"openPlayerModal()"],['handshake','Friendly','Team vs team or knockout',"openFriendlyModal()"],['award','Achievement','Add a trophy to the Hall of Fame',"openHofModal()"]].map(([i,l,sub,act])=>`<button type="button" class="ac-tile" onclick="${act}"><span class="ac-ic">${ic(i,22)}<i>${ic('plus',12)}</i></span><b>${l}</b><small>${sub}</small></button>`).join('')}
         </div>
       </section>`;
   else if(adminTab==='telegram') body = `

@@ -270,6 +270,7 @@ async function enablePush(){
     PUSH.sub = await PUSH.reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToUint8(VAPID_PUBLIC)});
     const {error} = await AUTH.sb.rpc('push_subscribe', subArgs(PUSH.sub));
     if(error) throw error;
+    try{ const me = LS.get('me', null); if(me) AUTH.sb.rpc('push_set_player', {p_endpoint:PUSH.sub.endpoint, p_player:me}).then(()=>{}, ()=>{}) }catch{}
     toast('Notifications on. You’ll hear about results, draws and champions.');
   }catch(e){ console.error(e); toast('Could not turn on notifications on this device', true) }
   renderBell(); if(NOTIF.open) renderNotifPanel();

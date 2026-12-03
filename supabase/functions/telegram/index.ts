@@ -65,8 +65,8 @@ function when(v: unknown): string {
 const localDay = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ }); // YYYY-MM-DD
 const localAt = (day: string, hhmm: string) => Date.parse(`${day}T${hhmm}:00${LOCAL_OFFSET}`);
 const dayName = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
-/* Players must report an opponent who won't play before 21:00 on deadline day (or by the deadline, if that is earlier). */
-function reportCutoff(dl: number): number { const c = localAt(localDay(dl), "21:00"); return Math.min(c, dl); }
+/* Players must report an opponent who won't play before 23:30 on deadline day (or by the deadline, if that is earlier). */
+function reportCutoff(dl: number): number { const c = localAt(localDay(dl), "23:30"); return Math.min(c, dl); }
 
 /* The group-stage deadline rules, written the same way in every reminder. */
 function deadlineRules(t: Obj, html = true, now = Date.now()): string[] {
@@ -74,7 +74,7 @@ function deadlineRules(t: Obj, html = true, now = Date.now()): string[] {
   const dl = deadlineMs(t.groupDeadline);
   if (!Number.isFinite(dl)) return [];
   const cut = reportCutoff(dl);
-  const cutText = cut < dl ? `before 21:00 on ${dayName(dl)}` : `before the deadline (${when(t.groupDeadline)})`;
+  const cutText = cut < dl ? `before 23:30 on ${dayName(dl)}` : `before the deadline (${when(t.groupDeadline)})`;
   return [
     html ? "📌 <b>Rules</b>" : "📌 Rules",
     `• Any match not played by the deadline is counted as ${b("0–0 with no points")} for either player.`,

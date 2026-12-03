@@ -182,3 +182,103 @@
 
 /* Sliding tabs never make the page wider than the screen */
 #main{overflow-x:clip}
+
+/* =========================================================
+   v3: welcome line, help card, 3D trophy, achievements, last 5 list,
+   updates panel clear/remove, "this is me", symmetric buttons
+   ========================================================= */
+.app .dh-sub .dh-welcome{display:block;font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.15;letter-spacing:.01em;color:#FFFFFF;margin-bottom:6px}
+@media(max-width:520px){.app .dh-sub .dh-welcome{font-size:20px}}
+
+/* Help / contact card on the home page */
+.help-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,#E6F5FD,#F3FAFF);border:1px solid #BFE3F6;box-shadow:var(--shadow-1)}
+.help-ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:#2AABEE;color:#fff;box-shadow:0 8px 18px -8px #2AABEE}
+.help-txt{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.help-txt b{font-size:16px;color:var(--ink)}
+.help-txt span{font-size:13.5px;line-height:1.45;color:var(--text-2)}
+.help-card .help-btn{flex:none}
+:root[data-theme="dark"] .help-card{background:linear-gradient(135deg,#0F2638,#122036);border-color:#1D4260}
+@media(max-width:560px){.help-card .help-btn{width:100%}}
+
+/* 3D trophy emblem */
+.hof-emblem3{position:relative;z-index:1;flex:none;width:92px;height:92px;border-radius:28px;display:grid;place-items:center;overflow:hidden;isolation:isolate;perspective:420px;
+  background:radial-gradient(120% 90% at 50% 10%,#33528F 0%,#16285A 52%,#0A1430 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1.5px rgba(255,210,90,.55),0 14px 30px -10px rgba(255,180,0,.55),0 4px 10px rgba(0,0,0,.35)}
+.hof-emblem3::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.18),transparent 42%);pointer-events:none;z-index:2}
+.hof-emblem3 .he3-rays{position:absolute;inset:-45%;z-index:-2;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,102,.26) 0deg 8deg,rgba(255,214,102,0) 8deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 15%,transparent 60%);mask-image:radial-gradient(circle,#000 15%,transparent 60%);animation:heSpin 16s linear infinite}
+.hof-emblem3 .he3-glow{position:absolute;width:70%;height:70%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(255,206,84,.6),rgba(255,206,84,0) 68%);animation:heGlow 3s ease-in-out infinite}
+.hof-emblem3 .he3-svg{width:86%;height:86%;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(40,20,0,.45))}
+.hof-emblem3 .he-spark{position:absolute;width:7px;height:7px;z-index:3;pointer-events:none;background:radial-gradient(circle,#FFF8D6 0 30%,transparent 32%),linear-gradient(#FFF3B8,#FFF3B8) center/1.6px 100% no-repeat,linear-gradient(#FFF3B8,#FFF3B8) center/100% 1.6px no-repeat;opacity:0;animation:heTwinkle 2.6s ease-in-out infinite}
+.hof-emblem3 .he-spark.s1{top:13%;left:16%;animation-delay:.3s}
+.hof-emblem3 .he-spark.s2{top:20%;right:13%;width:9px;height:9px;animation-delay:1.2s}
+.hof-emblem3 .he-spark.s3{bottom:22%;right:20%;width:6px;height:6px;animation-delay:2s}
+@keyframes he3Turn{0%,100%{transform:rotateY(-16deg) rotateX(4deg)}50%{transform:rotateY(16deg) rotateX(-2deg)}}
+@keyframes he3Float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@media(max-width:520px){.hof-emblem3{width:76px;height:76px;border-radius:24px}}
+
+/* Achievements on the player profile */
+.app .pp-h{display:flex;align-items:center;gap:8px}
+.pp-h-n{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--gold-tint);color:var(--gold-ink);font-size:12.5px;font-weight:800}
+.ach-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ach-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--divider)}
+.ach-ic{position:relative;width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px -4px rgba(0,0,0,.35)}
+.ach-ic.gold{background:linear-gradient(145deg,#FFE08A,#F5B400 55%,#B07C00)}
+.ach-ic.silver{background:linear-gradient(145deg,#F4F7FB,#B9C3D3 55%,#7C889C)}
+.ach-ic.bronze{background:linear-gradient(145deg,#F6C79B,#C98146 55%,#8A4E1F)}
+.ach-ic.award{background:linear-gradient(145deg,#D9C8FF,#9C7BFF 55%,#6D28D9)}
+.ach-ic svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+.ach-ic i{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:800;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1.5px var(--border-2)}
+.ach-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ach-main > b{font-size:14.5px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.ach-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--muted)}
+.ach-meta > * + *::before{content:"·";margin-right:8px;color:var(--border-2)}
+.ach-meta em{font-style:normal;font-weight:700}
+.ach-meta em.gold{color:var(--gold-ink)}.ach-meta em.silver{color:var(--text-2)}.ach-meta em.bronze{color:var(--bronze)}.ach-meta em.award{color:var(--purple-ink)}
+.ach-add{margin-top:12px;width:100%;justify-content:center}
+
+/* Last matches: one clear row per match, newest first */
+.pp-form3{margin-top:16px;padding-top:14px;border-top:1px solid var(--divider)}
+.pf3-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pf3-title{font-size:14px;font-weight:700;color:var(--ink)}
+.pf3-tally{display:flex;gap:6px}
+.pf3-tally i{font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px}
+.pf3-tally i.W{background:var(--success-tint);color:var(--success-ink)}
+.pf3-tally i.D{background:var(--surface-3);color:var(--text-2)}
+.pf3-tally i.L{background:var(--danger-tint);color:var(--danger-ink)}
+.pf3-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pf3-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--divider);border-left:4px solid var(--border-2)}
+.pf3-row.W{border-left-color:var(--success)}.pf3-row.D{border-left-color:#8A97B1}.pf3-row.L{border-left-color:var(--danger)}
+.pf3-row .frm{width:32px;height:32px;font-size:14px}
+.pf3-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.pf3-main b{font-size:14.5px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.pf3-main small{font-size:12px;color:var(--muted);line-height:1.35}
+.pf3-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.pf3-side b{font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1;color:var(--ink);white-space:nowrap}
+.pf3-side em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--primary);padding:2px 7px;border-radius:999px}
+
+/* Updates panel: remove one, clear all, my match results */
+.notif-row{position:relative;display:flex;align-items:center;gap:2px;border-radius:12px}
+.notif-row .notif-item{flex:1;min-width:0}
+.notif-del{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted);background:none;border:0;cursor:pointer;opacity:.7}
+.notif-del:hover{opacity:1;background:var(--danger-tint);color:var(--danger-ink)}
+.notif-del svg{width:16px;height:16px}
+.notif-clear{color:var(--danger-ink) !important;display:inline-flex;align-items:center;gap:6px}
+.me-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,170px);gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.me-row > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.me-row b{font-size:13px;color:var(--ink)}
+.me-row > span > span{font-size:12px;line-height:1.4;color:var(--muted)}
+.me-pick{min-height:40px;padding:6px 10px;font-size:13px}
+
+/* Admin Create: 2 × 2 tiles */
+.app .adm-create .ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.app .adm-create .ac-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Tournament actions: equal columns on phones, nothing left hanging */
+@media(max-width:700px){
+  #main .t-actions{display:grid !important;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+  #main .t-actions .btn{width:100%;min-width:0;justify-content:center;margin:0}
+  #main .t-actions .btn-primary{grid-column:1 / -1}
+  #main .t-actions:is([data-n="0"],[data-n="2"],[data-n="4"]) .t-del{grid-column:1 / -1}
+}
+.ach-ic.gold{color:#5C3A00}.ach-ic.silver{color:#2F3A4D}.ach-ic.bronze{color:#4A2508}.ach-ic.award{color:#fff}
+.ach-ic svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.45))}
