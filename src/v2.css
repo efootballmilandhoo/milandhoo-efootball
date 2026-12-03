@@ -346,3 +346,16 @@
 .h2h-tchip{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 10px;border-radius:999px;background:var(--gold-tint);color:var(--gold-ink);font-size:11.5px;font-weight:700;white-space:nowrap}
 .h2h-tchip svg{flex:none}
 .h2h-hero .h2h-tchip{background:rgba(255,196,60,.16);color:#FFD465;border:1px solid rgba(255,196,60,.35)}
+
+/* Hall of Fame trophy from an uploaded picture: always turning, shine follows the trophy's shape */
+.hof-emblem4.has-pic{perspective:320px}
+.he5-stage{position:relative;width:88%;height:88%;display:block;transform-style:preserve-3d}
+.he5-spin{position:absolute;inset:0;display:block;transform-style:preserve-3d;animation:he5Turn 6s linear infinite;will-change:transform}
+.he5-spin img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 4px rgba(20,10,0,.5));-webkit-backface-visibility:visible;backface-visibility:visible}
+.he5-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.85) 48%,transparent 62%) no-repeat;background-size:250% 100%;animation:he5Shine 2.8s ease-in-out infinite;
+  -webkit-mask-image:var(--trophy);mask-image:var(--trophy);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;mix-blend-mode:screen}
+@keyframes he5Turn{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@keyframes he5Shine{0%{background-position:130% 0}55%,100%{background-position:-60% 0}}
+.hof-hero .hero-edit-row{position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hof-hero .hero-edit-row .hero-edit{position:static !important}
+.hof-hero:has(.hero-edit-row){padding-top:64px}

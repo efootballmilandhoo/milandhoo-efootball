@@ -436,9 +436,39 @@ function setPhone(pid, phone){
   else LS.set('phones', next);
 }
 function savePicDoc(key, image){
-  STORE[key] = image ? {image, updatedAt:new Date().toISOString()} : {};
-  if(STORE.mode==='shared') queueWrite('settings/'+key, ()=> image ? STORE.db.doc('settings/'+key).set(clone(STORE[key])) : STORE.db.doc('settings/'+key).delete());
+  // Other fields of the same doc (e.g. the Hall of Fame trophy kept with the Hall of Fame picture) are kept.
+  const {image:_i, updatedAt:_u, ...rest} = STORE[key] || {};
+  STORE[key] = image ? {...rest, image, updatedAt:new Date().toISOString()} : (Object.keys(rest).length ? {...rest, updatedAt:new Date().toISOString()} : {});
+  const keep = Object.keys(STORE[key]).length;
+  if(STORE.mode==='shared') queueWrite('settings/'+key, ()=> keep ? STORE.db.doc('settings/'+key).set(clone(STORE[key])) : STORE.db.doc('settings/'+key).delete());
   else LS.set(key, STORE[key]);
+}
+/* Hall of Fame trophy picture (optional): kept in the same settings doc as the Hall of Fame picture. */
+async function saveHofTrophy(image){
+  if(image && isDataImg(image) && AUTH.sb && isAdmin()){ try{ image = await uploadDataUrl(image, 'brand') }catch(e){ console.warn('Trophy upload later', e) } }
+  const cur = {...(STORE.hofcover||{})};
+  if(image) cur.trophy = image; else delete cur.trophy;
+  cur.updatedAt = new Date().toISOString();
+  const keep = !!(cur.image || cur.trophy);
+  STORE.hofcover = keep ? cur : {};
+  if(STORE.mode==='shared') queueWrite('settings/hofcover', ()=> keep ? STORE.db.doc('settings/hofcover').set(clone(STORE.hofcover)) : STORE.db.doc('settings/hofcover').delete());
+  else LS.set('hofcover', STORE.hofcover);
+}
+function openHofTrophyModal(){
+  if(!isAdmin()){ toast('Admin access required', true); return }
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Hall of Fame trophy</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body">${imageFieldHTML('trophy', 'Trophy picture', 'Use a picture you are allowed to use (your own, or one you have a licence for). A PNG with a transparent background works best: the shine then follows the trophy\'s shape. It turns and shines on the Hall of Fame page. Remove it to go back to the drawn trophy.', true)}</div>
+    <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-primary" onclick="saveHofTrophyFromModal()">Save trophy</button></div>`, 'lg');
+  initImageField('trophy', {shape:'square', fit:'contain', out:640, maxChars:400000, srcMax:2000, keepSrc:false, rec:IMG_SIZES.logo}, STORE.hofcover?.trophy ? {image:STORE.hofcover.trophy} : null);
+}
+async function saveHofTrophyFromModal(){
+  const v = imageFieldValue('trophy');
+  if(v===undefined){ closeModal(); return }
+  closeModal();
+  await saveHofTrophy(v ? v.image : null);
+  rerender();
+  toast(v ? 'Trophy updated' : 'Trophy removed');
 }
 const PIC_SLOTS = {
   hofcover: {title:'Hall of Fame picture', label:'Picture behind the Hall of Fame banner', hint:'A trophy lift or team photo works well. A dark blue shade keeps the title readable. Remove it to go back to plain navy.', opts:{shape:'wide', fit:'cover', aspect:3.5, out:1400, maxChars:220000, srcMax:2000, keepSrc:false, rec:{w:1400, h:400, minW:1050, minH:300, ratio:'7:2 (wide)', fmt:'JPG'}}, done:'Hall of Fame picture'}
@@ -522,12 +552,18 @@ const HOF_LEAVES = (()=>{
   const out = [];
   for(let i=0;i<7;i++){
     const x = 38 - i*1.3, y = 62 - i*7.4, rot = -12 - i*10, s = 1.18 - i*0.06;
-    out.push(`<path d="M0 0C-4 -3.8 -13 -7 -23 -6.4C-17 -1.6 -8.5 1.8 0 0Z" fill="url(#h4Leaf)" stroke="#8A5200" stroke-width=".45" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s.toFixed(2)})"/>`);
+    const tr = `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s.toFixed(2)})`;
+    out.push(`<path d="M0 0C-3 -5.5 -12 -10.5 -25 -10.5C-20 -6.5 -16 -3.5 -12.5 -1.6C-8 .8 -4 1.6 0 0Z" fill="url(#h4Leaf)" stroke="#9A4A00" stroke-width=".45" transform="${tr}"/><path d="M-2 -1C-7 -3.6 -14 -6.4 -21 -8.6" fill="none" stroke="#FFF3C4" stroke-opacity=".75" stroke-width=".8" stroke-linecap="round" transform="${tr}"/>`);
   }
   const left = out.join('');
   return `<g>${left}</g><g transform="translate(100 0) scale(-1 1)">${left}</g>`;
 })();
 function hofEmblemHTML(){
+  const pic = STORE.hofcover?.trophy;
+  if(pic && isImgSrc(pic)) return `<div class="hof-emblem4 has-pic" aria-hidden="true">
+    <span class="he4-glow"></span>
+    <span class="he5-stage"><span class="he5-spin" style="--trophy:${cssUrl(pic)}"><img src="${esc(pic)}"${imgAttrs(pic)} alt=""><i class="he5-shine"></i></span></span>
+  </div>`;
   return `<div class="hof-emblem4" aria-hidden="true">
     <span class="he4-glow"></span>
     <svg class="he4-svg" viewBox="0 0 100 100">
@@ -536,16 +572,16 @@ function hofEmblemHTML(){
           <stop offset="0" stop-color="#6B3F00"/><stop offset=".18" stop-color="#C98400"/><stop offset=".36" stop-color="#FFD25A"/>
           <stop offset=".47" stop-color="#FFF4C9"/><stop offset=".6" stop-color="#FFC22E"/><stop offset=".84" stop-color="#B87400"/><stop offset="1" stop-color="#5E3600"/>
         </linearGradient>
-        <linearGradient id="h4Leaf" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0"/><stop offset=".45" stop-color="#FFB21E"/><stop offset="1" stop-color="#D96A00"/></linearGradient>
+        <linearGradient id="h4Leaf" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF7A00"/><stop offset=".45" stop-color="#FFB320"/><stop offset="1" stop-color="#FFE7A3"/></linearGradient>
         <linearGradient id="h4Base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3524"/><stop offset=".5" stop-color="#22160D"/><stop offset="1" stop-color="#0E0905"/></linearGradient>
         <linearGradient id="h4Silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7D8594"/><stop offset=".45" stop-color="#F4F7FB"/><stop offset="1" stop-color="#6B7383"/></linearGradient>
-        <radialGradient id="h4Core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB13B" stop-opacity=".95"/><stop offset="1" stop-color="#FF7A00" stop-opacity="0"/></radialGradient>
+        <radialGradient id="h4Core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFD27A" stop-opacity="1"/><stop offset=".5" stop-color="#FF8A00" stop-opacity=".85"/><stop offset="1" stop-color="#FF6A00" stop-opacity="0"/></radialGradient>
         <linearGradient id="h4Shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <clipPath id="h4Clip"><path d="M33 27H67V40C67 51 59.5 57.5 50 57.5S33 51 33 40Z"/><path d="M36 27A14 12 0 0 1 64 27Z"/><path d="M46 57H54L53 70H47Z"/><path d="M41 70H59L62 76H38Z"/></clipPath>
         <filter id="h4Soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
       </defs>
       <ellipse cx="50" cy="95" rx="27" ry="3" fill="#000" opacity=".5" filter="url(#h4Soft)"/>
-      <ellipse cx="50" cy="46" rx="19" ry="15" fill="url(#h4Core)" filter="url(#h4Soft)"/>
+      <ellipse cx="50" cy="50" rx="22" ry="17" fill="url(#h4Core)" filter="url(#h4Soft)"/>
       <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)">${HOF_LEAVES}</g></g></g>
       <path d="M33 27H67V40C67 51 59.5 57.5 50 57.5S33 51 33 40Z" fill="url(#h4Gold)"/>
       <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)"><path d="M41 31L50 50L59 31H55.5L50 43L44.5 31Z" fill="#7A4600" opacity=".45"/><path d="M50 33.5l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="#FFF1C2" opacity=".9"/></g></g></g>
@@ -6535,7 +6571,7 @@ function renderHallOfFame(){
 
   document.getElementById('main').innerHTML = `
     <section class="hof-hero ${STORE.hofcover?.image?'has-cover':''}" ${cssUrl(STORE.hofcover?.image) ? `style="--cover:${cssUrl(STORE.hofcover.image)}"` : ''}>
-      ${admin ? `<button type="button" class="hero-edit" onclick="openPicModal('hofcover')">${ICON.image}<span>${STORE.hofcover?.image?'Change picture':'Add picture'}</span></button>` : ''}
+      ${admin ? `<div class="hero-edit-row"><button type="button" class="hero-edit" onclick="openPicModal('hofcover')">${ICON.image}<span>${STORE.hofcover?.image?'Change picture':'Add picture'}</span></button><button type="button" class="hero-edit" onclick="openHofTrophyModal()">${ic('trophy',16)}<span>${STORE.hofcover?.trophy?'Change trophy':'Trophy picture'}</span></button></div>` : ''}
       ${hofEmblemHTML()}
       <div class="hof-hero-text">
         <div class="hof-hero-title">Hall of Fame</div>
@@ -7196,6 +7232,7 @@ function renderAdmin(){
           ${qa('images','Dashboard slideshow',`${slideItems().length} of ${SLIDE_MAX} pictures behind the title`,"openSlidesModal()")}
           ${qa('image','Sidebar picture','Behind Play · Compete · Belong',"openSideCardModal()")}
           ${qa('image','Hall of Fame picture','Top of the Hall of Fame',"openPicModal('hofcover')")}
+          ${qa('trophy','Hall of Fame trophy','The turning trophy icon',"openHofTrophyModal()")}
         </div>
         <details class="size-table">
           <summary>Recommended image sizes</summary>
