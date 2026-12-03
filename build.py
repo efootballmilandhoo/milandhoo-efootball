@@ -113,7 +113,7 @@ def build():
 '''
     open(os.path.join(PUB, 'index.html'), 'w', encoding='utf-8').write(html)
 
-    precache = ['/', f'/assets/{css_name}', f'/assets/{js_name}'] + ICONS
+    precache = ['/', f'/assets/{css_name}', f'/assets/{js_name}'] + ICONS + ['/vendor/three/three.module.min.js', '/vendor/three/GLTFLoader.js', '/vendor/three/BufferGeometryUtils.js', '/vendor/three/RoomEnvironment.js', '/models/trophy.glb']
     version = short_hash(html + js_name + css_name + src('sw.js'))
     sw = src('sw.js').replace("'__VERSION__'", repr(version)).replace('__PRECACHE__', json.dumps(precache))
     open(os.path.join(PUB, 'sw.js'), 'w', encoding='utf-8').write(sw)

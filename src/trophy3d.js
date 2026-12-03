@@ -13,14 +13,25 @@ function mountHof3D(){
   if(!host || HOF3D.failed) return;
   if(HOF3D.state==='ready'){ attachHof3D(host); return }
   if(HOF3D.state==='loading') return;
-  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))) { HOF3D.failed = true; return } }catch{ HOF3D.failed = true; return }
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))) { HOF3D.failed = true; showHofFallback(); return } }catch{ HOF3D.failed = true; showHofFallback(); return }
   HOF3D.state = 'loading';
   loadHof3D().then(()=>{
     HOF3D.state = 'ready';
     const h = document.querySelector('.hof-emblem4:not(.has-pic)');
     if(h) attachHof3D(h);
-  }).catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle' });
+  }).catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle'; showHofFallback() });
 }
+/* 3D can't run here: show the drawn trophy instead. */
+function showHofFallback(){ document.querySelectorAll('.hof-emblem4.wait3d').forEach(el=>{ el.classList.remove('wait3d'); el.classList.add('fallback') }) }
+/* Start loading the trophy as soon as the app is idle, so the Hall of Fame shows it straight away. */
+function preloadHof3D(){
+  if(HOF3D.state!=='idle' || HOF3D.failed) return;
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))){ HOF3D.failed = true; return } }catch{ HOF3D.failed = true; return }
+  HOF3D.state = 'loading';
+  loadHof3D().then(()=>{ HOF3D.state = 'ready'; const h = document.querySelector('.hof-emblem4:not(.has-pic)'); if(h) attachHof3D(h) })
+    .catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle'; showHofFallback() });
+}
+(window.requestIdleCallback || (f=>setTimeout(f, 2500)))(()=>setTimeout(preloadHof3D, 1500));
 
 async function loadHof3D(){
   const THREE = await import('/vendor/three/three.module.min.js');
@@ -58,7 +69,7 @@ async function loadHof3D(){
 
 function attachHof3D(host){
   if(HOF3D.canvas.parentElement!==host){ host.appendChild(HOF3D.canvas) }
-  host.classList.add('has-3d');
+  host.classList.add('has-3d'); host.classList.remove('wait3d');
   const px = Math.round(host.clientWidth * 0.98) || 92;
   HOF3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   HOF3D.renderer.setSize(px, px, false);

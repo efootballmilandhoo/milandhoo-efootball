@@ -564,7 +564,8 @@ function hofEmblemHTML(){
     <span class="he4-glow"></span>
     <span class="he5-stage"><span class="he5-spin" style="--trophy:${cssUrl(pic)}"><img src="${esc(pic)}"${imgAttrs(pic)} alt=""><i class="he5-shine"></i></span></span>
   </div>`;
-  return `<div class="hof-emblem4" aria-hidden="true">
+  const state = typeof HOF3D!=='undefined' ? (HOF3D.failed ? 'fallback' : 'wait3d') : 'wait3d';
+  return `<div class="hof-emblem4 ${state}" aria-hidden="true">
     <span class="he4-glow"></span>
     <svg class="he4-svg" viewBox="0 0 100 100">
       <defs>
@@ -1058,7 +1059,7 @@ async function renderFbSheets(pages, width, base, format, ready){
   if(typeof html2canvas !== 'function'){ toast('Export is unavailable right now. Check your connection and try again.', true); return }
   if(pdfReady && !(await pdfReady)){ toast('PDF export is unavailable right now. Check your connection and try again.', true); return }
   toast(pages.length>1 ? `Generating ${pages.length} Facebook images…` : 'Generating Facebook image…');
-  const designed = EXPORT_CTX.fb || pages.every(h=>String(h).includes('class="fbp"'));
+  const designed = EXPORT_CTX.fb || pages.every(h=>/class="fbp[\s"]/.test(String(h)));
   const built = pages.map(html=>buildSheet(html, designed ? FB.w : width));
   if(designed) built.forEach(b=>b.sheet.classList.add('fb'));
   const S = 2, FW = FB.w*S, FH = FB.h*S;
@@ -1527,7 +1528,7 @@ function fbPlayerFixtures(t, pid){
       <div><span>Goals</span><b>${gf}<i>–</i>${ga}</b></div>
       <div class="hl"><span>Reached</span><b>${esc(reached)}</b></div>
     </div>
-    ${grp.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>${esc(grpTitle)}</b><span>${grp.filter(f=>f.result).length}/${grp.length} played</span></div><div class="fb-pfgrid">${grp.map(grpCard).join('')}</div></div>` : ''}
+    ${grp.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>${esc(grpTitle)}</b><span>${grp.filter(f=>f.result).length}/${grp.length} played</span></div><div class="fb-pfgrid ${grp.length<=12 ? 'one' : ''}">${grp.map(grpCard).join('')}</div></div>` : ''}
     ${ko.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>Knockout</b><span>${ko.length} ${ko.length===1?'round':'rounds'}</span></div><div class="fb-pkos">${ko.map(koRow).join('')}</div></div>` : ''}`, 1, 1);
   return renderSheets([page], FB.w, `${slug(playerName(pid))}_fixtures`);
 }
@@ -3080,7 +3081,7 @@ function achRowHTML(h){
   const org = h.organizer==='other' ? (h.organizerName || 'Other organiser') : titleCase(commName());
   const what = hofTitle(h), d = achDate(h);
   return `<li class="ach-row">
-    <span class="ach-ic ${cls}">${ic(icn,20)}${h.type==='runner_up' ? '<i>2</i>' : h.type==='third' ? '<i>3</i>' : ''}</span>
+    <span class="ach-ic ${cls}">${ic(icn,20)}</span>
     <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-meta"><em class="${cls}">${esc(what)}</em><span>${esc(org)}</span>${d ? `<span>${esc(d)}</span>` : ''}</span></span>
   </li>`;
 }
@@ -7146,22 +7147,47 @@ function renderH2H(){
       <div class="text-xs text-muted">From live and completed tournaments. Played in ${D.both} tournament${D.both===1?'':'s'} together.</div>
     </section>`;
 }
+/* Head to head posters: 1) the two players and their matches against each other, 2) career comparison
+   (titles first), 3+) every result between them. Each page names both players, blue on the left, gold on the right. */
+function fhxRow(label, a, b, fmt=v=>v, lowerBetter=false){
+  const x = +a || 0, y = +b || 0, tot = x + y;
+  // Lower is better (rank): the better player gets the longer bar.
+  const pa = !tot ? 50 : lowerBetter ? Math.round((x && y ? (1/x)/((1/x)+(1/y)) : (x ? 0 : 1))*100) : Math.round(x/tot*100);
+  const lead = x===y ? '' : ((x>y) !== lowerBetter ? 'a' : 'b');
+  return `<div class="fhx-row"><b class="v a ${lead==='a'?'lead':''}">${fmt(a)}</b><div class="mid"><span>${label}</span><i class="bar"><i class="ba" style="width:${pa}%"></i><i class="bb" style="width:${100-pa}%"></i></i></div><b class="v b ${lead==='b'?'lead':''}">${fmt(b)}</b></div>`;
+}
+function fhxSides(pa, pb){
+  return `<div class="fhx-sides"><span class="sa">${renderAvatar(pa, 44)}<b>${esc(pa.name)}</b></span><span class="vs">vs</span><span class="sb"><b>${esc(pb.name)}</b>${renderAvatar(pb, 44)}</span></div>`;
+}
 function exportH2H(){
   const pa = STORE.players.find(p=>p.id===H2H.a), pb = STORE.players.find(p=>p.id===H2H.b);
   if(!pa || !pb) return;
   const D = h2hData(H2H.a, H2H.b), r = D.res, n = D.matches.length;
-  const winPct = s => Math.round(parseFloat(s?.winPct||0));
-  const hero = `<div class="fb-h2h-hero"><div class="s">${renderAvatar(pa, 96)}<b>${esc(pa.name)}</b></div>
-      <div class="m"><div class="big"><b>${r.aw}</b><i>–</i><b>${r.d}</b><i>–</i><b>${r.bw}</b></div><div class="lbl"><span>Wins</span><span>Draws</span><span>Wins</span></div><div class="sub">${n} match${n===1?'':'es'}${D.ties.length?` · knockout ties ${D.koA}–${D.koB}`:''}</div></div>
-      <div class="s">${renderAvatar(pb, 96)}<b>${esc(pb.name)}</b></div></div>`;
-  const comp = `<div class="fb-h2h-cards"><div class="fb-card fb-h2h-comp"><div class="fb-h2h-h">Against each other</div>${h2hVsBody(D)}</div>
-    <div class="fb-card fb-h2h-comp"><div class="fb-h2h-h">Career comparison</div>${h2hCareerBody(D)}</div></div>`;
-  const rows = D.matches.map(m=>`<div class="fbf"><span class="a ${m.ga>m.gb?'w':''}">${esc(pa.name)}</span><span class="sc">${m.ga} – ${m.gb}</span><span class="b ${m.gb>m.ga?'w':''}">${esc(pb.name)}</span></div><div class="fb-h2h-st">${esc(m.t.name)} · ${esc(m.stage)}</div>`);
+  const A = achCounts(D.a), B = achCounts(D.b);
   const title = `${pa.name} vs ${pb.name}`;
-  const first = fbSheet(null, title, 'Head to head', hero + comp, 1, 1);
-  const more = n ? fbPack(D.matches.map((_,i)=>rows[i]), (set, i, k)=>fbSheet(null, title, 'Head to head · results', `<div class="fb-card"><div class="fb-md">Match results</div>${set.join('')}</div>`, i+1, k)) : [];
+  const hero = `<div class="fhx-hero">
+      <div class="s a">${renderAvatar(pa, 150)}<b>${esc(pa.name)}</b><span>Rank #${D.rankA}</span></div>
+      <div class="m"><div class="big"><b>${r.aw}</b><i>–</i><b>${r.d}</b><i>–</i><b>${r.bw}</b></div><div class="lbl"><span>Wins</span><span>Draws</span><span>Wins</span></div>
+        <div class="sub">${n ? `${n} match${n===1?'':'es'} played${D.ties.length?` · knockout ties ${D.koA}–${D.koB}`:''}` : 'Not played each other yet'}</div></div>
+      <div class="s b">${renderAvatar(pb, 150)}<b>${esc(pb.name)}</b><span>Rank #${D.rankB}</span></div>
+    </div>`;
+  const vs = n ? `<div class="fhx-card"><div class="fhx-h">Against each other</div>
+      ${fhxRow('Wins', r.aw, r.bw)}${fhxRow('Goals scored', r.agf, r.bgf)}${fhxRow('Goals per match', r.agf/n, r.bgf/n, v=>(Math.round(v*10)/10).toFixed(1))}
+      ${fhxRow('Win rate', r.awp, r.bwp, v=>v+'%')}${fhxRow('Clean sheets', r.acs, r.bcs)}${D.ties.length ? fhxRow('Knockout ties won', D.koA, D.koB) : ''}
+    </div>
+    <div class="fhx-best"><div><span>${esc(pa.name)} · biggest win</span><b>${D.bestA ? `${D.bestA.ga}–${D.bestA.gb}` : '–'}</b><small>${D.bestA ? esc(D.bestA.t.name) : 'No wins yet'}</small></div>
+      <div class="r"><span>${esc(pb.name)} · biggest win</span><b>${D.bestB ? `${D.bestB.gb}–${D.bestB.ga}` : '–'}</b><small>${D.bestB ? esc(D.bestB.t.name) : 'No wins yet'}</small></div></div>`
+    : `<div class="fhx-card fhx-empty">They haven't played each other yet in a live or completed tournament.</div>`;
+  const grp = (cls, h, rows) => `<div class="fhx-card ${cls}"><div class="fhx-h">${h}</div>${rows}</div>`;
+  const career = fhxSides(pa, pb)
+    + grp('gold', 'Titles', fhxRow('Total titles', A.titles, B.titles) + fhxRow('MG tournament titles', A.mg, B.mg) + fhxRow('National tournament titles', A.national, B.national))
+    + grp('', 'Podium finishes', fhxRow('Runner-up', A.runner, B.runner) + fhxRow('Third place', A.third, B.third) + fhxRow('All achievements', A.total, B.total))
+    + grp('', 'Ranking and matches', fhxRow('Leaderboard rank', D.rankA, D.rankB, v=>'#'+v, true) + fhxRow('Ranking points', D.sa.pts, D.sb.pts) + fhxRow('Matches played', D.sa.matches, D.sb.matches) + fhxRow('Matches won', D.sa.wins, D.sb.wins));
+  const rows = D.matches.map(m=>`<div class="fhx-m"><div class="ln"><span class="a ${m.ga>m.gb?'w':''}">${esc(pa.name)}</span><span class="sc">${m.ga} – ${m.gb}</span><span class="b ${m.gb>m.ga?'w':''}">${esc(pb.name)}</span></div><small>${esc(m.t.name)} · ${esc(m.stage)}</small></div>`);
+  const pages = [fbSheet(null, title, 'Head to head', hero + vs, 1, 1), fbSheet(null, title, 'Career comparison', career, 1, 1)];
+  const more = n ? fbPack(rows, (set, i, k)=>fbSheet(null, title, `Match results${k>1?` · ${i+1}/${k}`:''}`, fhxSides(pa, pb) + `<div class="fhx-card fhx-list">${set.join('')}</div>`, i+1, k)) : [];
   EXPORT_CTX.zPerPage = true;
-  return renderSheets(fbRenumber([first, ...more]), FB.w, `h2h_${slug(pa.name)}_vs_${slug(pb.name)}`);
+  return renderSheets(fbRenumber([...pages, ...more]), FB.w, `h2h_${slug(pa.name)}_vs_${slug(pb.name)}`);
 }
 
 /* =========================
@@ -8542,14 +8568,25 @@ function mountHof3D(){
   if(!host || HOF3D.failed) return;
   if(HOF3D.state==='ready'){ attachHof3D(host); return }
   if(HOF3D.state==='loading') return;
-  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))) { HOF3D.failed = true; return } }catch{ HOF3D.failed = true; return }
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))) { HOF3D.failed = true; showHofFallback(); return } }catch{ HOF3D.failed = true; showHofFallback(); return }
   HOF3D.state = 'loading';
   loadHof3D().then(()=>{
     HOF3D.state = 'ready';
     const h = document.querySelector('.hof-emblem4:not(.has-pic)');
     if(h) attachHof3D(h);
-  }).catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle' });
+  }).catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle'; showHofFallback() });
 }
+/* 3D can't run here: show the drawn trophy instead. */
+function showHofFallback(){ document.querySelectorAll('.hof-emblem4.wait3d').forEach(el=>{ el.classList.remove('wait3d'); el.classList.add('fallback') }) }
+/* Start loading the trophy as soon as the app is idle, so the Hall of Fame shows it straight away. */
+function preloadHof3D(){
+  if(HOF3D.state!=='idle' || HOF3D.failed) return;
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))){ HOF3D.failed = true; return } }catch{ HOF3D.failed = true; return }
+  HOF3D.state = 'loading';
+  loadHof3D().then(()=>{ HOF3D.state = 'ready'; const h = document.querySelector('.hof-emblem4:not(.has-pic)'); if(h) attachHof3D(h) })
+    .catch(e=>{ console.warn('3D trophy not available', e); HOF3D.failed = true; HOF3D.state = 'idle'; showHofFallback() });
+}
+(window.requestIdleCallback || (f=>setTimeout(f, 2500)))(()=>setTimeout(preloadHof3D, 1500));
 
 async function loadHof3D(){
   const THREE = await import('/vendor/three/three.module.min.js');
@@ -8587,7 +8624,7 @@ async function loadHof3D(){
 
 function attachHof3D(host){
   if(HOF3D.canvas.parentElement!==host){ host.appendChild(HOF3D.canvas) }
-  host.classList.add('has-3d');
+  host.classList.add('has-3d'); host.classList.remove('wait3d');
   const px = Math.round(host.clientWidth * 0.98) || 92;
   HOF3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   HOF3D.renderer.setSize(px, px, false);
