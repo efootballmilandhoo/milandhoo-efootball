@@ -1219,7 +1219,7 @@ function fbStandings(t){
   // The group stage is final once its deadline has passed, every match is played, or the knockouts are drawn.
   const groupFx = (t.fixtures||[]).filter(f=>isLeague || f.group);
   const final = !!(t.status==='completed' || t.deadlineProcessed || t.knockoutDrawn
-    || (t.groupDeadline && new Date(t.groupDeadline) <= new Date())
+    || (t.groupDeadline && deadlineMsOf(t.groupDeadline) <= Date.now())
     || (groupFx.length && groupFx.every(f=>hasScore(f.score1) && hasScore(f.score2))));
   const dl = t.groupDeadline && !final ? `<div class="fb-note">${ICON.calendar}<span>${isLeague?'League':'Group stage'} deadline <b>${fmtDateTime(t.groupDeadline)}</b> · unplayed matches count as 0-0</span></div>` : '';
   const hasNR = (t.fixtures||[]).some(f=>f.autoDraw);
@@ -2193,7 +2193,7 @@ function exportStandingsSheet(t){
   const cur = isLeague ? '*' : (currentGroup(t) || '*');
   const groups = (t.groupData || []).filter(g=>cur==='*' || g.name===cur);
   if(!groups.length){ toast('No standings to export yet', true); return }
-  const dl = t.groupDeadline ? `<div class="xs-deadline ${new Date(t.groupDeadline)<new Date()?'passed':''}"><span class="xs-deadline-icon">${ICON.calendar}</span><div><div class="xs-deadline-label">${isLeague?'League deadline':'Group stage deadline'}</div><div class="xs-deadline-date">${fmtDateTime(t.groupDeadline)}</div></div><div class="xs-deadline-note">${new Date(t.groupDeadline)<new Date()?'Deadline passed · unplayed matches counted as 0-0 draws':'Unplayed matches after this count as 0-0 draws'}</div></div>` : '';
+  const dl = t.groupDeadline ? `<div class="xs-deadline ${deadlineMsOf(t.groupDeadline)<Date.now()?'passed':''}"><span class="xs-deadline-icon">${ICON.calendar}</span><div><div class="xs-deadline-label">${isLeague?'League deadline':'Group stage deadline'}</div><div class="xs-deadline-date">${fmtDateTime(t.groupDeadline)}</div></div><div class="xs-deadline-note">${deadlineMsOf(t.groupDeadline)<Date.now()?'Deadline passed · unplayed matches counted as 0-0 draws':'Unplayed matches after this count as 0-0 draws'}</div></div>` : '';
   const legend = `<div class="xs-legend"><span class="q-chip">Q</span> ${isLeague?'League leader':`Qualifies for the knockout stage (top ${q} per group)`}</div>`;
   const pages = groups.map((g, i)=>{
     const body = `<div class="xs-grid" style="grid-template-columns:repeat(1, 640px)"><div class="xs-card">${isLeague?'':`<div class="xs-card-title">Group ${esc(g.name)}</div>`}${standingsTable(t, g, q)}</div></div>`;
@@ -4155,7 +4155,7 @@ function deadlineCardHTML(t){
 setInterval(()=>document.querySelectorAll('[data-dl-left]').forEach(el=>{ const sp = el.querySelector('span'); if(sp) sp.textContent = deadlineLeftText(deadlineMsOf(el.dataset.dlLeft)) }), 30000);
 function tournamentIntro(t){
   const hasStandings = t.format==='group_knockout' || t.format==='league';
-  const isDeadlinePassed = t.groupDeadline && new Date(t.groupDeadline) < new Date();
+  const isDeadlinePassed = t.groupDeadline && deadlineMsOf(t.groupDeadline) < Date.now();
   // Once the deadline has passed the notice is no longer useful, so it is only shown before it.
   const showDeadline = t.groupDeadline && hasStandings && t.status!=='completed' && !isDeadlinePassed;
   const prize = (cls, n, label, value, winner) => `
@@ -5365,7 +5365,7 @@ function processDeadline(tid){
   if(!isAdmin()) return;
   const t0 = STORE.tournaments.find(x=>x.id===tid);
   if(!t0 || t0.status!=='active' || !t0.groupDeadline || t0.deadlineProcessed || !(t0.fixtures||[]).length) return;
-  if(new Date(t0.groupDeadline) >= new Date()) return;
+  if(!(deadlineMsOf(t0.groupDeadline) <= Date.now())) return;
   const {all, t} = getT(tid);
   let n = 0;
   const now = new Date().toISOString();
@@ -6118,7 +6118,7 @@ function rulesSectionHTML(t, sec, admin){
     </div>` : ''}
     ${sec.key==='ko' && showS ? `<div class="rules-block rb-dl">
       <h3>Round deadlines</h3>
-      ${hasDl ? `<div class="deadline-list">${rounds.map(x=>{ const d = dl[x]; const past = d && new Date(d) < new Date(); return `<div class="${past?'past':''}"><span>${esc(x)}</span>${past?'<i>Passed</i>':''}<b>${d ? fmtDateTime(d) : 'Not set'}</b></div>` }).join('')}</div>` : `<p class="rules-empty">No round deadlines set yet.</p>`}
+      ${hasDl ? `<div class="deadline-list">${rounds.map(x=>{ const d = dl[x]; const past = d && deadlineMsOf(d) < Date.now(); return `<div class="${past?'past':''}"><span>${esc(x)}</span>${past?'<i>Passed</i>':''}<b>${d ? fmtDateTime(d) : 'Not set'}</b></div>` }).join('')}</div>` : `<p class="rules-empty">No round deadlines set yet.</p>`}
     </div>` : ''}
   </section>`;
 }
@@ -6145,17 +6145,20 @@ function settingRowHTML(label='', value=''){
 function addSettingRow(){ document.getElementById('rs_custom').insertAdjacentHTML('beforeend', settingRowHTML()); const ins = document.querySelectorAll('[data-cl]'); ins[ins.length-1].focus() }
 
 /* Rules and match settings are edited separately: part = 'rules' or 'settings'. Deadlines live in Groups & deadlines. */
-function openRulesModal(tid, key, part){
+function openRulesModal(tid, key, part, _again){
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
+  if(!t) return;
+  if(completedLocked(t)){ unlockCompleted(tid, ()=>{ rerender(); setTimeout(()=>openRulesModal(tid, key, part), 260) }); return }
   const sec = ruleSections(t).find(s=>s.key===key && (!part || s.part===part)) || ruleSections(t).find(s=>s.key===key);
+  if(!sec){ toast('That section is not available for this tournament', true); return }
   part = part || sec.part || 'rules';
   // A stage with no match settings yet starts from the standard ones (saved straight away, editable below).
   if(part==='settings' && !Object.keys(t.rules?.[stagePre(key)+'Match']||{}).filter(k=>k!=='tiebreak').length){
     const {all, t: tt} = getT(tid); const r = {...(tt.rules||{})};
     r[stagePre(key)+'Match'] = {...standardMatch(tt, key), ...(r[stagePre(key)+'Match']||{})}; r.updatedAt = new Date().toISOString(); tt.rules = r;
     DB.set('tournaments', all); rerender();
-    return openRulesModal(tid, key, part);
+    if(!_again) return openRulesModal(tid, key, part, true);
   }
   const d = stageData(t, key);
   const what = part==='settings' ? 'Match settings' : 'Rules';
@@ -6822,7 +6825,7 @@ async function copyMessage(i){
   try{ await navigator.clipboard.writeText(x.text); toast('Message copied') }catch{ toast('Copy is blocked here', true) }
 }
 function groupDeadlineAhead(t){
-  return !!(t && t.status==='active' && t.format!=='single_elimination' && t.groupDeadline && !t.deadlineProcessed && new Date(t.groupDeadline) > new Date()
+  return !!(t && t.status==='active' && t.format!=='single_elimination' && t.groupDeadline && !t.deadlineProcessed && deadlineMsOf(t.groupDeadline) > Date.now()
     && (t.fixtures||[]).some(f=>!(hasScore(f.score1) && hasScore(f.score2))));
 }
 async function sendDeadlineReminder(tid){

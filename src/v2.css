@@ -179,3 +179,6 @@
 .champ-pic.big .champ-pic-cup{width:28px;height:28px;right:-4px;bottom:-2px}
 .champ-pic.big .champ-pic-cup svg{width:15px;height:15px}
 .champ-pic.big .player-avatar{box-shadow:0 0 0 3px var(--gold),0 10px 22px -8px rgba(176,124,0,.7)}
+
+/* Sliding tabs never make the page wider than the screen */
+#main{overflow-x:clip}
