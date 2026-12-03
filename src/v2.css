@@ -1,0 +1,181 @@
+/* =========================================================
+   v2: Hall of Fame emblem, deadline card, last matches, champion photo,
+   completed-tournament lock, contact an admin, motion for every action,
+   and light/dark readability fixes. Loaded last, so it wins over older rules.
+   ========================================================= */
+
+/* ---------- Hall of Fame emblem (always animated) ---------- */
+.hof-emblem2{position:relative;z-index:1;flex:none;width:84px;height:84px;border-radius:26px;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+  background:radial-gradient(circle at 50% 38%,#24407F 0%,#122A5C 55%,#0A1734 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,197,49,.75),inset 0 0 0 5px rgba(255,197,49,.12),0 10px 26px -8px rgba(255,180,0,.55);
+  animation:heBob 4.2s ease-in-out infinite}
+.hof-emblem2 .he-rays{position:absolute;inset:-40%;z-index:-2;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,206,84,.30) 0deg 9deg,rgba(255,206,84,0) 9deg 24deg);
+  -webkit-mask-image:radial-gradient(circle,#000 18%,transparent 62%);mask-image:radial-gradient(circle,#000 18%,transparent 62%);
+  animation:heSpin 14s linear infinite}
+.hof-emblem2 .he-glow{position:absolute;width:62%;height:62%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(255,214,90,.55),rgba(255,214,90,0) 70%);animation:heGlow 2.8s ease-in-out infinite}
+.hof-emblem2::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-160%) skewX(-20deg);animation:heShine 4.6s ease-in-out 1.2s infinite}
+.hof-emblem2 .he-svg{width:92%;height:92%;display:block;overflow:visible;filter:drop-shadow(0 2px 2px rgba(80,40,0,.45))}
+.hof-emblem2 .he-laurel{transform-origin:40px 44px;animation:heWreath 5s ease-in-out infinite}
+.hof-emblem2 .he-leaf{opacity:.95}
+.hof-emblem2 .he-cup{transform-origin:40px 50px;animation:heCup 3.2s ease-in-out infinite}
+.hof-emblem2 .he-star{transform-origin:40px 31px;animation:heStar 2.4s ease-in-out infinite}
+.hof-emblem2 .he-spark{position:absolute;width:7px;height:7px;z-index:3;pointer-events:none;
+  background:radial-gradient(circle,#FFF8D6 0 30%,transparent 32%),linear-gradient(#FFF3B8,#FFF3B8) center/1.6px 100% no-repeat,linear-gradient(#FFF3B8,#FFF3B8) center/100% 1.6px no-repeat;
+  opacity:0;animation:heTwinkle 2.6s ease-in-out infinite}
+.hof-emblem2 .he-spark.s1{top:14%;left:18%;animation-delay:.2s}
+.hof-emblem2 .he-spark.s2{top:22%;right:14%;width:9px;height:9px;animation-delay:1.1s}
+.hof-emblem2 .he-spark.s3{bottom:18%;right:24%;width:6px;height:6px;animation-delay:1.8s}
+@keyframes heSpin{to{transform:rotate(360deg)}}
+@keyframes heBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes heGlow{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes heShine{0%{transform:translateX(-160%) skewX(-20deg)}45%,100%{transform:translateX(360%) skewX(-20deg)}}
+@keyframes heWreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes heCup{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes heStar{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.25) rotate(18deg);opacity:.85}}
+@keyframes heTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:1;transform:scale(1) rotate(45deg)}70%{opacity:0;transform:scale(.4) rotate(90deg)}}
+@media(max-width:520px){.hof-emblem2{width:70px;height:70px;border-radius:22px}}
+
+/* ---------- Deadline card ---------- */
+.dl2{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-1)}
+.dl2-head{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(135deg,var(--primary-tint),var(--surface) 75%);border-bottom:1px solid var(--divider)}
+.dl2-ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--primary);color:#fff;box-shadow:0 6px 16px -6px var(--primary)}
+.dl2-when{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.2}
+.dl2-when small{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dl2-when b{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--ink);letter-spacing:.01em}
+.dl2-when span{font-size:13px;color:var(--text-2);font-weight:600}
+.dl2-left{display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border-2);color:var(--primary-dark);font-size:12.5px;font-weight:700;white-space:nowrap}
+.dl2.urgent .dl2-left{background:var(--orange-tint);border-color:transparent;color:var(--orange-ink)}
+.dl2.urgent .dl2-ic{background:var(--orange-ink);box-shadow:0 6px 16px -6px var(--orange-ink)}
+.dl2.urgent .dl2-left svg{animation:heGlow 1.6s ease-in-out infinite}
+.dl2-rules{list-style:none;margin:0;padding:6px 0;counter-reset:none}
+.dl2-rules li{display:flex;align-items:center;gap:14px;padding:12px 18px}
+.dl2-rules li + li{border-top:1px dashed var(--divider)}
+.dl2-ri{width:44px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:.02em}
+.dl2-ri.draw{background:var(--surface-3);color:var(--text-2)}
+.dl2-ri.report{background:#E3F4FD;color:#1478B8}
+.dl2-ri.loss{background:var(--danger-tint);color:var(--danger-ink)}
+.dl2-rules li > div{display:flex;flex-direction:column;min-width:0;gap:1px}
+.dl2-rules li > div > b{font-size:14.5px;color:var(--ink)}
+.dl2-rules li > div > span{font-size:13.5px;color:var(--text-2);line-height:1.45}
+.dl2-rules li > div > span b{color:var(--ink);white-space:nowrap}
+.dl2-foot{display:flex;justify-content:flex-end;padding:4px 18px 16px}
+:root[data-theme="dark"] .dl2-head{background:linear-gradient(135deg,#17284A,var(--surface) 75%)}
+:root[data-theme="dark"] .dl2-ri.report{background:#123247;color:#7CCBF5}
+@media(max-width:560px){
+  .dl2-head{flex-wrap:wrap;padding:14px}
+  .dl2-ic{width:42px;height:42px}
+  .dl2-when b{font-size:23px}
+  .dl2-left{order:3;width:100%;justify-content:center}
+  .dl2-rules li{padding:11px 14px;gap:12px}
+  .dl2-foot{padding:4px 14px 14px}
+  .dl2-foot .contact-admin{width:100%}
+}
+
+/* ---------- Last matches on the player profile ---------- */
+.pp-form2{margin-top:16px;padding-top:14px;border-top:1px solid var(--divider)}
+.pf2-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pf2-title{font-size:13px;font-weight:700;color:var(--ink)}
+.pf2-dir{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.pf2-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;position:relative}
+.pf2-row::before{content:"";position:absolute;left:8%;right:8%;top:30px;height:2px;background:var(--divider);z-index:0}
+.pf2-item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;min-width:0;text-align:center}
+.pf2-item .frm{width:32px;height:32px;font-size:14px;box-shadow:0 0 0 3px var(--surface)}
+.pf2-item.latest{background:var(--primary-tint);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.pf2-item.latest .frm{box-shadow:0 0 0 3px var(--primary-tint);transform:scale(1.08)}
+.pf2-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:var(--primary);color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.pf2-score{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--ink);line-height:1.1}
+.pf2-opp{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf2-item:not(.latest)::after{content:"";position:absolute;right:-7px;top:24px;width:6px;height:6px;border-top:2px solid var(--border-2);border-right:2px solid var(--border-2);transform:rotate(45deg);z-index:2}
+.pf2-item:last-child::after{display:none}
+@media(max-width:420px){.pf2-row{gap:4px}.pf2-item .frm{width:28px;height:28px;font-size:13px}.pf2-row::before{top:28px}.pf2-item:not(.latest)::after{right:-5px;top:22px}}
+
+/* ---------- Champion box with the player's photo ---------- */
+.champ-box.has-pic{gap:12px}
+.champ-pic{position:relative;flex:none;display:inline-flex}
+.champ-pic .player-avatar{box-shadow:0 0 0 2.5px var(--gold),0 6px 14px -6px rgba(176,124,0,.6)}
+.champ-pic-cup{position:absolute;right:-5px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3B2600;box-shadow:0 0 0 2px var(--surface)}
+.champ-pic-cup svg{width:12px;height:12px}
+
+/* ---------- Tournament card: one clear status ---------- */
+.t-card-head .tc-done{display:inline-flex;align-items:center;gap:5px;background:rgba(47,191,119,.18) !important;color:#9BF0C4 !important;border:1px solid rgba(124,240,178,.35)}
+.t-card-head .tc-done svg{width:13px;height:13px}
+
+/* ---------- Completed tournament lock ---------- */
+.badge-lock{display:inline-flex;align-items:center;gap:5px;background:var(--surface-3);color:var(--text-2)}
+.badge-lock.open{background:var(--orange-tint);color:var(--orange-ink)}
+.badge-lock svg{width:13px;height:13px}
+.lock-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-1)}
+.lock-bar-ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--surface-3);color:var(--text-2)}
+.lock-bar-txt{flex:1 1 240px;display:flex;flex-direction:column;min-width:0}
+.lock-bar-txt b{font-size:14.5px;color:var(--ink)}
+.lock-bar-txt span{font-size:13px;color:var(--muted)}
+.lock-bar.open{background:var(--orange-tint);border-color:transparent}
+.lock-bar.open .lock-bar-ic{background:var(--surface);color:var(--orange-ink)}
+.lock-bar.open .lock-bar-txt span{color:var(--text-2)}
+@media(max-width:560px){.lock-bar .btn{width:100%}}
+.lock2-warn{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--danger-tint);color:var(--danger-ink)}
+.lock2-warn svg{flex:none;margin-top:1px}
+.lock2-warn p{margin:0;color:var(--ink);font-size:14px;line-height:1.5}
+.lock2-check{display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);cursor:pointer;font-size:14px;font-weight:600;color:var(--ink)}
+.lock2-check input{width:20px;height:20px;accent-color:var(--danger-ink);flex:none}
+#lock2Go:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---------- Contact an admin ---------- */
+.contact-admin svg{width:18px;height:18px}
+.contact-admin.btn-sm{height:40px;font-size:14px}
+.nav-contact{color:#1E96D4 !important;font-weight:600}
+.nav-contact:hover{background:#E3F4FD !important}
+:root[data-theme="dark"] .nav-contact{color:#7CCBF5 !important}
+:root[data-theme="dark"] .nav-contact:hover{background:#123247 !important}
+
+/* ---------- Footer: brand in the centre ---------- */
+.site-foot .sf5{align-items:center !important;text-align:center}
+.site-foot .sf-center{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.site-foot .sf5 .sf-brand2{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center;text-align:center !important;gap:8px !important;margin:0 auto;width:100%}
+.site-foot .sf-brand2 > b{display:block;font-family:var(--font-display);font-weight:800;font-size:24px;letter-spacing:.04em;color:var(--ink);line-height:1.1}
+.site-foot .sf-brand2 > span{display:block;font-size:13px;letter-spacing:.06em;color:var(--muted)}
+.site-foot .sf-brand2 .logo-mark{margin:0 auto}
+.site-foot .sf-help{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.site-foot .sf5-soc{width:100%}
+.site-foot .sf5-h{text-align:center !important;margin-left:auto;margin-right:auto}
+.site-foot .sf4-base{justify-content:center !important;text-align:center}
+
+/* ---------- Motion for every action ---------- */
+@keyframes actIn{from{opacity:.35;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes fadeOnly{from{opacity:0}to{opacity:1}}
+.act-in{animation:actIn .34s cubic-bezier(.22,1,.36,1) both}
+:is(.btn,.tab,.seg,.qs-chip,.nav-item,.bn-item,.t-card,.dt-card,.hf-tab,.player-card,.sf5-card,.qs-jump,.icon-btn,.user-chip){transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease}
+:is(.btn,.tab,.seg,.qs-chip,.nav-item,.icon-btn,.user-chip,.hf-tab,.qs-jump):active{transform:scale(.96)}
+:is(.t-card,.dt-card,.player-card,.sf5-card):active{transform:scale(.985)}
+.bn-item:active svg{transform:scale(.88)}
+.modal-overlay.show .modal{animation:actIn .32s cubic-bezier(.22,1,.36,1) both}
+#toast,.toast{transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+/* Phones with Reduce Motion still get gentle fades instead of no transition at all. */
+@media(prefers-reduced-motion:reduce){
+  #main.enter > *,#main.enter.fwd > *,#main.enter.back > *{animation:fadeOnly .28s ease-out both !important;animation-delay:calc(var(--d,0) * 25ms) !important}
+  .tab-panel.tab-enter,.tab-panel.tab-enter.from-l,.soft-in,.act-in,.modal-overlay.show .modal{animation:fadeOnly .24s ease-out both !important}
+  #crumb.ttl-in,#pageTitle.ttl-in{animation:fadeOnly .24s ease-out both !important}
+  .modal-overlay.ghost{display:flex !important}
+  .modal-overlay.ghost .modal{animation:ovOut .18s ease-in forwards !important}
+}
+
+/* ---------- Light and dark: readability ---------- */
+:root[data-theme="dark"] .t-card-head .badge.tc-done{background:rgba(47,191,119,.2) !important;color:#9BF0C4 !important}
+:root[data-theme="dark"] .champ-box{background:var(--gold-soft)}
+:root[data-theme="dark"] .champ-box small{color:var(--gold-ink)}
+:root[data-theme="dark"] .champ-pic-cup{color:#2A1C00}
+:root[data-theme="dark"] .badge-pending{background:var(--surface-3);color:var(--text)}
+:root[data-theme="dark"] .result-pill.pending{background:var(--surface-3);color:var(--muted)}
+:root[data-theme="dark"] .frm.D{background:#3A4766;color:#E4EAF8}
+:root[data-theme="dark"] .pf2-item.latest{background:#17284A}
+:root[data-theme="dark"] .pf2-item .frm{box-shadow:0 0 0 3px var(--surface)}
+:root[data-theme="dark"] .pf2-item.latest .frm{box-shadow:0 0 0 3px #17284A}
+:root[data-theme="dark"] .qs-jump{background:#17284A}
+:root[data-theme="dark"] .qs-jump b{color:var(--ink)}
+:root[data-theme="dark"] .page-sub,:root[data-theme="dark"] .text-muted{color:var(--muted)}
+:root[data-theme="dark"] .lock2-warn{background:#3A1719}
+
+.champ-pic.big .champ-pic-cup{width:28px;height:28px;right:-4px;bottom:-2px}
+.champ-pic.big .champ-pic-cup svg{width:15px;height:15px}
+.champ-pic.big .player-avatar{box-shadow:0 0 0 3px var(--gold),0 10px 22px -8px rgba(176,124,0,.7)}

@@ -368,7 +368,25 @@ const DB = {
     if(COLL[key]) return clone(STORE[key]);
     return LS.get(key, def ?? null);
   },
+  sys:false,
   set(key, val){
+    if(key==='tournaments' && Array.isArray(val) && Array.isArray(STORE.tournaments)){
+      const held = completedWriteBlocked(STORE.tournaments, val);
+      if(held){
+        const pending = clone(val);
+        if(!lockPromptOpen){
+          lockPromptOpen = true;
+          // Wait for the window that made the change to close, then ask.
+          setTimeout(async ()=>{
+            const ok = await unlockCompleted(held.id, ()=>{});
+            lockPromptOpen = false;
+            if(ok){ DB.set(key, pending); rerender(); toast('Saved') } else rerender();
+          }, 420);
+        }
+        setTimeout(()=>{ if(typeof rerender==='function') rerender() }, 0);
+        return;
+      }
+    }
     if(COLL[key]){
       const prev = STORE[key];
       STORE[key] = clone(val);
@@ -487,6 +505,92 @@ function tournamentLogo(t, size, cls=''){
 
 function isAdmin(){
   return canManage() && isUnlocked();
+}
+
+/* ---- Contact an admin (Telegram) ---- */
+const ADMIN_PHONE = '7376040';
+const ADMIN_TG_LINK = 'https://t.me/+960' + ADMIN_PHONE;
+function contactAdminBtn(cls='', label='Contact an admin'){
+  return `<a class="btn btn-tg contact-admin ${cls}" href="${ADMIN_TG_LINK}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span>${label}</span></a>`;
+}
+
+/* ---- Hall of Fame emblem: laurel wreath and cup with turning light rays, always moving ---- */
+const HOF_LAUREL = (()=>{
+  // Two branches rising from the bottom, leaves in pairs (outer and inner), getting smaller towards the top.
+  const out = [], C = [40, 41], R = 27;
+  for(let i=0;i<6;i++){
+    const deg = 258 - i*21, a = deg*Math.PI/180, sz = 1 - i*0.07;
+    const tan = -(deg + 90);                       // screen angle of the branch direction
+    [[R+3.2, tan-32], [R-3.2, tan+32]].forEach(([r, rot])=>{
+      const x = C[0] + r*Math.cos(a), y = C[1] - r*Math.sin(a);
+      [[x, rot], [80-x, 180-rot]].forEach(([px, pr])=>out.push(`<ellipse class="he-leaf" cx="${px.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4.6*sz).toFixed(1)}" ry="${(2*sz).toFixed(1)}" transform="rotate(${pr.toFixed(1)} ${px.toFixed(1)} ${y.toFixed(1)})"/>`));
+    });
+  }
+  // the stems
+  const arc = side => { const pts = []; for(let d=262; d>=150; d-=8){ const a = d*Math.PI/180; const x = C[0]+R*Math.cos(a); pts.push(`${(side ? 80-x : x).toFixed(1)},${(C[1]-R*Math.sin(a)).toFixed(1)}`) } return `<polyline points="${pts.join(' ')}" fill="none" stroke="#D99600" stroke-width="1.4" stroke-linecap="round"/>` };
+  return arc(0) + arc(1) + out.join('');
+})();
+function hofEmblemHTML(){
+  return `<div class="hof-emblem2" aria-hidden="true">
+    <span class="he-rays"></span><span class="he-glow"></span>
+    <svg class="he-svg" viewBox="0 0 80 80">
+      <defs>
+        <linearGradient id="heGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1BF"/><stop offset=".5" stop-color="#FFC531"/><stop offset="1" stop-color="#C98A00"/></linearGradient>
+        <linearGradient id="heCup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE38A"/><stop offset=".45" stop-color="#FFC531"/><stop offset="1" stop-color="#D99600"/></linearGradient>
+      </defs>
+      <g class="he-laurel" fill="url(#heGold)">${HOF_LAUREL}</g>
+      <g transform="translate(0 2.5)"><g class="he-cup">
+        <path d="M30.5 24h19v8.5a9.5 9.5 0 0 1-19 0z" fill="url(#heCup)"/>
+        <path d="M30.5 26.5h-4a4.5 4.5 0 0 0 4.6 6.2M49.5 26.5h4a4.5 4.5 0 0 1-4.6 6.2" fill="none" stroke="#FFC531" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="38" y="41.5" width="4" height="5" rx="1" fill="#E0A100"/>
+        <rect x="33" y="46.5" width="14" height="4.5" rx="1.6" fill="url(#heCup)"/>
+        <path class="he-star" d="M40 26.2l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#FFFBEA"/>
+      </g></g>
+    </svg>
+    <i class="he-spark s1"></i><i class="he-spark s2"></i><i class="he-spark s3"></i>
+  </div>`;
+}
+
+/* ---- Completed tournaments are locked: an organiser unlocks one (two confirmations) before anything changes ---- */
+const COMPLETED_OPEN = new Set();
+function completedLocked(t){ return !!t && t.status==='completed' && !COMPLETED_OPEN.has(t.id) }
+function tAdmin(t){ return isAdmin() && !completedLocked(t) }
+async function unlockCompleted(tid, then){
+  const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return false;
+  if(!isAdmin()){ toast('Admin access required', true); return false }
+  if(!completedLocked(t)) return true;
+  const ok1 = await confirmDialog('Edit a completed tournament?', `“${t.name}” is finished. Changing it can change results, standings, the champion and the Hall of Fame.`, 'Continue');
+  if(!ok1) return false;
+  await new Promise(r=>setTimeout(r, 260));
+  const ok2 = await confirmTwice(t);
+  if(!ok2){ toast('Nothing was changed'); return false }
+  COMPLETED_OPEN.add(tid);
+  toast('Editing unlocked for this tournament');
+  if(then) then(); else rerender();
+  return true;
+}
+/* Second confirmation: the button stays off until the box is ticked. */
+function confirmTwice(t){
+  return new Promise(res=>{
+    if(_confirmResolve){ const r=_confirmResolve; _confirmResolve=null; r(false) }
+    openModal(`
+      <div class="modal-head"><div class="modal-title">Confirm again</div><button class="btn btn-ghost btn-icon" onclick="resolveConfirm(false)" aria-label="Close">${ICON_X}</button></div>
+      <div class="modal-body">
+        <div class="lock2-warn">${ic('triangle-alert',22)}<p>You're about to unlock <b>${esc(t.name)}</b>. Every change you make is saved for everyone straight away.</p></div>
+        <label class="lock2-check"><input type="checkbox" id="lock2Tick" onchange="document.getElementById('lock2Go').disabled=!this.checked"><span>I understand, let me edit this completed tournament</span></label>
+      </div>
+      <div class="modal-foot"><button class="btn btn-secondary" onclick="resolveConfirm(false)">Cancel</button><button class="btn btn-danger-solid" id="lock2Go" disabled onclick="resolveConfirm(true)">${ic('lock-open',16)} Unlock editing</button></div>
+    `);
+    _confirmResolve = res;
+  });
+}
+function relockCompleted(tid){ COMPLETED_OPEN.delete(tid); toast('Locked again'); rerender() }
+/* Safety net for every save: a change to a locked completed tournament is held back and asks for both confirmations first. */
+let lockPromptOpen = false;
+function completedWriteBlocked(prev, next){
+  if(DB.sys) return null;
+  const nextMap = new Map(next.map(x=>[x.id, x]));
+  return prev.find(p=>completedLocked(p) && (!nextMap.has(p.id) || JSON.stringify(nextMap.get(p.id))!==JSON.stringify(p))) || null;
 }
 
 function initLocal(){
@@ -1595,6 +1699,8 @@ window.addEventListener('popstate', ()=>{ if(NAV_STACK.length || document.getEle
 
 function navigate(view, param, opts={}){
   const before = navState();
+  // Leaving a completed tournament locks it again.
+  if(COMPLETED_OPEN.size && !(view==='tournament-detail' && param===currentTournamentId)) COMPLETED_OPEN.clear();
   if(view==='standings' || view==='fixtures' || view==='bracket'){
     const f = featuredTournament();
     if(!f){ toast('No live or open tournament right now'); view = 'tournaments' }
@@ -1722,7 +1828,7 @@ function healThirdMatches(){
     m.team1 = a; m.team2 = b; return true;
   };
   STORE.tournaments.forEach(t=>{ if(check(t)) fixed = true });
-  if(fixed && isAdmin() && STORE.mode==='shared'){ const all = DB.get('tournaments'); all.forEach(check); DB.set('tournaments', all) }
+  if(fixed && isAdmin() && STORE.mode==='shared'){ const all = DB.get('tournaments'); all.forEach(check); DB.sys = true; try{ DB.set('tournaments', all) } finally { DB.sys = false } }
 }
 /* Live updates redraw the page in place: keep the scroll position, sideways-scrolled rows, open
    sections and the box being typed in, so nothing jumps while someone is reading or typing. */
@@ -1905,7 +2011,10 @@ function renderSiteFoot(){
   const soc = [...SOCIALS.map(x=>({...x, key:x.network.toLowerCase(), what: x.network==='Facebook' ? 'News and match posts' : 'Photos and highlights'})), {network:'Telegram', key:'telegram', handle:'@MGefootballbot', what:'Fixtures, results and reminders', url:TG_BOT_LINK, icon:TG_SVG}];
   setHTML(el, `
     <div class="sf5">
-      <div class="sf4-brand">${communityMark(40)}<div><b>${esc(commName())}</b><span>Play · Compete · Belong</span></div></div>
+      <div class="sf-center">
+        <div class="sf4-brand sf-brand2">${communityMark(52)}<b>${esc(commName())}</b><span>Play · Compete · Belong</span></div>
+        <div class="sf-help"><span>Questions, a no-show or a result to fix?</span>${contactAdminBtn()}</div>
+      </div>
       <section class="sf5-soc" aria-labelledby="sfFollow">
         <h2 id="sfFollow" class="sf5-h">Follow the community</h2>
         <div class="sf5-grid">${soc.map(x=>`<a class="sf5-card" href="${x.url}" target="_blank" rel="noopener noreferrer">
@@ -2145,7 +2254,7 @@ function bracketHTML(t, admin){
           <div class="bracket-match ${m.isBye?'bye':''} ${!m.team1||!m.team2?'pending':''} ${koLastCls(t, m, ri)}">
             <div class="bracket-match-title"><b class="ko-code">${esc(koCode(t, m))}</b>${koTag(m) ? ` · ${esc(koTag(m))}` : ''}</div>
             ${koMatchBody(t, m, playerName)}
-            ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 ? `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`:''}
+            ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 && !scoreTabAvailable(t) ? `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`:''}
           </div>`).join('')}
       </div>`).join('')}
     <div class="bracket-champion">
@@ -2873,15 +2982,29 @@ function playerForm(pid, n=5){
     (t.fixtures||[]).forEach(f=>{
       if(!realResult(f) || (f.team1!==pid && f.team2!==pid)) return;
       const me1 = f.team1===pid, a = me1 ? f.score1 : f.score2, b = me1 ? f.score2 : f.score1;
-      out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
+      out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), ord:+f.matchday||0, r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
     });
-    (t.knockoutBracket||[]).flat().forEach(m=>{
+    (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
       if(!m || m.isBye || !m.winner || !m.team1 || !m.team2 || (m.team1!==pid && m.team2!==pid)) return;
       const r = koResult(t, m), me1 = m.team1===pid;
-      out.push({at:String(m.scoredAt||t.completedAt||''), r: m.winner===pid ? 'W' : 'L', s: r.total ? `${me1?r.total[0]:r.total[1]}–${me1?r.total[1]:r.total[0]}` : '', opp: me1 ? m.team2 : m.team1, t, ko:m.round});
-    });
+      out.push({at:String(m.scoredAt||t.completedAt||''), ord:1000+ri, r: m.winner===pid ? 'W' : 'L', s: r.total ? `${me1?r.total[0]:r.total[1]}–${me1?r.total[1]:r.total[0]}` : '', opp: me1 ? m.team2 : m.team1, t, ko:m.round});
+    }));
   });
-  return out.sort((x,y)=>y.at.localeCompare(x.at)).slice(0, n);
+  // Newest first. Results saved without a time keep the schedule order (later matchday or round = newer).
+  return out.sort((x,y)=>y.at.localeCompare(x.at) || y.ord-x.ord).slice(0, n);
+}
+/* Last matches, oldest on the left and the latest on the right (marked), each with score and opponent. */
+function formStripHTML(form){
+  const list = [...form].reverse(), word = {W:'Won', D:'Drew', L:'Lost'};
+  return `<div class="pp-form2">
+    <div class="pf2-head"><span class="pf2-title">Last ${list.length} matches</span><span class="pf2-dir">Oldest ${ic('arrow-right',14)} Latest</span></div>
+    <ol class="pf2-row">${list.map((x,i)=>`<li class="pf2-item ${i===list.length-1?'latest':''}" title="${word[x.r]} ${esc(x.s)} vs ${esc(playerName(x.opp))} · ${esc(x.t.name)}">
+      ${i===list.length-1 ? '<span class="pf2-tag">Latest</span>' : ''}
+      <span class="frm ${x.r}">${x.r}</span>
+      <b class="pf2-score">${esc(x.s)}</b>
+      <span class="pf2-opp">${esc(playerName(x.opp))}</span>
+    </li>`).join('')}</ol>
+  </div>`;
 }
 const TG_LINKED = {ids:null, at:0};
 async function loadTgLinked(force){
@@ -2932,7 +3055,7 @@ function renderPlayerProfile(pid){
         ${stat(s.pts,'Points','hl')}${stat(s.matches,'Played')}${stat(s.wins,'Won')}${stat(s.draws,'Drawn')}${stat(s.losses,'Lost')}
         ${stat(Math.round(parseFloat(s.winPct))+'%','Win rate')}${stat(s.gf,'Scored')}${stat(s.ga,'Conceded')}${stat((gd>0?'+':'')+gd,'Goal diff')}${stat(titles.length,'Titles')}
       </div>
-      ${form.length ? `<div class="pp-form"><span class="pp-form-l">Last ${form.length}</span>${form.map(x=>`<span class="frm ${x.r}" title="${esc(x.s)} vs ${esc(playerName(x.opp))} · ${esc(x.t.name)}">${x.r}</span>`).join('')}</div>` : ''}
+      ${form.length ? formStripHTML(form) : ''}
     </section>
 
     <div class="pp-cols">
@@ -3142,7 +3265,7 @@ function renderTournamentCards(list){
     const n = (t.registrations||[]).length;
     const fw = frWinner(t);
     const champ = fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'Winner' : 'Result'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
-      : t.champion ? `<div class="champ-box">${ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>Champion</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
+      : t.champion ? `<div class="champ-box has-pic"><span class="champ-pic">${renderAvatar(STORE.players.find(p=>p.id===t.champion) || {name:playerName(t.champion)}, 44)}<i class="champ-pic-cup">${ic('trophy',12)}</i></span><div style="min-width:0"><small>Champion</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
       : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label}</small><b style="font-size:18px">${tDateText(t)}</b></div></div>`;
     return `
     <button type="button" class="t-card" onclick="navigate('tournament-detail','${t.id}')">
@@ -3165,8 +3288,8 @@ function tCardHead(t){
     ${t.status==='active' ? '<i class="tc-beam l" aria-hidden="true"></i><i class="tc-beam r" aria-hidden="true"></i>' : ''}
     ${t.logo ? `<span class="tc-logo">${tournamentLogo(t, 76, 'on-color')}</span>` : `<span class="t-card-code">${esc(tCode(t))}</span>`}
     <div class="t-card-side">
-      ${t.status==='active' ? `<span class="t-live"><i></i>Live</span>` : statusBadge(t.status)}
-      <span class="t-card-stage">${stage}</span>
+      ${t.status==='active' ? `<span class="t-live"><i></i>Live</span>` : t.status==='completed' ? `<span class="badge badge-completed tc-done">${ic('circle-check',13)}Completed</span>` : statusBadge(t.status)}
+      ${t.status==='active' ? `<span class="t-card-stage">${stage}</span>` : ''}
     </div>
     ${t.status==='active' && total ? `<div class="t-card-prog" title="${played} of ${total} matches played"><i style="width:${Math.round(played/total*100)}%"></i></div>` : ''}
   </div>`;
@@ -3891,7 +4014,7 @@ function availableTabs(t){
 function renderTournamentDetail(id){
   processDeadline(id);
   const t = STORE.tournaments.find(x=>x.id===id);
-  const admin = isAdmin();
+  const admin = tAdmin(t), lockedDone = isAdmin() && completedLocked(t);
   if(!t || (t.status==='draft' && !admin)){ currentView='tournaments'; rerender(); return }
   const tabs = availableTabs(t);
   if(!tabs.some(x=>x[0]===currentTab)) currentTab = 'tab-overview';
@@ -3903,6 +4026,7 @@ function renderTournamentDetail(id){
         ${tournamentLogo(t, 52)}
         ${statusBadge(t.status)}
         <span class="badge badge-format">${tFormat(t)}</span>
+        ${t.status==='completed' ? `<span class="badge badge-lock ${completedLocked(t)?'':'open'}">${ic(completedLocked(t)?'lock':'lock-open',13)}${completedLocked(t)?'Locked':'Editing'}</span>` : ''}
         <span class="page-sub">${tDateInfo(t).label} ${tDateText(t)} · ${esc(t.game||'eFootball')}</span>
       </div>
       ${admin ? `<div class="toolbar-actions t-actions">
@@ -3921,6 +4045,18 @@ function renderTournamentDetail(id){
         <button type="button" class="btn btn-success" onclick="${isFriendly(t) ? `startTournament('${t.id}')` : `openStartModal('${t.id}')`}">Start ${isFriendly(t)?'friendly':'tournament'}</button>
       </div>`:''}
 
+    ${lockedDone ? `
+      <div class="lock-bar">
+        <span class="lock-bar-ic">${ic('lock',20)}</span>
+        <div class="lock-bar-txt"><b>This tournament is completed and locked</b><span>Results, players and settings can't be changed by accident. Unlocking asks you to confirm twice.</span></div>
+        <button type="button" class="btn btn-secondary" onclick="unlockCompleted('${t.id}')">${ic('lock-open',16)} Unlock to edit</button>
+      </div>` : ''}
+    ${isAdmin() && t.status==='completed' && !completedLocked(t) ? `
+      <div class="lock-bar open">
+        <span class="lock-bar-ic">${ic('lock-open',20)}</span>
+        <div class="lock-bar-txt"><b>Editing is unlocked</b><span>Changes save for everyone. It locks again when you leave this tournament.</span></div>
+        <button type="button" class="btn btn-secondary" onclick="relockCompleted('${t.id}')">${ic('lock',16)} Lock now</button>
+      </div>` : ''}
     ${regBannerHTML(t)}
     ${t.status==='completed' && frMode(t)==='vs' ? `
       <div class="start-banner done">
@@ -3929,7 +4065,7 @@ function renderTournamentDetail(id){
       </div>`:''}
     ${t.status==='completed' && t.champion ? `
       <div class="start-banner done">
-        <div class="trophy-disc">${ICON.cup}</div>
+        <span class="champ-pic big">${renderAvatar(STORE.players.find(p=>p.id===t.champion) || {name:playerName(t.champion)}, 72)}<i class="champ-pic-cup">${ic('trophy',14)}</i></span>
         <div class="start-banner-info"><div class="countdown-label" style="color:var(--gold-ink)">Champion${isFriendly(t) && frTeamOf(t, t.champion)>=0 ? ` · ${esc(frTeamName(t, frTeamOf(t, t.champion)))}` : ''}</div><div class="start-banner-title" style="font-size:32px">${esc(playerName(t.champion))}</div><div class="start-banner-desc">Completed ${fmtDate(t.completedAt)}${t.runnerUp?` · Runner-up ${esc(playerName(t.runnerUp))}`:''}${t.thirdPlace?` · Third ${esc(playerName(t.thirdPlace))}`:''}</div></div>
       </div>`:''}
 
@@ -3958,7 +4094,7 @@ function revealActiveTab(smooth){
 
 /* Only the open tab is built; the others are built when first opened. */
 function renderTabPanel(t, tabId){
-  const admin = isAdmin(), canEditScores = t.status==='active' || t.status==='completed';
+  const admin = tAdmin(t), canEditScores = t.status==='active' || t.status==='completed';
   if(tabId==='tab-overview') return tournamentIntro(t) + (isFriendly(t) ? friendlyOverview(t) : renderTournamentOverview(t));
   if(tabId==='tab-teams') return renderTeamsTab(t, admin);
   if(tabId==='tab-ties') return renderTiesTab(t, admin);
@@ -3985,6 +4121,38 @@ function deadlineRulesHTML(t){
     <li>If your opponent doesn't play your match, inform an admin <b>${esc(reportCutoffText(t))}</b>. Reports after that won't be accepted.</li>
     <li>A player who avoids a match on purpose gets a <b>3–0 loss</b>: the win goes to their opponent.</li>`;
 }
+/* Deadline card: when, how long is left, and the three rules as short lines. */
+function deadlineLeftText(ms){
+  const left = ms - Date.now();
+  if(!Number.isFinite(left)) return '';
+  if(left <= 0) return 'Deadline passed';
+  const d = Math.floor(left/864e5), h = Math.floor(left%864e5/36e5), m = Math.floor(left%36e5/6e4);
+  return d>0 ? `${d} day${d>1?'s':''}${h?` ${h}h`:''} left` : h>0 ? `${h}h ${m}m left` : `${m} min left`;
+}
+function deadlineCardHTML(t){
+  const raw = String(t.groupDeadline||''), ms = deadlineMsOf(raw);
+  const day = raw.slice(0,10), hm = raw.slice(11,16);
+  const urgent = Number.isFinite(ms) && ms - Date.now() < 2*864e5;
+  const wd = (()=>{ try{ return new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long'}) }catch{ return '' } })();
+  return `<section class="dl2 ${urgent?'urgent':''}" aria-label="${t.format==='league'?'League':'Group stage'} deadline">
+    <div class="dl2-head">
+      <span class="dl2-ic">${ic('calendar-clock',24)}</span>
+      <div class="dl2-when">
+        <small>${t.format==='league'?'League':'Group stage'} deadline</small>
+        <b>${esc(fmtDate(day))}</b>
+        <span>${esc(wd)}${hm?` · ${esc(hm)}`:''}</span>
+      </div>
+      <span class="dl2-left" data-dl-left="${esc(raw)}">${ic('hourglass',14)}<span>${esc(deadlineLeftText(ms))}</span></span>
+    </div>
+    <ol class="dl2-rules">
+      <li><span class="dl2-ri draw">0–0</span><div><b>Not played in time</b><span>Counted as 0–0. No points for either player.</span></div></li>
+      <li><span class="dl2-ri report">${ic('megaphone',18)}</span><div><b>Opponent didn't play?</b><span>Tell an admin <b>${esc(reportCutoffText(t))}</b>. Later reports aren't accepted.</span></div></li>
+      <li><span class="dl2-ri loss">3–0</span><div><b>Avoided a match on purpose</b><span>3–0 loss. The win goes to the opponent.</span></div></li>
+    </ol>
+    <div class="dl2-foot">${contactAdminBtn('btn-sm')}</div>
+  </section>`;
+}
+setInterval(()=>document.querySelectorAll('[data-dl-left]').forEach(el=>{ const sp = el.querySelector('span'); if(sp) sp.textContent = deadlineLeftText(deadlineMsOf(el.dataset.dlLeft)) }), 30000);
 function tournamentIntro(t){
   const hasStandings = t.format==='group_knockout' || t.format==='league';
   const isDeadlinePassed = t.groupDeadline && new Date(t.groupDeadline) < new Date();
@@ -3994,15 +4162,7 @@ function tournamentIntro(t){
     <div class="prize-card ${cls}">${prizeIconHTML(cls, n)}<div style="min-width:0"><div class="prize-label">${label}</div><div class="prize-value">${esc(value||'—')}</div>${winner?`<div class="prize-winner">${esc(playerName(winner))}</div>`:''}</div></div>`;
   return `
     ${t.description?`<div class="card"><div class="text-sm" style="white-space:pre-wrap;color:var(--text-2)">${esc(t.description)}</div></div>`:''}
-    ${showDeadline ? `
-      <div class="deadline-notice ${isDeadlinePassed?'passed':''}">
-        <div class="deadline-notice-icon">${isDeadlinePassed?ICON.alarm:ICON.calendar}</div>
-        <div class="deadline-notice-content">
-          <div class="deadline-notice-title">${isDeadlinePassed?'Group stage deadline passed':'Group stage deadline'}</div>
-          <div class="deadline-notice-text">${fmtDateTime(t.groupDeadline)}${isDeadlinePassed?' · Unplayed matches are recorded as 0-0 draws':''}</div>
-          ${isDeadlinePassed ? '' : `<ul class="deadline-rules">${deadlineRulesHTML(t)}</ul>`}
-        </div>
-      </div>`:''}
+    ${showDeadline ? deadlineCardHTML(t) : ''}
     ${(t.prize?.champion || t.prize?.runnerUp || t.prize?.thirdPlace)?`
       <div class="grid grid-3 prize-grid">
         ${prize('gold','1','Champion',t.prize.champion,t.champion)}
@@ -4136,7 +4296,7 @@ function switchTab(tabId){
   }
   renderChrome();
   const panel = document.getElementById(tabId);
-  if(panel && !reduceMotion()){ panel.classList.remove('tab-enter','from-l','from-r'); void panel.offsetWidth; panel.classList.add('tab-enter', tabDir); setTimeout(()=>panel.classList.remove('tab-enter','from-l','from-r'), 700) }
+  if(panel){ panel.classList.remove('tab-enter','from-l','from-r'); void panel.offsetWidth; panel.classList.add('tab-enter', tabDir); setTimeout(()=>panel.classList.remove('tab-enter','from-l','from-r'), 700) }
 }
 
 function drawTournament(t){
@@ -4175,6 +4335,7 @@ function suggestGroups(n){
    then Start. Later: the same window to change deadlines (groups lock once they are drawn). */
 function openStartModal(tid){ openScheduleModal(tid, true) }
 function openScheduleModal(tid, starting){
+  if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ unlockCompleted(tid, ()=>{ rerender(); setTimeout(()=>openScheduleModal(tid, starting), 260) }); return }
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
   const n = (t.registrations||[]).length;
@@ -4334,6 +4495,7 @@ async function redraw(tid){
 }
 
 async function deleteTournament(tid){
+  if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ if(!(await unlockCompleted(tid, ()=>{}))) return; await new Promise(r=>setTimeout(r, 260)) }
   const t = STORE.tournaments.find(x=>x.id===tid);
   const ok = await confirmDialog('Delete tournament', `Delete "${t.name}" and all of its results? Player stats from it will be removed. This cannot be undone.`, 'Delete');
   if(!ok) return;
@@ -4620,7 +4782,7 @@ function renderStandingsTab(t, admin, canEditScores){
 
       </div>
     </section>
-    ${admin && canEditScores ? `<div class="config-helper">Enter scores on the <strong>Fixtures</strong> tab; the table updates instantly.</div>`:''}`;
+    ${admin && scoreTabAvailable(t) ? `<div class="config-helper">Enter results in the <strong>Enter scores</strong> tab; the table updates instantly.</div>`:''}`;
 }
 
 function fixtureStage(t, f){ return t.format==='league' ? `MD ${f.matchday||'—'}` : `${esc(f.group)} · MD ${f.matchday||'—'}` }
@@ -4644,7 +4806,7 @@ function fixtureRows(t, admin, canEdit){
     // Searching inside one group: offer the other groups when the player is there.
     const elsewhere = q && cur!=='*' ? (t.fixtures||[]).filter(f=>f.group!==cur && (playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q))) : [];
     const groups = [...new Set(elsewhere.map(f=>f.group))];
-    return `<tr><td colspan="${admin&&canEdit?7:6}" class="t-center text-muted" style="padding:32px">${elsewhere.length
+    return `<tr><td colspan="5" class="t-center text-muted" style="padding:32px">${elsewhere.length
       ? `No matches for “${esc(fixtureQuery.trim())}” in Group ${esc(cur)}.<br><button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px" onclick="pickGroup('${t.id}','${groups.length===1?esc(groups[0]):'*'}')">Show in ${groups.length===1?`Group ${esc(groups[0])}`:'all groups'} (${elsewhere.length})</button>`
       : 'No fixtures match.'}</td></tr>`;
   }
@@ -4657,7 +4819,6 @@ function fixtureRows(t, admin, canEdit){
       <td class="t-center"><span class="result-pill ${done?'':'pending'}">${done?`${f.score1} – ${f.score2}`:'vs'}</span></td>
       <td><span class="who" style="${done&&f.score2>f.score1?'color:var(--primary-dark)':''}">${renderAvatar(p2,30)}${esc(p2.name)}</span></td>
       <td class="t-right">${done ? `${f.forfeit ? `<span class="badge badge-ff" title="${f.forfeit==='both' ? 'Both players forfeited: no points' : esc(playerName(f.forfeit))+' forfeited the tournament: 3-0 to the opponent'}">Forfeit${f.forfeit==='both'?' · 0 pts':''}</span>` : f.autoDraw ? '<span class="badge badge-np" title="Not played by the deadline: recorded 0-0, no points">Not played · 0 pts</span>' : '<span class="badge badge-completed">Completed</span>'}` : `<span class="badge badge-pending">Pending</span>`}</td>
-      ${admin && canEdit ? `<td class="t-right no-export">${f.forfeit ? '<span class="fx-lock" title="Undo the forfeit in the Players tab to change it">Forfeit</span>' : locked && (t.format==='league' || f.group) ? '<span class="fx-lock" title="Group results are locked">'+ICON_LOCK+' Locked</span>' : `<span class="fx-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="editFixtureScore('${t.id}','${f.id}')">${done?'Edit':'Enter score'}</button>${done ? `<button type="button" class="btn btn-ghost btn-sm fx-clear" onclick="clearFixtureResult('${t.id}','${f.id}')" aria-label="Clear result" title="Clear result">${ICON_CLEAR}</button>` : ''}</span>`}</td>`:''}
     </tr>`;
   }).join('');
 }
@@ -4801,7 +4962,7 @@ function renderScoresTab(t){
     <div id="qsList">${qsListHTML(t)}</div>
   </section>`;
 }
-function softIn(el){ if(!el || reduceMotion()) return; el.classList.remove('soft-in'); void el.offsetWidth; el.classList.add('soft-in'); setTimeout(()=>el.classList.remove('soft-in'), 400) }
+function softIn(el){ if(!el) return; el.classList.remove('soft-in'); void el.offsetWidth; el.classList.add('soft-in'); setTimeout(()=>el.classList.remove('soft-in'), 400) }
 function qsRefresh(tid){
   const t = STORE.tournaments.find(x=>x.id===tid), el = document.getElementById('qsList'); if(!t || !el) return;
   if(qsStageOf(t)==='ko'){ el.innerHTML = kqListHTML(t); kqMount(t) } else el.innerHTML = qsListHTML(t);
@@ -4906,7 +5067,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
     ${t.format==='league' ? '' : `<div class="tabs-wrap"><span class="page-sub">Pick a group or view all fixtures</span>${groupSwitcher(t, 'pickGroup')}</div>`}
     ${groupLockNotice(t)}
     ${admin && !canEditScores ? `<div class="locked-notice">Start the tournament to enter scores.</div>`:''}
-    ${admin && scoreTabAvailable(t) ? `<button type="button" class="qs-jump" onclick="qsStage='group'; qsFilter='todo'; switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Enter scores</b><small>Search a player and type the result, one match after another</small></span>${ic('arrow-right',18)}</button>` : ''}
+    ${admin && scoreTabAvailable(t) ? `<button type="button" class="qs-jump" onclick="qsStage='group'; qsFilter='todo'; switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Results are entered in Enter scores</b><small>This list is read-only. Open Enter scores to add, change or clear a result.</small></span>${ic('arrow-right',18)}</button>` : ''}
     <section id="fixturesExport" class="export-container" aria-label="Fixtures" style="display:flex;flex-direction:column;gap:14px">
       <div class="export-header"><div class="export-title">${esc(t.name)}</div><div class="export-subtitle">Fixtures &amp; results${t.groupDeadline?` · Deadline ${fmtDateTime(t.groupDeadline)}`:''}</div></div>
       <div class="flex-between no-export">
@@ -4919,7 +5080,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
       </div>
       <div class="table-wrap">
         <table class="fx-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col" class="t-right">Home</th><th scope="col" class="t-center">Result</th><th scope="col">Away</th><th scope="col" class="t-right">Status</th>${admin&&canEdit?'<th class="no-export"></th>':''}</tr></thead>
+          <thead><tr><th scope="col">Stage</th><th scope="col" class="t-right">Home</th><th scope="col" class="t-center">Result</th><th scope="col">Away</th><th scope="col" class="t-right">Status</th></tr></thead>
           <tbody id="fixturesBody">${fixtureRows(t, admin, canEdit)}</tbody>
         </table>
       </div>
@@ -5108,6 +5269,7 @@ function exportStatsSheet(tid){
 }
 
 function editFixtureScore(tid, fid){
+  if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ unlockCompleted(tid, ()=>{ rerender(); setTimeout(()=>editFixtureScore(tid, fid), 260) }); return }
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
   if(groupLocked(t)){ toast('Group stage results are locked (30 minutes after the deadline)', true); return }
@@ -5162,6 +5324,7 @@ function enterSaves(fn){
 }
 const ICON_CLEAR = ic('x',15);
 async function clearFixtureResult(tid, fid){
+  if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ if(!(await unlockCompleted(tid, ()=>{}))) return; await new Promise(r=>setTimeout(r, 260)) }
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid), f = t?.fixtures?.find(x=>x.id===fid); if(!f) return;
   const ok = await confirmDialog('Clear result', `Clear the ${f.score1}–${f.score2} result of ${playerName(f.team1)} vs ${playerName(f.team2)}? The match goes back to pending and the standings update.`, 'Clear result');
@@ -5348,7 +5511,7 @@ function koCardsHTML(t, admin){
         return `<div class="ko-card bracket-match ${st[0]} ${koLastCls(t, m, ri)}">
           <div class="ko-card-h">${ri===rounds.length-1 && rounds.length>1 ? (isThirdMatch(m) ? medalHTML('bronze','3',22) : `<span class="ko-cup">${ICON.cup}</span>`) : ''}<b class="ko-code">${esc(isThirdMatch(m) ? '3rd Place Match' : koCode(t, m))}</b>${koTag(m) ? `<span class="ko-tag">${esc(koTag(m))}</span>` : ''}<span class="ko-st ${st[0]}">${st[1]}</span></div>
           ${koMatchBody(t, m, playerName)}
-          ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 ? `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`:''}
+          ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 ? (scoreTabAvailable(t) ? `<button type="button" class="btn btn-sm" onclick="qsStage='ko'; qsFilter='${m.winner?'done':'todo'}'; switchTab('tab-scores')">${ic('square-pen',14)} ${m.winner?'Change in Enter scores':'Enter in Enter scores'}</button>` : `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`):''}
         </div>`}).join('')}</div>
     </section>`}).join('')}</div>`;
 }
@@ -5609,6 +5772,7 @@ function completeTournament(tid){
 }
 
 function editTournament(tid){
+  if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ unlockCompleted(tid, ()=>{ rerender(); setTimeout(()=>editTournament(tid), 260) }); return }
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
   const locked = t.groupsDrawn || t.knockoutDrawn;
@@ -6286,7 +6450,7 @@ function renderHallOfFame(){
   document.getElementById('main').innerHTML = `
     <section class="hof-hero ${STORE.hofcover?.image?'has-cover':''}" ${cssUrl(STORE.hofcover?.image) ? `style="--cover:${cssUrl(STORE.hofcover.image)}"` : ''}>
       ${admin ? `<button type="button" class="hero-edit" onclick="openPicModal('hofcover')">${ICON.image}<span>${STORE.hofcover?.image?'Change picture':'Add picture'}</span></button>` : ''}
-      <div class="hof-emblem">${ICON.hofEmblem}</div>
+      ${hofEmblemHTML()}
       <div class="hof-hero-text">
         <div class="hof-hero-title">Hall of Fame</div>
         <div class="hof-hero-sub">Trophies won by our players in MG tournaments and in national tournaments.</div>
@@ -7208,7 +7372,7 @@ function importData(e){
     const players = data.players.filter(p=>p && validId(p.id) && p.name);
     const tournaments = data.tournaments.filter(t=>t && validId(t.id) && t.name).map(migrateTournament);
     DB.set('players', players);
-    DB.set('tournaments', tournaments);
+    DB.sys = true; try{ DB.set('tournaments', tournaments) } finally { DB.sys = false }
     if(Array.isArray(data.hallOfFame)) DB.set('hof', data.hallOfFame.filter(h=>h && validId(h.id) && (h.playerId || h.playerName)).sort(hofSort));
     if(data.phones && typeof data.phones==='object') Object.entries(data.phones).forEach(([pid, ph])=>{ if(validId(pid) && typeof ph==='string' && players.some(p=>p.id===pid)) setPhone(pid, ph.slice(0,24)) });
     if(data.settings && typeof data.settings==='object'){
@@ -7677,7 +7841,7 @@ async function offloadImages(){
         for(const f of fields){
           const v = item[f]; if(!isDataImg(v)) continue;
           const url = await uploadDataUrl(v, folder);
-          if(STORE[key].some(x=>x.id===item.id && x[f]===v)) DB.set(key, STORE[key].map(x=> x.id===item.id && x[f]===v ? {...x, [f]:url} : x));
+          if(STORE[key].some(x=>x.id===item.id && x[f]===v)){ DB.sys = true; try{ DB.set(key, STORE[key].map(x=> x.id===item.id && x[f]===v ? {...x, [f]:url} : x)) } finally { DB.sys = false } }
         }
       }
     }
@@ -7692,7 +7856,7 @@ async function offloadImages(){
           const v = tm[f]; if(!isDataImg(v)) continue;
           const url = await uploadDataUrl(v, 'logos');
           const cur = STORE.tournaments.find(x=>x.id===t.id);
-          if(cur?.friendly?.teams?.[i]?.[f]===v) DB.set('tournaments', STORE.tournaments.map(x=> x.id!==t.id ? x : {...x, friendly:{...x.friendly, teams:x.friendly.teams.map((y,k)=> k===i ? {...y, [f]:url} : y)}}));
+          if(cur?.friendly?.teams?.[i]?.[f]===v){ DB.sys = true; try{ DB.set('tournaments', STORE.tournaments.map(x=> x.id!==t.id ? x : {...x, friendly:{...x.friendly, teams:x.friendly.teams.map((y,k)=> k===i ? {...y, [f]:url} : y)}})) } finally { DB.sys = false } }
         }
       }
     }
@@ -8136,7 +8300,7 @@ function reduceMotion(){ try{ return window.matchMedia('(prefers-reduced-motion:
 let enterTimer = null;
 /* dir: 'fwd' (into a detail page), 'back', or 'swap' (between main sections). */
 function playEnter(dir='swap'){
-  const m = document.getElementById('main'); if(!m || reduceMotion()) return;
+  const m = document.getElementById('main'); if(!m || document.documentElement.classList.contains('exporting')) return;
   m.classList.remove('enter','fwd','back','swap');
   [...m.children].forEach((c,i)=>c.style.setProperty('--d', Math.min(i, 6)));
   void m.offsetWidth; m.classList.add('enter', dir);
@@ -8159,6 +8323,40 @@ function countUp(root){
     el.textContent = '0'; requestAnimationFrame(step);
   });
 }
+/* Every action gets a short transition: whatever a tap or click changes inside the page fades and rises in.
+   Live data refreshes (no tap just before) and typing in a box don't animate. */
+let lastAct = 0;
+['pointerup','keydown'].forEach(ev=>document.addEventListener(ev, e=>{
+  if(ev==='keydown' && e.key!=='Enter' && e.key!==' ') return;
+  const tg = e.target;
+  if(tg && tg.closest && tg.closest('input,textarea,select,[contenteditable]')) return;
+  lastAct = performance.now();
+}, true));
+function actIn(el){
+  if(!el || el.nodeType!==1 || el.classList.contains('act-in')) return;
+  el.classList.add('act-in');
+  setTimeout(()=>el.classList.remove('act-in'), 520);
+}
+(function watchActions(){
+  const start = ()=>{
+    const main = document.getElementById('main'); if(!main) return setTimeout(start, 200);
+    new MutationObserver(list=>{
+      if(performance.now() - lastAct > 700) return;
+      if(main.classList.contains('enter')) return;   // a page change animates on its own
+      const seen = new Set();
+      list.forEach(r=>r.addedNodes.forEach(n=>{
+        if(n.nodeType!==1) return;
+        let el = n;
+        // Animate the block that changed, not every small piece inside it.
+        if(el.parentElement && el.parentElement!==main && el.matches('tr,li,span,b,i,small,svg,path,img')) el = el.closest('table,ul,ol,section,.card,.tab-panel') || el;
+        if(seen.has(el)) return; seen.add(el);
+        if(el.closest('.tab-panel.tab-enter')) return;
+        actIn(el);
+      }));
+    }).observe(main, {childList:true, subtree:true});
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 function ringBell(){
   if(reduceMotion()) return;
   document.querySelectorAll('[data-bell]').forEach(b=>{ b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(()=>b.classList.remove('ring'), 1000) });

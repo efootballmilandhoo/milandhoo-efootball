@@ -258,7 +258,7 @@ function reduceMotion(){ try{ return window.matchMedia('(prefers-reduced-motion:
 let enterTimer = null;
 /* dir: 'fwd' (into a detail page), 'back', or 'swap' (between main sections). */
 function playEnter(dir='swap'){
-  const m = document.getElementById('main'); if(!m || reduceMotion()) return;
+  const m = document.getElementById('main'); if(!m || document.documentElement.classList.contains('exporting')) return;
   m.classList.remove('enter','fwd','back','swap');
   [...m.children].forEach((c,i)=>c.style.setProperty('--d', Math.min(i, 6)));
   void m.offsetWidth; m.classList.add('enter', dir);
@@ -281,6 +281,40 @@ function countUp(root){
     el.textContent = '0'; requestAnimationFrame(step);
   });
 }
+/* Every action gets a short transition: whatever a tap or click changes inside the page fades and rises in.
+   Live data refreshes (no tap just before) and typing in a box don't animate. */
+let lastAct = 0;
+['pointerup','keydown'].forEach(ev=>document.addEventListener(ev, e=>{
+  if(ev==='keydown' && e.key!=='Enter' && e.key!==' ') return;
+  const tg = e.target;
+  if(tg && tg.closest && tg.closest('input,textarea,select,[contenteditable]')) return;
+  lastAct = performance.now();
+}, true));
+function actIn(el){
+  if(!el || el.nodeType!==1 || el.classList.contains('act-in')) return;
+  el.classList.add('act-in');
+  setTimeout(()=>el.classList.remove('act-in'), 520);
+}
+(function watchActions(){
+  const start = ()=>{
+    const main = document.getElementById('main'); if(!main) return setTimeout(start, 200);
+    new MutationObserver(list=>{
+      if(performance.now() - lastAct > 700) return;
+      if(main.classList.contains('enter')) return;   // a page change animates on its own
+      const seen = new Set();
+      list.forEach(r=>r.addedNodes.forEach(n=>{
+        if(n.nodeType!==1) return;
+        let el = n;
+        // Animate the block that changed, not every small piece inside it.
+        if(el.parentElement && el.parentElement!==main && el.matches('tr,li,span,b,i,small,svg,path,img')) el = el.closest('table,ul,ol,section,.card,.tab-panel') || el;
+        if(seen.has(el)) return; seen.add(el);
+        if(el.closest('.tab-panel.tab-enter')) return;
+        actIn(el);
+      }));
+    }).observe(main, {childList:true, subtree:true});
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 function ringBell(){
   if(reduceMotion()) return;
   document.querySelectorAll('[data-bell]').forEach(b=>{ b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(()=>b.classList.remove('ring'), 1000) });

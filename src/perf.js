@@ -139,7 +139,7 @@ async function offloadImages(){
         for(const f of fields){
           const v = item[f]; if(!isDataImg(v)) continue;
           const url = await uploadDataUrl(v, folder);
-          if(STORE[key].some(x=>x.id===item.id && x[f]===v)) DB.set(key, STORE[key].map(x=> x.id===item.id && x[f]===v ? {...x, [f]:url} : x));
+          if(STORE[key].some(x=>x.id===item.id && x[f]===v)){ DB.sys = true; try{ DB.set(key, STORE[key].map(x=> x.id===item.id && x[f]===v ? {...x, [f]:url} : x)) } finally { DB.sys = false } }
         }
       }
     }
@@ -154,7 +154,7 @@ async function offloadImages(){
           const v = tm[f]; if(!isDataImg(v)) continue;
           const url = await uploadDataUrl(v, 'logos');
           const cur = STORE.tournaments.find(x=>x.id===t.id);
-          if(cur?.friendly?.teams?.[i]?.[f]===v) DB.set('tournaments', STORE.tournaments.map(x=> x.id!==t.id ? x : {...x, friendly:{...x.friendly, teams:x.friendly.teams.map((y,k)=> k===i ? {...y, [f]:url} : y)}}));
+          if(cur?.friendly?.teams?.[i]?.[f]===v){ DB.sys = true; try{ DB.set('tournaments', STORE.tournaments.map(x=> x.id!==t.id ? x : {...x, friendly:{...x.friendly, teams:x.friendly.teams.map((y,k)=> k===i ? {...y, [f]:url} : y)}})) } finally { DB.sys = false } }
         }
       }
     }
