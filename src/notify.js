@@ -334,7 +334,7 @@ function actIn(el){
       if(performance.now() - lastAct > 700) return;
       if(main.classList.contains('enter')) return;   // a page change animates on its own
       const seen = new Set();
-      list.forEach(r=>r.addedNodes.forEach(n=>{
+      list.forEach(r=>{ if(r.target && r.target.closest && r.target.closest('[data-cd],[data-cdi]')) return; r.addedNodes.forEach(n=>{
         if(n.nodeType!==1) return;
         let el = n;
         // Animate the block that changed, not every small piece inside it.
@@ -342,7 +342,7 @@ function actIn(el){
         if(seen.has(el)) return; seen.add(el);
         if(el.closest('.tab-panel.tab-enter')) return;
         actIn(el);
-      }));
+      }) });
     }).observe(main, {childList:true, subtree:true});
   };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();

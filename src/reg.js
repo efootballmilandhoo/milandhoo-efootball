@@ -37,7 +37,7 @@ function regBannerHTML(t){
   return `<div class="reg-banner">
     <div class="reg-banner-ic">${ICON.users}</div>
     <div class="reg-banner-info"><div class="reg-banner-kicker">Registration open</div><div class="reg-banner-title">Join ${esc(t.name)}</div>
-      <div class="reg-banner-sub">${n} registered${dl ? ` · closes <b>${fmtDateTime(dl)}</b>` : ''}</div></div>
+      <div class="reg-banner-sub">${n} registered${dl ? ` · closes <b>${fmtDateTime(dl)}</b>` : ''}</div>${dl ? `<div class="reg-cd">${cdHTML(dl)}</div>` : ''}</div>
     <button type="button" class="btn btn-primary reg-cta" onclick="openRegisterFlow('${t.id}')">Register for Tournament</button>
   </div>`;
 }

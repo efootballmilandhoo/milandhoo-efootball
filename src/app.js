@@ -208,44 +208,55 @@ function contactAdminBtn(cls='', label='Contact an admin'){
   return `<a class="btn btn-tg contact-admin ${cls}" href="${ADMIN_TG_LINK}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span>${label}</span></a>`;
 }
 
-/* ---- Hall of Fame emblem: a glossy 3D gold cup that sways, floats and catches a moving shine ---- */
+/* ---- Hall of Fame emblem: a 3D gold trophy with golden leaves, on a dark pedestal.
+   It turns all the time and a light sweeps across it. Drawn and animated as vectors, so it stays sharp. ---- */
+const HOF_LEAVES = (()=>{
+  // Wing-like golden leaves rising beside the cup, largest at the bottom; the right side mirrors the left.
+  const out = [];
+  for(let i=0;i<7;i++){
+    const x = 38 - i*1.3, y = 62 - i*7.4, rot = -12 - i*10, s = 1.18 - i*0.06;
+    out.push(`<path d="M0 0C-4 -3.8 -13 -7 -23 -6.4C-17 -1.6 -8.5 1.8 0 0Z" fill="url(#h4Leaf)" stroke="#8A5200" stroke-width=".45" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s.toFixed(2)})"/>`);
+  }
+  const left = out.join('');
+  return `<g>${left}</g><g transform="translate(100 0) scale(-1 1)">${left}</g>`;
+})();
 function hofEmblemHTML(){
-  return `<div class="hof-emblem3" aria-hidden="true">
-    <span class="he3-rays"></span><span class="he3-glow"></span>
-    <svg class="he3-svg" viewBox="0 0 100 100">
+  return `<div class="hof-emblem4" aria-hidden="true">
+    <span class="he4-glow"></span>
+    <svg class="he4-svg" viewBox="0 0 100 100">
       <defs>
-        <linearGradient id="h3Metal" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#7A4A00"/><stop offset=".16" stop-color="#D08F0B"/><stop offset=".34" stop-color="#FFD866"/>
-          <stop offset=".44" stop-color="#FFF7D6"/><stop offset=".56" stop-color="#FFCB3A"/><stop offset=".82" stop-color="#C07F00"/><stop offset="1" stop-color="#6E4300"/>
+        <linearGradient id="h4Gold" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#6B3F00"/><stop offset=".18" stop-color="#C98400"/><stop offset=".36" stop-color="#FFD25A"/>
+          <stop offset=".47" stop-color="#FFF4C9"/><stop offset=".6" stop-color="#FFC22E"/><stop offset=".84" stop-color="#B87400"/><stop offset="1" stop-color="#5E3600"/>
         </linearGradient>
-        <linearGradient id="h3Base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B4687"/><stop offset="1" stop-color="#0E1B3D"/></linearGradient>
-        <radialGradient id="h3Rim" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#6E4300"/><stop offset=".7" stop-color="#A86C00"/><stop offset="1" stop-color="#FFE08A"/></radialGradient>
-        <linearGradient id="h3Shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <clipPath id="h3Clip">
-          <path d="M27 17H73V33C73 48.5 62.7 58 50 58S27 48.5 27 33Z"/><path d="M45.5 58H54.5L53.2 67H46.8Z"/><rect x="41" y="66" width="18" height="5" rx="2"/><path d="M36 71H64L67 79H33Z"/>
-        </clipPath>
-        <filter id="h3Blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        <linearGradient id="h4Leaf" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0"/><stop offset=".45" stop-color="#FFB21E"/><stop offset="1" stop-color="#D96A00"/></linearGradient>
+        <linearGradient id="h4Base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3524"/><stop offset=".5" stop-color="#22160D"/><stop offset="1" stop-color="#0E0905"/></linearGradient>
+        <linearGradient id="h4Silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7D8594"/><stop offset=".45" stop-color="#F4F7FB"/><stop offset="1" stop-color="#6B7383"/></linearGradient>
+        <radialGradient id="h4Core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB13B" stop-opacity=".95"/><stop offset="1" stop-color="#FF7A00" stop-opacity="0"/></radialGradient>
+        <linearGradient id="h4Shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="h4Clip"><path d="M33 27H67V40C67 51 59.5 57.5 50 57.5S33 51 33 40Z"/><path d="M36 27A14 12 0 0 1 64 27Z"/><path d="M46 57H54L53 70H47Z"/><path d="M41 70H59L62 76H38Z"/></clipPath>
+        <filter id="h4Soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
       </defs>
-      <ellipse cx="50" cy="91" rx="25" ry="3.6" fill="#000" opacity=".45" filter="url(#h3Blur)"/>
-      <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2.6;0 0" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
-      <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;.9 1;1 1;.9 1;1 1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)">
-      <g class="he3-cup">
-        <path d="M28 22H19.5C15.5 22 13.5 25 13.5 29C13.5 37.5 20.5 43.5 30 44.5" fill="none" stroke="url(#h3Metal)" stroke-width="5" stroke-linecap="round"/>
-        <path d="M72 22H80.5C84.5 22 86.5 25 86.5 29C86.5 37.5 79.5 43.5 70 44.5" fill="none" stroke="url(#h3Metal)" stroke-width="5" stroke-linecap="round"/>
-        <path d="M27 17H73V33C73 48.5 62.7 58 50 58S27 48.5 27 33Z" fill="url(#h3Metal)"/>
-        <ellipse cx="50" cy="17" rx="23" ry="4.2" fill="url(#h3Rim)"/>
-        <path d="M33.5 22C33 35 36 46.5 43.5 53.5C38.5 46 37 34.5 37.6 22Z" fill="#fff" opacity=".55"/>
-        <path d="M50 26.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#FFF4C7" stroke="#B57800" stroke-width=".8"/>
-        <path d="M45.5 58H54.5L53.2 67H46.8Z" fill="url(#h3Metal)"/>
-        <rect x="41" y="66" width="18" height="5" rx="2" fill="url(#h3Metal)"/>
-        <path d="M36 71H64L67 79H33Z" fill="url(#h3Metal)"/>
-        <rect x="30" y="79" width="40" height="9" rx="2.5" fill="url(#h3Base)" stroke="#FFC93C" stroke-width="1.2"/>
-        <rect x="42" y="81.6" width="16" height="3.8" rx="1" fill="#FFC93C" opacity=".9"/>
-        <g clip-path="url(#h3Clip)"><rect class="he3-shine" x="-40" y="0" width="26" height="100" fill="url(#h3Shine)" transform="skewX(-18)">
-          <animate attributeName="x" values="-40;130;130" keyTimes="0;.55;1" dur="3.4s" repeatCount="indefinite"/></rect></g>
-      </g></g></g></g></g>
+      <ellipse cx="50" cy="95" rx="27" ry="3" fill="#000" opacity=".5" filter="url(#h4Soft)"/>
+      <ellipse cx="50" cy="46" rx="19" ry="15" fill="url(#h4Core)" filter="url(#h4Soft)"/>
+      <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)">${HOF_LEAVES}</g></g></g>
+      <path d="M33 27H67V40C67 51 59.5 57.5 50 57.5S33 51 33 40Z" fill="url(#h4Gold)"/>
+      <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)"><path d="M41 31L50 50L59 31H55.5L50 43L44.5 31Z" fill="#7A4600" opacity=".45"/><path d="M50 33.5l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="#FFF1C2" opacity=".9"/></g></g></g>
+      <path d="M36.5 31C36.3 41 38.5 48.5 43.5 53C40.6 47 39.6 39.5 39.8 31Z" fill="#fff" opacity=".5"/>
+      <path d="M36 27A14 12 0 0 1 64 27Z" fill="url(#h4Gold)"/>
+      <g transform="translate(50 0)"><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/><g transform="translate(-50 0)"><path d="M38.5 22.5Q50 19 61.5 22.5M37 25.5H63M44 16.5Q42 21 43 27M56 16.5Q58 21 57 27M50 15V27" fill="none" stroke="#9A5E00" stroke-width=".6" opacity=".7"/></g></g></g>
+      <ellipse cx="50" cy="27" rx="17.5" ry="2.6" fill="#FFE7A0" stroke="#A86A00" stroke-width=".6"/>
+      <path d="M46 57H54L53 70H47Z" fill="url(#h4Gold)"/>
+      <ellipse cx="50" cy="61" rx="5.6" ry="2" fill="url(#h4Gold)"/>
+      <ellipse cx="50" cy="66" rx="4.6" ry="1.6" fill="url(#h4Gold)"/>
+      <path d="M41 70H59L62 76H38Z" fill="url(#h4Gold)"/>
+      <rect x="31" y="76" width="38" height="5" rx="2" fill="url(#h4Silver)"/>
+      <path d="M28 81H72L74.5 92H25.5Z" fill="url(#h4Base)"/>
+      <rect x="25.5" y="91" width="49" height="3" rx="1.5" fill="#0B0704"/>
+      <path d="M30 83H70" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="1"/>
+      <g clip-path="url(#h4Clip)"><rect x="-40" y="0" width="22" height="100" fill="url(#h4Shine)" transform="skewX(-16)">
+        <animate attributeName="x" values="-40;125;125" keyTimes="0;.5;1" dur="2.8s" repeatCount="indefinite"/></rect></g>
     </svg>
-    <i class="he-spark s1"></i><i class="he-spark s2"></i><i class="he-spark s3"></i>
   </div>`;
 }
 
@@ -1711,7 +1722,6 @@ function renderSiteFoot(){
     <div class="sf5">
       <div class="sf-center">
         <div class="sf4-brand sf-brand2">${communityMark(52)}<b>${esc(commName())}</b><span>Play · Compete · Belong</span></div>
-        <div class="sf-help"><span>Want to join, or need to report an issue?</span>${contactAdminBtn('', 'Message an admin')}</div>
       </div>
       <section class="sf5-soc" aria-labelledby="sfFollow">
         <h2 id="sfFollow" class="sf5-h">Follow the community</h2>
@@ -1947,7 +1957,7 @@ function bracketHTML(t, admin){
   return `<div class="bracket ${Object.values(t.rules?.roundDeadlines||{}).some(Boolean)?'has-dl':''}">
     ${rounds.map((round,ri)=>`
       <div class="bracket-round ${multi?'multi':''} ${ri===cur?'is-current':''}">
-        <div class="bracket-round-title">${esc(roundTitle(round, ri))}${(t.rules?.roundDeadlines||{})[round[0]?.round] ? `<span class="round-dl">Deadline ${fmtShort(t.rules.roundDeadlines[round[0].round])}</span>` : ''}</div>
+        <div class="bracket-round-title">${esc(roundTitle(round, ri))}${(t.rules?.roundDeadlines||{})[round[0]?.round] ? `<span class="round-dl">Deadline ${fmtShort(t.rules.roundDeadlines[round[0].round])} ${cdInline(t.rules.roundDeadlines[round[0].round])}</span>` : ''}</div>
         ${round.map(m=>`
           <div class="bracket-match ${m.isBye?'bye':''} ${!m.team1||!m.team2?'pending':''} ${koLastCls(t, m, ri)}">
             <div class="bracket-match-title"><b class="ko-code">${esc(koCode(t, m))}</b>${koTag(m) ? ` · ${esc(koTag(m))}` : ''}</div>
@@ -2339,11 +2349,6 @@ function renderDashboard(){
       <button type="button" class="tg-cta-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
     </section>` : '';
 
-  const helpCard = `<section class="help-card" aria-label="Contact an admin">
-      <span class="help-ic">${ic('message-circle',24)}</span>
-      <div class="help-txt"><b>New here or need help?</b><span>Message an admin on Telegram to join the community, register for a tournament or report a problem with a match.</span></div>
-      ${contactAdminBtn('help-btn','Message an admin')}
-    </section>`;
   document.getElementById('main').innerHTML = `
     <section class="dh ${slides.length?'has-slides':''}" aria-label="Community banner" aria-roledescription="carousel">
       ${slides.length ? `<div class="dh-slides" aria-hidden="true">${slides.map((x,i)=>`<i class="dh-slide${i===heroIdx?' on':''}" data-i="${i}"></i>`).join('')}</div>` : `<span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>`}
@@ -2366,12 +2371,11 @@ function renderDashboard(){
           <span class="dh-live-top"><span class="dh-live-pill ${f.status==='active'?'':'open'}"><i></i>${f.status==='active'?'Live now':'Open'}</span><span class="dh-live-stage">${esc(lv.tag)}</span></span>
           <span class="dh-live-name">${f.logo ? tournamentLogo(f, 40, 'on-color') : ''}<b>${esc(f.name)}</b></span>
           ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}
-          <span class="dh-live-meta"><span>${esc(lv.label)}</span>${dl ? `<span>${ic('clock',14)}${f.status==='open' ? 'Closes' : 'Deadline'} ${esc(fmtDate(dl))}</span>` : ''}</span>
+          <span class="dh-live-meta"><span>${esc(lv.label)}</span>${dl ? `<span>${ic('clock',14)}${f.status==='open' ? 'Closes' : 'Deadline'} ${esc(fmtDate(dl))} · ${cdInline(dl)}</span>` : ''}</span>
           <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
         </button>`; })() : ''}
       ${(()=>{ const others = visibleTournaments().filter(x=>(x.status==='active'||x.status==='open') && x.id!==f?.id); return others.length ? `<div class="dh-more"><span>Also running</span>${others.slice(0,3).map(x=>`<button type="button" onclick="navigate('tournament-detail','${x.id}')">${x.status==='active'?'<i class="live"></i>':'<i></i>'}${esc(x.name)}${ic('chevron-right',14)}</button>`).join('')}</div>` : '' })()}
     </section>
-    ${helpCard}
     ${installBannerHTML()}
     ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
 
@@ -3802,6 +3806,7 @@ function renderTournamentDetail(id){
         <div class="lock-bar-txt"><b>Editing is unlocked</b><span>Changes save for everyone. It locks again when you leave this tournament.</span></div>
         <button type="button" class="btn btn-secondary" onclick="relockCompleted('${t.id}')">${ic('lock',16)} Lock now</button>
       </div>` : ''}
+    ${!admin ? `<div class="t-help no-export"><span>${ic('message-circle',18)}Need help with this tournament?</span>${contactAdminBtn('btn-sm t-help-btn','Contact admin')}</div>` : ''}
     ${regBannerHTML(t)}
     ${t.status==='completed' && frMode(t)==='vs' ? `
       <div class="start-banner done">
@@ -3866,6 +3871,33 @@ function deadlineRulesHTML(t){
     <li>If your opponent doesn't play your match, inform an admin <b>${esc(reportCutoffText(t))}</b>. Reports after that won't be accepted.</li>
     <li>A player who avoids a match on purpose gets a <b>3–0 loss</b>: the win goes to their opponent.</li>`;
 }
+/* ---- Live countdowns: every deadline shows days, hours, minutes and seconds left, ticking each second ---- */
+function cdParts(ms){
+  const left = Math.max(0, ms - Date.now());
+  return {done: left<=0, d:Math.floor(left/864e5), h:Math.floor(left%864e5/36e5), m:Math.floor(left%36e5/6e4), s:Math.floor(left%6e4/1e3)};
+}
+const p2 = n => String(n).padStart(2,'0');
+/* Big version: four boxes. */
+function cdHTML(raw){
+  const ms = deadlineMsOf(raw); if(!Number.isFinite(ms)) return '';
+  return `<div class="cd no-export" data-cd="${ms}" role="timer" aria-live="off">${cdBoxes(ms)}</div>`;
+}
+function cdBoxes(ms){
+  const c = cdParts(ms);
+  if(c.done) return `<span class="cd-done">${ic('circle-check',16)}Deadline passed</span>`;
+  return [[c.d,'Days'],[p2(c.h),'Hours'],[p2(c.m),'Min'],[p2(c.s),'Sec']].map(([v,l])=>`<span class="cd-u"><b>${v}</b><small>${l}</small></span>`).join('<i class="cd-sep">:</i>');
+}
+/* Small version for lines and chips: "2d 04:13:22 left". */
+function cdInline(raw){
+  const ms = deadlineMsOf(raw); if(!Number.isFinite(ms)) return '';
+  return `<span class="cd-in no-export" data-cdi="${ms}">${cdText(ms)}</span>`;
+}
+function cdText(ms){ const c = cdParts(ms); return c.done ? 'passed' : `${c.d ? c.d+'d ' : ''}${p2(c.h)}:${p2(c.m)}:${p2(c.s)} left` }
+setInterval(()=>{
+  document.querySelectorAll('[data-cd]').forEach(el=>{ const h = cdBoxes(+el.dataset.cd); if(el._h!==h){ el.innerHTML = h; el._h = h } });
+  document.querySelectorAll('[data-cdi]').forEach(el=>{ el.textContent = cdText(+el.dataset.cdi) });
+}, 1000);
+
 /* Deadline card: when, how long is left, and the three rules as short lines. */
 function deadlineLeftText(ms){
   const left = ms - Date.now();
@@ -3887,14 +3919,13 @@ function deadlineCardHTML(t){
         <b>${esc(fmtDate(day))}</b>
         <span>${esc(wd)}${hm?` · ${esc(hm)}`:''}</span>
       </div>
-      <span class="dl2-left" data-dl-left="${esc(raw)}">${ic('hourglass',14)}<span>${esc(deadlineLeftText(ms))}</span></span>
     </div>
+    <div class="dl2-cd">${cdHTML(raw)}</div>
     <ol class="dl2-rules">
       <li><span class="dl2-ri draw">0–0</span><div><b>Not played in time</b><span>Counted as 0–0. No points for either player.</span></div></li>
       <li><span class="dl2-ri report">${ic('megaphone',18)}</span><div><b>Opponent didn't play?</b><span>Tell an admin <b>${esc(reportCutoffText(t))}</b>. Later reports aren't accepted.</span></div></li>
       <li><span class="dl2-ri loss">3–0</span><div><b>Avoided a match on purpose</b><span>3–0 loss. The win goes to the opponent.</span></div></li>
     </ol>
-    <div class="dl2-foot">${contactAdminBtn('btn-sm')}</div>
   </section>`;
 }
 setInterval(()=>document.querySelectorAll('[data-dl-left]').forEach(el=>{ const sp = el.querySelector('span'); if(sp) sp.textContent = deadlineLeftText(deadlineMsOf(el.dataset.dlLeft)) }), 30000);
@@ -4691,7 +4722,7 @@ function renderScoresTab(t){
       <div class="qs-prog">
         <div class="qs-prog-row"><b>${all} of ${fx.length} matches played</b><span>${pct}%</span></div>
         <span class="qs-bar"><i style="width:${Math.max(2,pct)}%"></i></span>
-        ${t.groupDeadline ? `<span class="qs-dl">${ic('clock',14)}Deadline ${esc(fmtDateTime(t.groupDeadline))}</span>` : ''}
+        ${t.groupDeadline ? `<span class="qs-dl">${ic('clock',14)}Deadline ${esc(fmtDateTime(t.groupDeadline))} · ${cdInline(t.groupDeadline)}</span>` : ''}
       </div>
       ${locked ? `<div class="lock-note locked">${ICON_LOCK}<span><b>Results are final.</b> They locked 30 minutes after the deadline.</span></div>` : ''}
       <label class="pl-search qs-search">${ic('search',18)}<input type="search" id="qsSearch" placeholder="Find a player" aria-label="Find a player's matches" autocomplete="off" value="${esc(qsQuery)}" oninput="qsQuery=this.value; qsLimit=40; qsRefresh('${t.id}')"></label>
@@ -4740,7 +4771,7 @@ function renderKoScores(t){
       <div class="qs-prog">
         <div class="qs-prog-row"><b>${allD} of ${allT} ties decided</b><span>${pct}%</span></div>
         <span class="qs-bar"><i style="width:${Math.max(2,pct)}%"></i></span>
-        <span class="qs-dl">${ic('swords',14)}${esc(koFmtLabel(t))}${cur ? ` · Now: ${esc(cur[0]?.round||'')}` : ''}${dl ? ` · Deadline ${esc(fmtShort(dl))}` : ''}</span>
+        <span class="qs-dl">${ic('swords',14)}${esc(koFmtLabel(t))}${cur ? ` · Now: ${esc(cur[0]?.round||'')}` : ''}${dl ? ` · Deadline ${esc(fmtShort(dl))} · ${cdInline(dl)}` : ''}</span>
       </div>
       <label class="pl-search qs-search">${ic('search',18)}<input type="search" id="qsSearch" placeholder="Find a player" aria-label="Find a player's ties" autocomplete="off" value="${esc(qsQuery)}" oninput="qsQuery=this.value; qsLimit=40; qsRefresh('${t.id}')"></label>
       <div class="qs-filters">
@@ -5863,7 +5894,7 @@ function rulesSectionHTML(t, sec, admin){
     </div>` : ''}
     ${sec.key==='ko' && showS ? `<div class="rules-block rb-dl">
       <h3>Round deadlines</h3>
-      ${hasDl ? `<div class="deadline-list">${rounds.map(x=>{ const d = dl[x]; const past = d && deadlineMsOf(d) < Date.now(); return `<div class="${past?'past':''}"><span>${esc(x)}</span>${past?'<i>Passed</i>':''}<b>${d ? fmtDateTime(d) : 'Not set'}</b></div>` }).join('')}</div>` : `<p class="rules-empty">No round deadlines set yet.</p>`}
+      ${hasDl ? `<div class="deadline-list">${rounds.map(x=>{ const d = dl[x]; const past = d && deadlineMsOf(d) < Date.now(); return `<div class="${past?'past':''}"><span>${esc(x)}</span>${past?'<i>Passed</i>':''}<b>${d ? fmtDateTime(d) : 'Not set'}${d && !past ? `<small class="dl-cd">${cdInline(d)}</small>` : ''}</b></div>` }).join('')}</div>` : `<p class="rules-empty">No round deadlines set yet.</p>`}
     </div>` : ''}
   </section>`;
 }
