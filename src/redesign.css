@@ -299,3 +299,63 @@ body[data-view="players"] .topbar .search-box{display:none}
   .app .pp-fin button{grid-template-columns:40px minmax(0,1fr);row-gap:6px}
   .app .pp-fin .fin-badge{grid-column:2;justify-self:start;height:24px;font-size:12px}
 }
+
+/* ---- Dashboard slideshow ---- */
+.app .dh-title em{color:#fff}
+.app .dh.has-slides{background:#05070C;min-height:440px}
+.app .dh-slides{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.app .dh-slide{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transform:scale(1.06);transition:opacity 1.2s ease,transform 0s linear 1.2s;will-change:opacity,transform}
+.app .dh-slide.on{opacity:1;transform:scale(1);transition:opacity 1.2s ease,transform 9s ease-out}
+.app .dh-slides::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(4,6,12,.92) 0%,rgba(4,6,12,.66) 40%,rgba(4,6,12,.14) 72%,rgba(4,6,12,0) 100%),linear-gradient(0deg,rgba(4,6,12,.7) 0%,rgba(4,6,12,0) 45%)}
+.app .dh.has-slides .dh-title{text-shadow:0 2px 28px rgba(0,0,0,.35)}
+.app .dh.has-slides .dh-sub{color:rgba(255,255,255,.8)}
+.app .dh.has-slides .dh-live{background:rgba(8,10,16,.58);border-color:rgba(255,255,255,.14)}
+.app .dh.has-slides .dh-live:hover{border-color:rgba(255,255,255,.4)}
+.app .dh.has-slides .dh-live-stage,.app .dh.has-slides .dh-live-meta{color:rgba(255,255,255,.74)}
+.app .dh.has-slides .dh-live-go{color:#fff}
+.app .dh.has-slides .btn-glass{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.app .dh-sbar{display:flex;align-items:center;gap:14px;margin-top:8px;min-height:24px}
+.app .dh-cap{font-size:14px;font-weight:600;color:rgba(255,255,255,.86);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .dh-cap:empty{display:none}
+.app .dh-dots{display:flex;align-items:center;gap:4px;flex:none}
+.app .dh-dot{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;height:24px;width:20px;padding:0 2px;transition:width .3s ease}
+.app .dh-dot i{position:relative;display:block;width:100%;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+.app .dh-dot:hover i{background:rgba(255,255,255,.55)}
+.app .dh-dot.on{width:44px}
+.app .dh-dot.on i::after{content:'';position:absolute;inset:0;background:#fff;transform-origin:left center;animation:dhfill 6.5s linear forwards}
+.app .dh-dot:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+@keyframes dhfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:900px){
+  .app .dh.has-slides{min-height:0}
+  .app .dh-slides{bottom:auto;height:min(78%,560px);-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,#000 60%,transparent 100%)}
+  .app .dh-slides::after{background:linear-gradient(180deg,rgba(4,6,12,.3) 0%,rgba(4,6,12,.5) 45%,rgba(4,6,12,.85) 100%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .app .dh-slide,.app .dh-slide.on{transform:none;transition:opacity .6s ease}
+  .app .dh-dot.on i::after{animation:none}
+}
+/* Slideshow manager */
+.sl-body{display:flex;flex-direction:column;gap:16px}
+.sl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sl-row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.sl-thumb{display:block;width:96px;aspect-ratio:16/9;border-radius:10px;background:var(--surface-3) center/cover no-repeat;flex:none}
+.sl-acts{display:flex;gap:2px}
+.sl-acts .danger{color:var(--danger,#DC2626)}
+.sl-empty{display:flex;align-items:center;gap:10px;padding:16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:14px}
+.sl-old{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border-radius:14px;background:var(--surface-2,var(--surface-3))}
+.sl-old .sl-thumb{width:72px}
+.sl-old .text-sm{flex:1 1 160px}
+.sl-add{display:flex;flex-direction:column;gap:12px;padding-top:16px;border-top:1px solid var(--border)}
+.sl-h{margin:0;font-size:16px;font-weight:700;color:var(--ink)}
+.sl-add > .btn{align-self:flex-start}
+@media(max-width:520px){
+  .sl-row{grid-template-columns:72px minmax(0,1fr);row-gap:6px}
+  .sl-thumb{width:72px}
+  .sl-acts{grid-column:1 / -1;justify-content:flex-end}
+}
+@media(min-width:901px){
+  .app .dh.has-slides{grid-template-columns:minmax(0,560px);align-content:end;gap:22px;padding:44px 44px 40px}
+  .app .dh.has-slides .dh-live{max-width:520px;padding:16px 18px;gap:10px}
+  .app .dh.has-slides .dh-live-name b{font-size:24px}
+}

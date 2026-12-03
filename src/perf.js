@@ -62,7 +62,7 @@ function makeSnapshot(){
   const tournaments = STORE.tournaments.map(t=>({...t, logo:stripInline(t.logo), logoSrc:stripInline(t.logoSrc)}));
   const settings = {...STORE.settings, logo:stripInline(STORE.settings.logo), logoSrc:stripInline(STORE.settings.logoSrc)};
   const pic = o => o && o.image ? {...o, image:stripInline(o.image)} : (o||{});
-  return {v:1, at:Date.now(), players, tournaments, hof:STORE.hof, settings, cover:pic(STORE.cover), sidecard:pic(STORE.sidecard), hofcover:pic(STORE.hofcover)};
+  return {v:1, at:Date.now(), players, tournaments, hof:STORE.hof, settings, cover:pic(STORE.cover), slides:{items:(STORE.slides?.items||[]).filter(x=>x && !isDataImg(x.image))}, sidecard:pic(STORE.sidecard), hofcover:pic(STORE.hofcover)};
 }
 let snapTimer = null;
 function saveSnapshotSoon(){
@@ -82,7 +82,7 @@ function readSnapshot(){
 function applySnapshot(s){
   STORE.players = s.players; STORE.tournaments = s.tournaments;
   STORE.hof = Array.isArray(s.hof) ? s.hof : [];
-  STORE.settings = s.settings || {}; STORE.cover = s.cover || {}; STORE.sidecard = s.sidecard || {}; STORE.hofcover = s.hofcover || {};
+  STORE.settings = s.settings || {}; STORE.cover = s.cover || {}; STORE.slides = s.slides || {}; STORE.sidecard = s.sidecard || {}; STORE.hofcover = s.hofcover || {};
   STORE.loaded.players = true; STORE.loaded.tournaments = true;
   STORE.fromSnapshot = true;
 }
@@ -163,6 +163,12 @@ async function offloadImages(){
       const next = {...pi};
       for(const k of Object.keys(next)) if(isDataImg(next[k])) next[k] = await uploadDataUrl(next[k], 'brand');
       if(STORE.settings.prizeIcons===pi) saveSettings({prizeIcons: next});
+    }
+    for(const x of [...(STORE.slides?.items||[])]){
+      if(!isDataImg(x.image)) continue;
+      const url = await uploadDataUrl(x.image, 'brand');
+      const cur = STORE.slides?.items || [];
+      if(cur.some(y=>y.id===x.id && y.image===x.image)) saveSlides(cur.map(y=> y.id===x.id && y.image===x.image ? {...y, image:url} : y));
     }
     for(const k of ['cover','sidecard','hofcover']){
       const v = STORE[k] && STORE[k].image;

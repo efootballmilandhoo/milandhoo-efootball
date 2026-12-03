@@ -40,7 +40,7 @@ const ICON_DL = ic('download', 15);
    Shared mode: artifact db (players/{id}, tournaments/{id}), admins = owner + editors.
    Local mode: this browser's localStorage, admin via password (original behaviour).
    ========================= */
-const STORE = { mode:'pending', players:[], tournaments:[], hof:[], settings:{}, cover:{}, sidecard:{}, hofcover:{}, phones:{}, admin:false, db:null, chains:{}, loaded:{players:false,tournaments:false}, offlineInViewer:false };
+const STORE = { mode:'pending', players:[], tournaments:[], hof:[], settings:{}, cover:{}, slides:{}, sidecard:{}, hofcover:{}, phones:{}, admin:false, db:null, chains:{}, loaded:{players:false,tournaments:false}, offlineInViewer:false };
 
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem('mec_'+k); return v ? JSON.parse(v) : d }catch{ return d } },
@@ -145,6 +145,14 @@ function saveCover(image){
   else LS.set('cover', STORE.cover);
 }
 
+/* Dashboard slideshow: one settings doc {items:[{id,image,name}]} */
+function heroSlides(){ const it = Array.isArray(STORE.slides?.items) ? STORE.slides.items.filter(x=>x && isImgSrc(x.image)) : []; return it.length ? it : (STORE.cover?.image ? [{id:'cover', image:STORE.cover.image, name:''}] : []) }
+function saveSlides(items){
+  STORE.slides = items.length ? {items, updatedAt:new Date().toISOString()} : {};
+  if(STORE.mode==='shared') queueWrite('settings/slides', ()=> items.length ? STORE.db.doc('settings/slides').set(clone(STORE.slides)) : STORE.db.doc('settings/slides').delete());
+  else LS.set('slides', STORE.slides);
+}
+
 function saveSettings(patch){
   const next = {...STORE.settings};
   Object.entries(patch).forEach(([k,v])=>{ if(v===undefined) return; next[k] = v });
@@ -195,6 +203,7 @@ function initLocal(){
   STORE.cover = LS.get('cover', {}) || {};
   STORE.sidecard = LS.get('sidecard', {}) || {};
   STORE.hofcover = LS.get('hofcover', {}) || {};
+  STORE.slides = LS.get('slides', {}) || {};
   STORE.phones = LS.get('phones', {}) || {};
   updateModeNote();
   rerender();
@@ -211,10 +220,10 @@ function attachShared(db){
     if(STORE.loaded.players && STORE.loaded.tournaments) scheduleRender();
   }, ()=>{});
   db.collection('settings').onSnapshot(snap=>{
-    const doc = snap.docs.find(d=>d.id==='community'), cov = snap.docs.find(d=>d.id==='cover'), sc = snap.docs.find(d=>d.id==='sidecard'), hc = snap.docs.find(d=>d.id==='hofcover');
-    const next = doc ? clone(doc.data()) : {}, nextCover = cov ? clone(cov.data()) : {}, nextSide = sc ? clone(sc.data()) : {}, nextHof = hc ? clone(hc.data()) : {};
-    if(JSON.stringify(next)===JSON.stringify(STORE.settings) && JSON.stringify(nextCover)===JSON.stringify(STORE.cover) && JSON.stringify(nextSide)===JSON.stringify(STORE.sidecard) && JSON.stringify(nextHof)===JSON.stringify(STORE.hofcover)){ markLive('settings'); return }
-    STORE.settings = next; STORE.cover = nextCover; STORE.sidecard = nextSide; STORE.hofcover = nextHof;
+    const doc = snap.docs.find(d=>d.id==='community'), cov = snap.docs.find(d=>d.id==='cover'), sc = snap.docs.find(d=>d.id==='sidecard'), hc = snap.docs.find(d=>d.id==='hofcover'), sl = snap.docs.find(d=>d.id==='slides');
+    const next = doc ? clone(doc.data()) : {}, nextCover = cov ? clone(cov.data()) : {}, nextSide = sc ? clone(sc.data()) : {}, nextHof = hc ? clone(hc.data()) : {}, nextSlides = sl ? clone(sl.data()) : {};
+    if(JSON.stringify(next)===JSON.stringify(STORE.settings) && JSON.stringify(nextCover)===JSON.stringify(STORE.cover) && JSON.stringify(nextSide)===JSON.stringify(STORE.sidecard) && JSON.stringify(nextHof)===JSON.stringify(STORE.hofcover) && JSON.stringify(nextSlides)===JSON.stringify(STORE.slides)){ markLive('settings'); return }
+    STORE.settings = next; STORE.cover = nextCover; STORE.sidecard = nextSide; STORE.hofcover = nextHof; STORE.slides = nextSlides;
     markLive('settings');
     if(STORE.loaded.players && STORE.loaded.tournaments) scheduleRender(); else renderChrome();
   }, ()=>{});
@@ -2115,6 +2124,7 @@ function renderDashboard(){
   const completed = tourneys.filter(t=>t.status==='completed');
   const f = featuredTournament();
   const admin = isAdmin();
+  const slides = heroSlides(); if(heroIdx >= slides.length) heroIdx = 0;
   setHeader(admin ? 'Welcome back, organiser' : 'Welcome to the community', 'Dashboard');
 
   const heroPill = f ? `<span class="live-pill"><i></i><span class="pill-text">${f.status==='active'?'Live now':'Registration open'} · ${esc(f.name)}</span></span>` : '';
@@ -2200,17 +2210,17 @@ function renderDashboard(){
     </section>` : '';
 
   document.getElementById('main').innerHTML = `
-    <section class="dh ${STORE.cover?.image?'has-cover':''}" aria-label="Community banner" ${cssUrl(STORE.cover?.image) ? `style="--cover:${cssUrl(STORE.cover.image)}"` : ''}>
-      <span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>
-      ${admin ? `<button type="button" class="hero-edit" onclick="openCoverModal()">${ICON.image}<span>${STORE.cover?.image?'Change cover':'Add cover'}</span></button>` : ''}
+    <section class="dh ${slides.length?'has-slides':''}" aria-label="Community banner" aria-roledescription="carousel">
+      ${slides.length ? `<div class="dh-slides" aria-hidden="true">${slides.map((x,i)=>`<i class="dh-slide${i===heroIdx?' on':''}" data-i="${i}"></i>`).join('')}</div>` : `<span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>`}
+      ${admin ? `<button type="button" class="hero-edit" onclick="openSlidesModal()">${ICON.image}<span>${slides.length?'Edit slideshow':'Add pictures'}</span></button>` : ''}
       <div class="dh-main">
-        <span class="dh-kicker">${esc(commName())}</span>
         <h2 class="dh-title">Play<br>Compete<br><em>Belong</em></h2>
         <p class="dh-sub">Tournaments, results and rankings for the MG eFootball community.</p>
         <div class="dh-actions">
           ${f ? `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournament-detail','${f.id}')">${f.status==='open' ? 'Register now' : 'Live tournament'}</button>` : `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournaments')">Browse tournaments</button>`}
           <button type="button" class="btn btn-glass btn-lg" onclick="navigate('leaderboard')">Leaderboard</button>
         </div>
+        ${slides.length>1 ? `<div class="dh-sbar"><span class="dh-cap" id="dhCap">${esc(slides[heroIdx]?.name||'')}</span><span class="dh-dots" role="group" aria-label="Pictures">${slides.map((x,i)=>`<button type="button" class="dh-dot${i===heroIdx?' on':''}" data-i="${i}" onclick="heroGo(${i})" aria-label="Picture ${i+1}${x.name?': '+esc(x.name):''}"><i></i></button>`).join('')}</span></div>` : (slides[0]?.name ? `<div class="dh-sbar"><span class="dh-cap">${esc(slides[0].name)}</span></div>` : '')}
       </div>
       ${f ? (()=>{ const fx = f.fixtures||[], played = fx.filter(x=>hasScore(x.score1)&&hasScore(x.score2)).length;
         const lv = f.status==='open' ? {tag:'Registration open', label:`${(f.registrations||[]).length} registered`, pct:null} : (()=>{ const kb = f.knockoutDrawn ? (f.knockoutBracket||[]) : [];
@@ -2244,7 +2254,103 @@ function renderDashboard(){
         ${hofHtml}
       </section>
     </div>`;
+  mountHero();
 }
+
+/* ---- Dashboard slideshow ---- */
+let heroIdx = 0, heroTimer = null;
+const HERO_MS = 6500, SLIDE_MAX = 12;
+function heroPaint(){
+  const box = document.querySelector('.dh-slides'); if(!box) return;
+  const slides = heroSlides(), n = slides.length; if(!n) return;
+  [heroIdx, (heroIdx+1)%n].forEach(i=>{
+    const el = box.querySelector(`.dh-slide[data-i="${i}"]`), u = cssUrl(slides[i]?.image);
+    if(el && u && !el.dataset.set){ el.style.backgroundImage = u; el.dataset.set = '1' }
+  });
+}
+function heroShow(i){
+  const slides = heroSlides(), n = slides.length; if(!n) return;
+  heroIdx = ((i % n) + n) % n;
+  heroPaint();
+  document.querySelectorAll('.dh-slide').forEach(el=>el.classList.toggle('on', +el.dataset.i===heroIdx));
+  document.querySelectorAll('.dh-dot').forEach(el=>{ const on = +el.dataset.i===heroIdx; el.classList.toggle('on', on); if(on) el.setAttribute('aria-current','true'); else el.removeAttribute('aria-current') });
+  const cap = document.getElementById('dhCap'); if(cap) cap.textContent = slides[heroIdx]?.name || '';
+}
+function heroGo(i){ heroShow(i); heroStart() }
+function heroStart(){
+  clearInterval(heroTimer); heroTimer = null;
+  if(heroSlides().length < 2 || !document.querySelector('.dh-slides')) return;
+  heroTimer = setInterval(()=>{
+    if(!document.querySelector('.dh-slides')){ clearInterval(heroTimer); heroTimer = null; return }
+    if(document.hidden) return;
+    heroShow(heroIdx + 1);
+  }, HERO_MS);
+}
+function mountHero(){
+  heroPaint(); heroStart();
+  const dh = document.querySelector('.dh.has-slides');
+  if(!dh || dh.dataset.swipe) return;
+  dh.dataset.swipe = '1';
+  let x0 = null, y0 = 0;
+  dh.addEventListener('touchstart', e=>{ const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY }, {passive:true});
+  dh.addEventListener('touchend', e=>{
+    if(x0===null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if(Math.abs(dx) > 50 && Math.abs(dy) < 40 && heroSlides().length > 1) heroGo(heroIdx + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+}
+const SLIDE_OPTS = {shape:'wide', fit:'cover', aspect:16/9, out:1600, maxChars:320000, srcMax:2400, keepSrc:false, rec:{w:1600, h:900, minW:1200, minH:675, ratio:'16:9 (wide)', fmt:'JPG'}};
+function slideItems(){ return Array.isArray(STORE.slides?.items) ? STORE.slides.items : [] }
+function openSlidesModal(){
+  if(!isAdmin()){ toast('Admin access required', true); return }
+  const items = slideItems();
+  const row = (x, i) => `<li class="sl-row">
+      <span class="sl-thumb" style="background-image:${cssUrl(x.image)||'none'}"></span>
+      <input class="form-input" value="${esc(x.name||'')}" maxlength="40" placeholder="Name (optional)" aria-label="Name for picture ${i+1}" onchange="renameSlide('${x.id}', this.value)">
+      <span class="sl-acts">
+        <button type="button" class="btn btn-ghost btn-icon" onclick="moveSlide('${x.id}',-1)" ${i===0?'disabled':''} aria-label="Move up">${ic('arrow-up',16)}</button>
+        <button type="button" class="btn btn-ghost btn-icon" onclick="moveSlide('${x.id}',1)" ${i===items.length-1?'disabled':''} aria-label="Move down">${ic('arrow-down',16)}</button>
+        <button type="button" class="btn btn-ghost btn-icon danger" onclick="deleteSlide('${x.id}')" aria-label="Remove picture">${ic('trash-2',16)}</button>
+      </span>
+    </li>`;
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Dashboard slideshow</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body sl-body">
+      <p class="text-sm text-muted" style="margin:0">The pictures change every few seconds behind the dashboard title, in this order. A dark shade is added so the text stays readable. Up to ${SLIDE_MAX} pictures.</p>
+      ${items.length ? `<ol class="sl-list">${items.map(row).join('')}</ol>` : `<div class="sl-empty">${ic('images',22)}<span>No pictures yet. Add your first one below.</span></div>`}
+      ${!items.length && STORE.cover?.image ? `<div class="sl-old"><span class="sl-thumb" style="background-image:${cssUrl(STORE.cover.image)}"></span><span class="text-sm">Your old cover picture shows until you add pictures here.</span><button type="button" class="btn btn-secondary btn-sm" onclick="saveCover(null);rerender();openSlidesModal()">Remove it</button></div>` : ''}
+      ${items.length < SLIDE_MAX ? `<section class="sl-add">
+        <h3 class="sl-h">Add a picture</h3>
+        ${imageFieldHTML('slide', 'Picture', 'Wide pictures work best (16:9). On computers the title sits on the left, so a player on the right side of the picture looks best. Phones show the middle.', true)}
+        <div class="form-group" style="margin:0"><label class="form-label" for="slName">Name on the picture (optional)</label><input class="form-input" id="slName" maxlength="40" placeholder="e.g. Ruud Gullit"></div>
+        <button type="button" class="btn btn-primary" id="slAddBtn" onclick="addSlideFromModal()">${ic('plus',16)}<span>Add to slideshow</span></button>
+      </section>` : `<p class="text-sm text-muted" style="margin:0">The slideshow is full. Remove a picture to add another.</p>`}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-primary" onclick="closeModal()">Done</button></div>`, 'lg');
+  if(items.length < SLIDE_MAX) initImageField('slide', SLIDE_OPTS, null);
+}
+async function addSlideFromModal(){
+  const v = imageFieldValue('slide');
+  if(!v){ toast('Choose a picture first', true); return }
+  const btn = document.getElementById('slAddBtn'); if(btn){ btn.disabled = true; btn.querySelector('span').textContent = 'Uploading…' }
+  let image = v.image;
+  if(STORE.mode==='shared' && typeof uploadDataUrl==='function' && AUTH?.sb && isDataImg(image)){
+    try{ image = await uploadDataUrl(image, 'brand') }catch(e){ console.warn('Slide upload later', e); if(typeof scheduleOffload==='function') scheduleOffload(8000) }
+  }
+  const name = (document.getElementById('slName')?.value || '').trim().slice(0,40);
+  const items = [...slideItems(), {id:uid(), image, name}].slice(0, SLIDE_MAX);
+  saveSlides(items);
+  heroIdx = items.length - 1;
+  rerender(); openSlidesModal();
+  toast('Picture added to the slideshow');
+}
+function renameSlide(id, name){ saveSlides(slideItems().map(x=> x.id===id ? {...x, name:String(name||'').trim().slice(0,40)} : x)); rerender(); toast('Name saved') }
+function moveSlide(id, d){
+  const items = [...slideItems()], i = items.findIndex(x=>x.id===id), j = i + d;
+  if(i<0 || j<0 || j>=items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  saveSlides(items); rerender(); openSlidesModal();
+}
+function deleteSlide(id){ saveSlides(slideItems().filter(x=>x.id!==id)); heroIdx = 0; rerender(); openSlidesModal(); toast('Picture removed') }
 const TG_DISMISSED = () => { try{ return localStorage.getItem('mg-tg-cta')==='1' }catch{ return false } };
 function TG_DISMISS(){ try{ localStorage.setItem('mg-tg-cta','1') }catch{} document.querySelector('.tg-cta')?.remove() }
 
@@ -6182,12 +6288,12 @@ function renderAdmin(){
         <div class="flex gap-16" style="align-items:center;flex-wrap:wrap">
           ${communityMark(72)}
           <div><div class="brand-name" style="font-size:24px">${esc(commName())}</div>${commTag()?`<div class="brand-sub">${esc(commTag())}</div>`:''}</div>
-          <div class="cover-thumb" style="${cssUrl(STORE.cover?.image)?`background-image:${cssUrl(STORE.cover.image)}`:''}">${STORE.cover?.image?'':'<span>Default banner</span>'}</div>
+          <div class="cover-thumb" style="${cssUrl(heroSlides()[0]?.image)?`background-image:${cssUrl(heroSlides()[0].image)}`:''}">${heroSlides().length?'':'<span>Default banner</span>'}</div>
         </div>
         <div class="qa-grid">
           ${qa('image','Logo','Sidebar, header and exports',"openCommunityLogoModal()")}
           ${qa('square-pen','Name','Name and the line under it',"openNameModal()")}
-          ${qa('image','Dashboard cover','Wide picture behind the banner',"openCoverModal()")}
+          ${qa('images','Dashboard slideshow',`${slideItems().length} of ${SLIDE_MAX} pictures behind the title`,"openSlidesModal()")}
           ${qa('image','Sidebar picture','Behind Play · Compete · Belong',"openSideCardModal()")}
           ${qa('image','Hall of Fame picture','Top of the Hall of Fame',"openPicModal('hofcover')")}
         </div>
@@ -6444,7 +6550,7 @@ function renderPinGate(main, mark){
 }
 
 function exportData(){
-  const data = { app:'milandhoo-efootball', players: STORE.players, tournaments: STORE.tournaments, hallOfFame: STORE.hof, phones: STORE.phones, settings:{community:STORE.settings, cover:STORE.cover, sidecard:STORE.sidecard, hofcover:STORE.hofcover}, exportedAt: new Date().toISOString() };
+  const data = { app:'milandhoo-efootball', players: STORE.players, tournaments: STORE.tournaments, hallOfFame: STORE.hof, phones: STORE.phones, settings:{community:STORE.settings, cover:STORE.cover, slides:STORE.slides, sidecard:STORE.sidecard, hofcover:STORE.hofcover}, exportedAt: new Date().toISOString() };
   saveFile(`milandhoo-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(data, null, 2));
 }
 
@@ -6470,6 +6576,7 @@ function importData(e){
       const st = data.settings;
       if(st.community && typeof st.community==='object'){ STORE.settings = clone(st.community); queueWrite('settings/community', ()=>STORE.db.doc('settings/community').set(clone(STORE.settings))) }
       ['cover','sidecard','hofcover'].forEach(k=>{ const v = st[k]; if(v && typeof v.image==='string' && isImgSrc(v.image)) savePicDoc(k, v.image) });
+      if(Array.isArray(st.slides?.items)) saveSlides(st.slides.items.filter(x=>x && validId(String(x.id)) && typeof x.image==='string' && isImgSrc(x.image)).slice(0, SLIDE_MAX).map(x=>({id:String(x.id), image:x.image, name:String(x.name||'').slice(0,40)})));
     }
     rerender();
     toast('Backup imported');
