@@ -461,3 +461,34 @@ body[data-view="players"] .topbar .search-box{display:none}
   .app .qs-grid{grid-template-columns:1fr}
   .app .qs-save{flex:1}
 }
+
+/* ---- Motion: pages, tabs, windows ---- */
+@keyframes pgSwap{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+@keyframes pgFwd{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgBack{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+@keyframes ttlIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes tabInR{from{opacity:0;transform:translate3d(22px,0,0)}to{opacity:1;transform:none}}
+@keyframes tabInL{from{opacity:0;transform:translate3d(-22px,0,0)}to{opacity:1;transform:none}}
+@keyframes softIn{from{opacity:.25}to{opacity:1}}
+@keyframes ovOut{to{opacity:0}}
+@keyframes mdOut{to{opacity:0;transform:translate3d(0,18px,0) scale(.98)}}
+@keyframes sheetOut{to{transform:translate3d(0,60px,0);opacity:0}}
+#main.enter > *{animation:pgSwap .46s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0) * 34ms)}
+#main.enter.fwd > *{animation-name:pgFwd}
+#main.enter.back > *{animation-name:pgBack}
+#crumb.ttl-in,#pageTitle.ttl-in{animation:ttlIn .4s cubic-bezier(.22,1,.36,1) both}
+#pageTitle.ttl-in{animation-delay:40ms}
+.tab-panel.tab-enter{animation:tabInR .38s cubic-bezier(.22,1,.36,1) both}
+.tab-panel.tab-enter.from-l{animation-name:tabInL}
+.soft-in{animation:softIn .3s ease-out both}
+.modal-overlay.ghost{display:flex;z-index:99;pointer-events:none;animation:ovOut .22s ease-in forwards}
+.modal-overlay.ghost .modal{animation:mdOut .22s ease-in forwards}
+@media(max-width:700px){ .modal-overlay.ghost .modal{animation-name:sheetOut} }
+.app .tab,.app .seg,.app .qs-chip{transition:background-color .25s ease,color .25s ease,box-shadow .25s ease,border-color .25s ease}
+@media(prefers-reduced-motion:reduce){
+  #main.enter > *,#crumb.ttl-in,#pageTitle.ttl-in,.tab-panel.tab-enter,.soft-in{animation:none}
+  .modal-overlay.ghost{display:none}
+}
+.bn-item,.bn-item svg,.bn-item span{transition:color .25s ease,background-color .25s ease}
+.kq-card .ko-summary.idle{display:none}
+.kq-card .ko-entry-wrap{margin:0}

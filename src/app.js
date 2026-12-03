@@ -1283,7 +1283,7 @@ function goBack(fromPop){
   if(!prev){ if(currentView!=='dashboard') navigate('dashboard', null, {replace:true}); return }
   if(!fromPop && navHistoryOK){ try{ history.back(); NAV_STACK.push(prev); return }catch{} }
   currentTab = prev.tab;
-  navigate(prev.view, prev.view==='player' ? prev.pid : prev.tid, {fromBack:true, tab:prev.tab});
+  navigate(prev.view, prev.view==='player' ? prev.pid : prev.tid, {fromBack:true, tab:prev.tab, y:prev.y||0});
 }
 window.addEventListener('popstate', ()=>{ if(NAV_STACK.length || document.getElementById('modal').classList.contains('show')) goBack(true) });
 
@@ -1313,15 +1313,19 @@ function navigate(view, param, opts={}){
   }
   const after = {view, tid: view==='tournament-detail' ? param : null, pid: view==='player' ? param : null};
   if(!opts.fromBack && !opts.replace && STORE.mode!=='pending' && !sameState(before, after)){
-    NAV_STACK.push(before);
+    NAV_STACK.push({...before, y: window.scrollY});
     if(NAV_STACK.length>40) NAV_STACK.shift();
     try{ history.pushState({n:NAV_STACK.length}, ''); navHistoryOK = true }catch{ navHistoryOK = false }
   }
+  const TOP = ['dashboard','tournaments','players','leaderboard','halloffame','h2h','admin'];
+  const dir = opts.fromBack ? 'back' : TOP.includes(view) ? 'swap' : 'fwd';
+  const moved = !sameState(before, after) || before.tab!==currentTab;
   currentView = view;
   toggleSidebar(false);
   window.scrollTo(0,0);
   rerender();
-  playEnter();
+  if(opts.fromBack && opts.y) window.scrollTo(0, opts.y);
+  if(moved || !opts.fromBack) playEnter(dir);
 }
 
 function setHeader(crumb, title, back){
@@ -1481,7 +1485,15 @@ let _confirmResolve = null;
 function closeModal(){
   if(AUTO.fn) flushAutoSave();
   if(FORM_DRAFT.kind){ clearTimeout(FORM_DRAFT.timer); saveFormDraft(); const k = FORM_DRAFT.kind; FORM_DRAFT.kind = null; if(readDraft(k) && currentView==='tournaments') setTimeout(rerender, 0) }
-  document.getElementById('modal').classList.remove('show');
+  const mo = document.getElementById('modal');
+  if(mo.classList.contains('show') && !reduceMotion()){
+    // A faded copy plays the closing animation; the real window is gone at once, so code that reopens it is not affected.
+    const ghost = mo.cloneNode(true);
+    ghost.removeAttribute('id'); ghost.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+    ghost.classList.add('ghost'); ghost.setAttribute('aria-hidden','true'); ghost.onclick = null;
+    queueMicrotask(()=>{ if(mo.classList.contains('show')) return; document.body.appendChild(ghost); setTimeout(()=>ghost.remove(), 260) });
+  }
+  mo.classList.remove('show');
   if(_confirmResolve){ const r=_confirmResolve; _confirmResolve=null; r(false) }
 }
 function resolveConfirm(v){ const r=_confirmResolve; _confirmResolve=null; closeModal(); if(r) r(v) }
@@ -3739,6 +3751,9 @@ function switchTab(tabId){
     selectedGroup = '*';
     ['tab-standings','tab-fixtures'].forEach(id=>{ const el = document.getElementById(id); if(el){ el.innerHTML = ''; el.dataset.lazy = '1' } });
   }
+  const tabOrder = [...document.querySelectorAll('#detailTabs .tab')].map(x=>x.dataset.tab);
+  const tabDir = tabOrder.indexOf(tabId) < tabOrder.indexOf(currentTab) ? 'from-l' : 'from-r';
+  if(tabId==='tab-scores'){ const el = document.getElementById(tabId); if(el){ el.innerHTML = ''; el.dataset.lazy = '1' } }
   currentTab = tabId;
   document.querySelectorAll('#detailTabs .tab').forEach(x=>{ const on = x.dataset.tab===tabId; x.classList.toggle('active', on); x.setAttribute('aria-selected', on) });
   const lazy = document.getElementById(tabId);
@@ -3753,7 +3768,7 @@ function switchTab(tabId){
   }
   renderChrome();
   const panel = document.getElementById(tabId);
-  if(panel && !reduceMotion()){ panel.classList.remove('tab-enter'); void panel.offsetWidth; panel.classList.add('tab-enter'); setTimeout(()=>panel.classList.remove('tab-enter'), 900) }
+  if(panel && !reduceMotion()){ panel.classList.remove('tab-enter','from-l','from-r'); void panel.offsetWidth; panel.classList.add('tab-enter', tabDir); setTimeout(()=>panel.classList.remove('tab-enter','from-l','from-r'), 700) }
 }
 
 function drawTournament(t){
@@ -4174,7 +4189,7 @@ function pickGroup(tid, name){
   const admin = isAdmin(), can = t.status==='active'||t.status==='completed';
   for(const [id, html] of [['tab-standings', ()=>renderStandingsTab(t, admin, can)], ['tab-fixtures', ()=>renderAllFixturesTab(t, admin, can)]]){
     const el = document.getElementById(id); if(!el) continue;
-    if(el.classList.contains('hidden')){ el.innerHTML = ''; el.dataset.lazy = '1' } else { el.innerHTML = html(); delete el.dataset.lazy }
+    if(el.classList.contains('hidden')){ el.innerHTML = ''; el.dataset.lazy = '1' } else { el.innerHTML = html(); delete el.dataset.lazy; softIn(el) }
   }
 }
 
@@ -4281,7 +4296,73 @@ function fixtureRows(t, admin, canEdit){
 
 /* ---- Enter scores (organisers): one card per match, typed straight in ---- */
 let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null;
-function scoreTabAvailable(t){ return !!t && !isFriendly(t) && t.status==='active' && (t.format==='league' || t.format==='group_knockout') && (t.fixtures||[]).length > 0 }
+function scoreTabAvailable(t){ return !!t && !isFriendly(t) && t.status==='active' && ((t.fixtures||[]).length > 0 || !!t.knockoutDrawn) }
+let qsStage = null;   // 'group' | 'ko'; null = pick by what is being played
+function qsStageOf(t){
+  const hasG = (t.fixtures||[]).length > 0, hasK = !!t.knockoutDrawn && (t.knockoutBracket||[]).length > 0;
+  if(qsStage==='ko' && hasK) return 'ko';
+  if(qsStage==='group' && hasG) return 'group';
+  if(!hasG) return 'ko';
+  if(!hasK) return 'group';
+  return (t.fixtures||[]).every(fxDone) || groupLocked(t) ? 'ko' : 'group';
+}
+/* Knockout ties ready to score: both players known, not a bye. */
+let qsRound = '*';
+function kqMatches(t){
+  const q = qsQuery.trim().toLowerCase(), out = [];
+  (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach((m, mi)=>{
+    if(!m || m.isBye || !m.team1 || !m.team2) return;
+    if(qsRound!=='*' && +qsRound!==ri) return;
+    if(qsFilter==='todo' ? m.winner : !m.winner) return;
+    if(q && !playerName(m.team1).toLowerCase().includes(q) && !playerName(m.team2).toLowerCase().includes(q)) return;
+    out.push({m, ri, k: ri*100+mi});
+  }));
+  return qsFilter==='done' ? out.sort((a,b)=>String(b.m.scoredAt||'').localeCompare(String(a.m.scoredAt||'')) || a.k-b.k) : out;
+}
+function kqCard(t, {m, ri}){
+  const px = 'kq_'+m.id, legs = koLegs(t, m), played = legs.filter(l=>hasScore(l[0]) && hasScore(l[1])).length;
+  const st = m.winner ? `<span class="qs-when">${m.scoredAt ? esc(whenText(m.scoredAt)) : 'Decided'}</span>` : played ? `<span class="badge badge-pending">${played}/${legs.length} played</span>` : '';
+  const dl = t.rules?.roundDeadlines?.[(t.knockoutBracket[ri]||[])[0]?.round];
+  return `<article class="qs-card kq-card ${m.winner?'is-done':''}" id="kqc_${m.id}" data-tid="${t.id}" data-ri="${ri}" data-mid="${m.id}">
+      <header class="qs-head"><span>${esc(koCode(t, m))}${koTag(m) ? ` · ${esc(koTag(m))}` : ''}${dl && !m.winner ? ` · Deadline ${esc(fmtShort(dl))}` : ''}</span>${st}</header>
+      <div class="kq-body" onkeydown="kqKey(event,'${t.id}',${ri},'${m.id}')">${koEntryHTML(t, m, ri, px)}</div>
+      <footer class="qs-foot">
+        ${m.winner || played ? `<button type="button" class="btn btn-ghost btn-sm" onclick="clearKnockoutResult('${t.id}',${ri},'${m.id}')">Clear</button>` : ''}
+        <button type="button" class="btn btn-primary btn-sm qs-save" onclick="kqSave('${t.id}',${ri},'${m.id}')">${ic('check',16)}<span>${m.winner ? 'Update' : 'Save result'}</span></button>
+      </footer>
+    </article>`;
+}
+function kqListHTML(t){
+  const list = kqMatches(t), shown = list.slice(0, qsLimit);
+  if(!list.length){
+    const q = qsQuery.trim();
+    return `<div class="qs-empty">${ic(q ? 'search' : 'circle-check', 28)}<b>${q ? `No ${qsFilter==='todo'?'ties to play':'decided ties'} for “${esc(q)}”` : qsFilter==='todo' ? 'No ties waiting for a result' : 'No knockout results yet'}</b><span>${qsFilter==='todo' ? 'Ties show here once both players are known.' : 'Decided ties show here, newest first.'}</span></div>`;
+  }
+  return `<div class="qs-grid kq-grid">${shown.map(x=>kqCard(t, x)).join('')}</div>
+    ${list.length > shown.length ? `<button type="button" class="btn btn-secondary qs-more" onclick="qsLimit+=40; qsRefresh('${t.id}')">Show more</button>` : ''}`;
+}
+function kqMount(t){ document.querySelectorAll('#qsList .kq-card').forEach(c=>koPreview(c.dataset.tid, +c.dataset.ri, c.dataset.mid, 'kq_'+c.dataset.mid)) }
+/* Enter moves to the next score box in the card; on the last one it saves. */
+function kqKey(e, tid, ri, mid){
+  if(e.key!=='Enter' || e.isComposing || !(e.target instanceof HTMLInputElement)) return;
+  e.preventDefault();
+  const card = document.getElementById('kqc_'+mid);
+  const ins = [...card.querySelectorAll('input.ko-input')].filter(x=>!x.disabled && x.offsetParent!==null);
+  const i = ins.indexOf(e.target);
+  if(i>=0 && i<ins.length-1){ ins[i+1].focus(); ins[i+1].select(); return }
+  kqSave(tid, ri, mid);
+}
+function kqSave(tid, ri, mid){
+  if(!isAdmin()){ toast('Admin access required', true); return }
+  const t = STORE.tournaments.find(x=>x.id===tid), m = t?.knockoutBracket?.[ri]?.find(x=>x.id===mid);
+  if(!m){ toast('This tie is no longer in the bracket. Refresh and try again.', true); return }
+  const legs = koReadInputs(koFmt(t, m), 'kq_'+mid).legs;
+  if(!legs.some(l=>hasScore(l[0]) || hasScore(l[1]))){ toast('Enter the score first', true); return }
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  saveKnockoutMatch(tid, ri, mid, false, false, 'kq_'+mid);
+  const m2 = STORE.tournaments.find(x=>x.id===tid)?.knockoutBracket?.[ri]?.find(x=>x.id===mid);
+  if(m2 && m2.scoredAt) qsRecent = [{tid, fid:mid, ko:true}, ...qsRecent.filter(r=>r.fid!==mid)].slice(0, 8);
+}
 const fxDone = f => hasScore(f.score1) && hasScore(f.score2);
 function qsMatches(t){
   const q = qsQuery.trim().toLowerCase();
@@ -4320,6 +4401,8 @@ function qsListHTML(t){
 }
 function renderScoresTab(t){
   if(!scoreTabAvailable(t)) return `<div class="card empty"><div class="empty-title">Scores open when the tournament starts</div></div>`;
+  const stage = qsStageOf(t);
+  if(stage==='ko') return renderKoScores(t);
   const fx = t.fixtures||[], locked = groupLocked(t);
   if(locked) qsFilter = 'done';
   if(qsGroup!=='*' && !(t.groupData||[]).some(g=>g.name===qsGroup)) qsGroup = '*';
@@ -4329,6 +4412,7 @@ function renderScoresTab(t){
   const groups = (t.groupData||[]).map(g=>g.name);
   const recent = qsRecent.filter(r=>r.tid===t.id).map(r=>({r, f:fx.find(x=>x.id===r.fid)})).filter(x=>x.f && fxDone(x.f)).slice(0,4);
   return `<section class="qs" aria-label="Enter scores">
+    ${qsStageSwitch(t, 'group')}
     <div class="qs-top">
       <div class="qs-prog">
         <div class="qs-prog-row"><b>${all} of ${fx.length} matches played</b><span>${pct}%</span></div>
@@ -4339,17 +4423,64 @@ function renderScoresTab(t){
       <label class="pl-search qs-search">${ic('search',18)}<input type="search" id="qsSearch" placeholder="Find a player" aria-label="Find a player's matches" autocomplete="off" value="${esc(qsQuery)}" oninput="qsQuery=this.value; qsLimit=40; qsRefresh('${t.id}')"></label>
       <div class="qs-filters">
         ${locked ? '' : `<div class="seg-group" role="group" aria-label="Which matches">
-          <button type="button" class="seg ${qsFilter==='todo'?'active':''}" aria-pressed="${qsFilter==='todo'}" onclick="qsFilter='todo'; qsLimit=40; rerender()">To play <span class="seg-n">${todo}</span></button>
-          <button type="button" class="seg ${qsFilter==='done'?'active':''}" aria-pressed="${qsFilter==='done'}" onclick="qsFilter='done'; qsLimit=40; rerender()">Played <span class="seg-n">${played}</span></button>
+          <button type="button" class="seg ${qsFilter==='todo'?'active':''}" aria-pressed="${qsFilter==='todo'}" onclick="qsFilter='todo'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">To play <span class="seg-n">${todo}</span></button>
+          <button type="button" class="seg ${qsFilter==='done'?'active':''}" aria-pressed="${qsFilter==='done'}" onclick="qsFilter='done'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">Played <span class="seg-n">${played}</span></button>
         </div>`}
-        ${groups.length ? `<div class="qs-groups" role="group" aria-label="Group">${['*', ...groups].map(g=>`<button type="button" class="qs-chip ${qsGroup===g?'active':''}" aria-pressed="${qsGroup===g}" onclick="qsGroup='${esc(g)}'; qsLimit=40; rerender()">${g==='*' ? 'All groups' : 'Group '+esc(g)}</button>`).join('')}</div>` : ''}
+        ${groups.length ? `<div class="qs-groups" role="group" aria-label="Group">${['*', ...groups].map(g=>`<button type="button" class="qs-chip ${qsGroup===g?'active':''}" aria-pressed="${qsGroup===g}" onclick="qsGroup='${esc(g)}'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${g==='*' ? 'All groups' : 'Group '+esc(g)}</button>`).join('')}</div>` : ''}
       </div>
     </div>
     ${recent.length ? `<div class="qs-recent" aria-label="Just saved"><span class="qs-recent-h">${ic('circle-check',16)}Just saved</span>${recent.map(({f})=>`<button type="button" class="qs-rchip" onclick="editFixtureScore('${t.id}','${f.id}')" title="Change this result">${esc(playerName(f.team1))} <b>${f.score1}–${f.score2}</b> ${esc(playerName(f.team2))}</button>`).join('')}</div>` : ''}
     <div id="qsList">${qsListHTML(t)}</div>
   </section>`;
 }
-function qsRefresh(tid){ const t = STORE.tournaments.find(x=>x.id===tid), el = document.getElementById('qsList'); if(t && el) el.innerHTML = qsListHTML(t) }
+function softIn(el){ if(!el || reduceMotion()) return; el.classList.remove('soft-in'); void el.offsetWidth; el.classList.add('soft-in'); setTimeout(()=>el.classList.remove('soft-in'), 400) }
+function qsRefresh(tid){
+  const t = STORE.tournaments.find(x=>x.id===tid), el = document.getElementById('qsList'); if(!t || !el) return;
+  if(qsStageOf(t)==='ko'){ el.innerHTML = kqListHTML(t); kqMount(t) } else el.innerHTML = qsListHTML(t);
+}
+function qsStageSwitch(t, stage){
+  const hasG = (t.fixtures||[]).length > 0, hasK = !!t.knockoutDrawn && (t.knockoutBracket||[]).length > 0;
+  if(!(hasG && hasK)) return '';
+  return `<div class="seg-group qs-stage" role="group" aria-label="Stage">
+    <button type="button" class="seg ${stage==='group'?'active':''}" aria-pressed="${stage==='group'}" onclick="qsStage='group'; qsFilter='todo'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${t.format==='league' ? 'League' : 'Group stage'}</button>
+    <button type="button" class="seg ${stage==='ko'?'active':''}" aria-pressed="${stage==='ko'}" onclick="qsStage='ko'; qsFilter='todo'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">Knockout</button>
+  </div>`;
+}
+function renderKoScores(t){
+  const rounds = t.knockoutBracket||[];
+  if(!t.knockoutDrawn || !rounds.length) return `${qsStageSwitch(t,'ko')}<div class="card empty"><div class="empty-title">Bracket not drawn yet</div></div>`;
+  if(qsRound!=='*' && !rounds[+qsRound]) qsRound = '*';
+  const ready = m => m && !m.isBye && m.team1 && m.team2;
+  const inR = ri => qsRound==='*' || +qsRound===ri;
+  let todo = 0, done = 0, allT = 0, allD = 0;
+  rounds.forEach((r,ri)=>r.forEach(m=>{ if(!m || m.isBye) return; allT++; if(m.winner) allD++; if(!ready(m) || !inR(ri)) return; if(m.winner) done++; else todo++ }));
+  const pct = allT ? Math.round(allD/allT*100) : 0;
+  const cur = rounds.find(r=>r.some(m=>ready(m) && !m.winner));
+  const dl = cur && t.rules?.roundDeadlines?.[cur[0]?.round];
+  const recent = qsRecent.filter(r=>r.tid===t.id && r.ko).map(r=>rounds.flat().find(m=>m && m.id===r.fid)).filter(m=>m && m.winner).slice(0,4);
+  const tot = m => { const r = koResult(t, m); return r.total ? `${r.total[0]}–${r.total[1]}` : '' };
+  setTimeout(()=>kqMount(t), 0);
+  return `<section class="qs" aria-label="Enter knockout scores">
+    ${qsStageSwitch(t, 'ko')}
+    <div class="qs-top">
+      <div class="qs-prog">
+        <div class="qs-prog-row"><b>${allD} of ${allT} ties decided</b><span>${pct}%</span></div>
+        <span class="qs-bar"><i style="width:${Math.max(2,pct)}%"></i></span>
+        <span class="qs-dl">${ic('swords',14)}${esc(koFmtLabel(t))}${cur ? ` · Now: ${esc(cur[0]?.round||'')}` : ''}${dl ? ` · Deadline ${esc(fmtShort(dl))}` : ''}</span>
+      </div>
+      <label class="pl-search qs-search">${ic('search',18)}<input type="search" id="qsSearch" placeholder="Find a player" aria-label="Find a player's ties" autocomplete="off" value="${esc(qsQuery)}" oninput="qsQuery=this.value; qsLimit=40; qsRefresh('${t.id}')"></label>
+      <div class="qs-filters">
+        <div class="seg-group" role="group" aria-label="Which ties">
+          <button type="button" class="seg ${qsFilter==='todo'?'active':''}" aria-pressed="${qsFilter==='todo'}" onclick="qsFilter='todo'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">To play <span class="seg-n">${todo}</span></button>
+          <button type="button" class="seg ${qsFilter==='done'?'active':''}" aria-pressed="${qsFilter==='done'}" onclick="qsFilter='done'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">Decided <span class="seg-n">${done}</span></button>
+        </div>
+        ${rounds.length>1 ? `<div class="qs-groups" role="group" aria-label="Round">${[['*','All rounds'], ...rounds.map((r,ri)=>[String(ri), r[0]?.round || 'Round '+(ri+1)])].map(([v,l])=>`<button type="button" class="qs-chip ${String(qsRound)===v?'active':''}" aria-pressed="${String(qsRound)===v}" onclick="qsRound='${v}'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${esc(l)}</button>`).join('')}</div>` : ''}
+      </div>
+    </div>
+    ${recent.length ? `<div class="qs-recent" aria-label="Just saved"><span class="qs-recent-h">${ic('circle-check',16)}Just saved</span>${recent.map(m=>`<span class="qs-rchip">${esc(playerName(m.team1))} <b>${tot(m)}</b> ${esc(playerName(m.team2))}</span>`).join('')}</div>` : ''}
+    <div id="qsList">${kqListHTML(t)}</div>
+  </section>`;
+}
 function qsRead(fid){ return [readScore('qs1_'+fid), readScore('qs2_'+fid)] }
 function qsDirty(tid, fid){
   const [a, b] = qsRead(fid), btn = document.getElementById('qsb_'+fid), msg = document.getElementById('qsm_'+fid);
@@ -4407,7 +4538,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
     ${t.format==='league' ? '' : `<div class="tabs-wrap"><span class="page-sub">Pick a group or view all fixtures</span>${groupSwitcher(t, 'pickGroup')}</div>`}
     ${groupLockNotice(t)}
     ${admin && !canEditScores ? `<div class="locked-notice">Start the tournament to enter scores.</div>`:''}
-    ${admin && scoreTabAvailable(t) ? `<button type="button" class="qs-jump" onclick="switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Enter scores</b><small>Search a player and type the result, one match after another</small></span>${ic('arrow-right',18)}</button>` : ''}
+    ${admin && scoreTabAvailable(t) ? `<button type="button" class="qs-jump" onclick="qsStage='group'; qsFilter='todo'; switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Enter scores</b><small>Search a player and type the result, one match after another</small></span>${ic('arrow-right',18)}</button>` : ''}
     <section id="fixturesExport" class="export-container" aria-label="Fixtures" style="display:flex;flex-direction:column;gap:14px">
       <div class="export-header"><div class="export-title">${esc(t.name)}</div><div class="export-subtitle">Fixtures &amp; results${t.groupDeadline?` · Deadline ${fmtDateTime(t.groupDeadline)}`:''}</div></div>
       <div class="flex-between no-export">
@@ -4768,6 +4899,7 @@ function renderKnockoutTab(t, admin, canEditScores){
           ${[['bracket','Bracket'],['cards','<span class="ko-x-long">Match cards</span><span class="ko-x-short">Cards</span>']].map(([v,l])=>`<button type="button" class="seg ${koView()===v?'active':''}" aria-pressed="${koView()===v}" onclick="setKoView('${v}')">${l}</button>`).join('')}
         </div>
       </div>
+      ${admin && scoreTabAvailable(t) && !isFriendly(t) ? `<button type="button" class="qs-jump no-export" onclick="qsStage='ko'; qsFilter='todo'; switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Enter knockout scores</b><small>Every tie waiting for a result on one page</small></span>${ic('arrow-right',18)}</button>` : ''}
       ${isFriendly(t) ? frLegendHTML(t) : ''}
       ${koView()==='cards' ? koCardsHTML(t, admin) : (setTimeout(scrollKoCurrent, 0), bracketHTML(t, admin))}
       <div class="round-export-section no-export">
@@ -4884,42 +5016,12 @@ function openKnockoutMatchModal(tid, roundIdx, matchId){
   const t = STORE.tournaments.find(x=>x.id===tid);
   const m = t?.knockoutBracket?.[roundIdx]?.find(x=>x.id===matchId);
   if(!m){ toast('This match is no longer in the bracket. Refresh and try again.', true); return }
-  const fmt = koFmt(t, m), labels = koFieldLabels(fmt), legs = koLegs(t, m);
-  const p = [m.team1, m.team2].map(id=>STORE.players.find(x=>x.id===id) || {name: playerName(id)});
-  const v = x => hasScore(x) ? x : '';
-  const cols = `minmax(0,1fr) repeat(${labels.length}, minmax(42px,62px))${labels.length>1?' minmax(48px,70px)':''}`;
-  const totalHead = labels.length>1 ? `<span class="ko-th ko-total-col">${fmt==='bo3'?'Series':'Aggregate'}</span>` : '';
+  const fmt = koFmt(t, m), legs = koLegs(t, m);
   openModal(`
     <div class="modal-head"><div class="modal-title">${esc(koCode(t, m))}${koTag(m) ? ` · ${esc(koTag(m))}` : ''}</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
       <div class="page-sub">${fmt==='bo3'?'Best of 3: enter the goals in each game. First to win 2 games goes through; game 3 is only needed at 1–1.':fmt==='2leg'?'Two legs: enter the goals in each leg. The aggregate score decides who goes through.':'Single match: enter the final score.'} ${koTieMatch(t, m) ? 'If the aggregate is level, enter the tie-breaker match; if that is level too, the penalty shoot-out.' : 'If it ends level, enter the penalty shoot-out.'}</div>
-      <div class="ko-entry-wrap">
-        <div class="ko-entry" style="grid-template-columns:${cols}">
-          <span></span>${labels.map(l=>`<span class="ko-th">${l}</span>`).join('')}${totalHead}
-          ${[0,1].map(side=>`
-            <span class="ko-player">${renderAvatar(p[side],30)}<span>${esc(p[side].name)}</span></span>
-            ${legs.map((l,i)=>`<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="km_${i}_${side}" value="${v(l[side])}" aria-label="${esc(p[side].name)} ${labels[i]}" oninput="koPreview('${tid}',${roundIdx},'${matchId}')">`).join('')}
-            ${labels.length>1?`<span class="ko-total" id="km_tot_${side}">–</span>`:''}
-          `).join('')}
-        </div>
-      </div>
-      ${koTieMatch(t, m) ? `<div class="ko-pens hidden" id="km_tb">
-        <div class="form-label" style="margin:0">Tie-breaker match</div>
-        <div class="ko-pens-row">
-          <label class="ko-pen">${esc(p[0].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="km_tb_0" value="${v(m.tb?.a)}" oninput="koPreview('${tid}',${roundIdx},'${matchId}')"></label>
-          <span class="score-vs" style="margin:0">–</span>
-          <label class="ko-pen">${esc(p[1].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="km_tb_1" value="${v(m.tb?.b)}" oninput="koPreview('${tid}',${roundIdx},'${matchId}')"></label>
-        </div>
-      </div>` : ''}
-      <div class="ko-pens hidden" id="km_pens">
-        <div class="form-label" style="margin:0">Penalty shoot-out</div>
-        <div class="ko-pens-row">
-          <label class="ko-pen">${esc(p[0].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="km_p_0" value="${v(m.pens?.a)}" oninput="koPreview('${tid}',${roundIdx},'${matchId}')"></label>
-          <span class="score-vs" style="margin:0">–</span>
-          <label class="ko-pen">${esc(p[1].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="km_p_1" value="${v(m.pens?.b)}" oninput="koPreview('${tid}',${roundIdx},'${matchId}')"></label>
-        </div>
-      </div>
-      <div class="ko-summary" id="km_sum" role="status"></div>
+      ${koEntryHTML(t, m, roundIdx, 'km')}
     </div>
     <div class="modal-foot">
       ${m.winner || legs.some(l=>hasScore(l[0])||hasScore(l[1])) ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--danger-ink)" onclick="clearKnockoutResult('${tid}',${roundIdx},'${matchId}')">Clear result</button>`:''}
@@ -4930,48 +5032,87 @@ function openKnockoutMatchModal(tid, roundIdx, matchId){
   enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveKnockoutMatch(tid, roundIdx, matchId) });
 }
 
-function koReadInputs(fmt){
+/* The score boxes for one knockout tie (legs or games, tie-breaker, penalties, summary).
+   px prefixes every id, so the same form works in the pop-up ('km') and on the Enter scores page. */
+function koEntryHTML(t, m, ri, px){
+  const fmt = koFmt(t, m), labels = koFieldLabels(fmt), legs = koLegs(t, m);
+  const p = [m.team1, m.team2].map(id=>STORE.players.find(x=>x.id===id) || {name: playerName(id)});
+  const v = x => hasScore(x) ? x : '';
+  const cols = `minmax(0,1fr) repeat(${labels.length}, minmax(42px,62px))${labels.length>1?' minmax(48px,70px)':''}`;
+  const totalHead = labels.length>1 ? `<span class="ko-th ko-total-col">${fmt==='bo3'?'Series':'Aggregate'}</span>` : '';
+  return `
+      <div class="ko-entry-wrap">
+        <div class="ko-entry" style="grid-template-columns:${cols}">
+          <span></span>${labels.map(l=>`<span class="ko-th">${l}</span>`).join('')}${totalHead}
+          ${[0,1].map(side=>`
+            <span class="ko-player">${renderAvatar(p[side],30)}<span>${esc(p[side].name)}</span></span>
+            ${legs.map((l,i)=>`<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="${px}_${i}_${side}" value="${v(l[side])}" aria-label="${esc(p[side].name)} ${labels[i]}" oninput="koPreview('${t.id}',${ri},'${m.id}','${px}')">`).join('')}
+            ${labels.length>1?`<span class="ko-total" id="${px}_tot_${side}">–</span>`:''}
+          `).join('')}
+        </div>
+      </div>
+      ${koTieMatch(t, m) ? `<div class="ko-pens hidden" id="${px}_tb">
+        <div class="form-label" style="margin:0">Tie-breaker match</div>
+        <div class="ko-pens-row">
+          <label class="ko-pen">${esc(p[0].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="${px}_tb_0" value="${v(m.tb?.a)}" oninput="koPreview('${t.id}',${ri},'${m.id}','${px}')"></label>
+          <span class="score-vs" style="margin:0">–</span>
+          <label class="ko-pen">${esc(p[1].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="${px}_tb_1" value="${v(m.tb?.b)}" oninput="koPreview('${t.id}',${ri},'${m.id}','${px}')"></label>
+        </div>
+      </div>` : ''}
+      <div class="ko-pens hidden" id="${px}_pens">
+        <div class="form-label" style="margin:0">Penalty shoot-out</div>
+        <div class="ko-pens-row">
+          <label class="ko-pen">${esc(p[0].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="${px}_p_0" value="${v(m.pens?.a)}" oninput="koPreview('${t.id}',${ri},'${m.id}','${px}')"></label>
+          <span class="score-vs" style="margin:0">–</span>
+          <label class="ko-pen">${esc(p[1].name)}<input class="form-input ko-input" type="number" inputmode="numeric" min="0" max="99" id="${px}_p_1" value="${v(m.pens?.b)}" oninput="koPreview('${t.id}',${ri},'${m.id}','${px}')"></label>
+        </div>
+      </div>
+      <div class="ko-summary" id="${px}_sum" role="status"></div>
+`;
+}
+
+function koReadInputs(fmt, px='km'){
   const n = koLegCount(fmt), legs = [];
   const rd = id => { const el = document.getElementById(id); return el && el.disabled ? null : readScore(id) };
-  for(let i=0;i<n;i++) legs.push([rd(`km_${i}_0`), rd(`km_${i}_1`)]);
-  const pens = document.getElementById('km_pens').classList.contains('hidden') ? null : [readScore('km_p_0'), readScore('km_p_1')];
-  const tbBox = document.getElementById('km_tb');
-  const tb = tbBox ? (tbBox.classList.contains('hidden') ? [null, null] : [readScore('km_tb_0'), readScore('km_tb_1')]) : undefined;
+  for(let i=0;i<n;i++) legs.push([rd(`${px}_${i}_0`), rd(`${px}_${i}_1`)]);
+  const pens = document.getElementById(`${px}_pens`).classList.contains('hidden') ? null : [readScore(`${px}_p_0`), readScore(`${px}_p_1`)];
+  const tbBox = document.getElementById(`${px}_tb`);
+  const tb = tbBox ? (tbBox.classList.contains('hidden') ? [null, null] : [readScore(`${px}_tb_0`), readScore(`${px}_tb_1`)]) : undefined;
   return {legs, pens, tb};
 }
 
-function koPreview(tid, roundIdx, matchId){
+function koPreview(tid, roundIdx, matchId, px='km'){
   const t = STORE.tournaments.find(x=>x.id===tid);
   const m = t.knockoutBracket[roundIdx].find(x=>x.id===matchId);
   const fmt = koFmt(t, m);
-  const pensBox = document.getElementById('km_pens');
+  const pensBox = document.getElementById(`${px}_pens`);
   const n = koLegCount(fmt), legs = [];
-  for(let i=0;i<n;i++) legs.push([readScore(`km_${i}_0`), readScore(`km_${i}_1`)]);
-  const pens = [readScore('km_p_0'), readScore('km_p_1')];
-  const tbBox = document.getElementById('km_tb');
-  const tbv = tbBox ? [readScore('km_tb_0'), readScore('km_tb_1')].map(x=>Number.isNaN(x)?null:x) : undefined;
+  for(let i=0;i<n;i++) legs.push([readScore(`${px}_${i}_0`), readScore(`${px}_${i}_1`)]);
+  const pens = [readScore(`${px}_p_0`), readScore(`${px}_p_1`)];
+  const tbBox = document.getElementById(`${px}_tb`);
+  const tbv = tbBox ? [readScore(`${px}_tb_0`), readScore(`${px}_tb_1`)].map(x=>Number.isNaN(x)?null:x) : undefined;
   const r = evalKO(fmt, legs.map(l=>l.map(x=>Number.isNaN(x)?null:x)), pens, tbv);
   if(tbBox) tbBox.classList.toggle('hidden', !r.needTb);
   pensBox.classList.toggle('hidden', !r.level || (r.needTb && !r.tbLevel));
-  [0,1].forEach(side=>{ const el = document.getElementById(`km_tot_${side}`); if(el) el.textContent = r.total ? r.total[side] : '–' });
+  [0,1].forEach(side=>{ const el = document.getElementById(`${px}_tot_${side}`); if(el) el.textContent = r.total ? r.total[side] : '–' });
   if(fmt==='bo3'){
     const w=[0,0]; legs.slice(0,2).forEach(l=>{ if(hasScore(l[0])&&hasScore(l[1])&&!Number.isNaN(l[0])&&!Number.isNaN(l[1])){ if(l[0]>l[1]) w[0]++; else if(l[1]>l[0]) w[1]++ } });
     const notNeeded = w[0]===2 || w[1]===2;
-    [0,1].forEach(side=>{ const el = document.getElementById(`km_2_${side}`); if(el){ el.disabled = notNeeded; el.placeholder = notNeeded ? '—' : '' } });
+    [0,1].forEach(side=>{ const el = document.getElementById(`${px}_2_${side}`); if(el){ el.disabled = notNeeded; el.placeholder = notNeeded ? '—' : '' } });
   }
   const nm = i => playerName(i===0 ? m.team1 : m.team2);
   const tot = r.total ? `${r.total[0]}–${r.total[1]}` : '';
   let msg, cls = '';
   if(legs.some(l=>Number.isNaN(l[0])||Number.isNaN(l[1]))) { msg = 'Scores must be whole numbers, 0 or more.'; cls = 'warn' }
   else if(legs.some(l=>hasScore(l[0])!==hasScore(l[1]))) { msg = 'Enter both scores for each '+(fmt==='bo3'?'game':fmt==='2leg'?'leg':'match')+' you fill in.'; cls = 'warn' }
-  else if(!r.played) msg = 'Enter the scores as they come in. You can save part-way through and finish later.';
+  else if(!r.played){ msg = 'Enter the scores as they come in. You can save part-way through and finish later.'; cls = 'idle' }
   else if(!r.complete) msg = fmt==='bo3' ? `Series ${tot} so far. Enter the next game when it is played.` : `Leg 1 played (${tot}). Enter leg 2 to settle the tie.`;
   else if(r.winner!==null){
     const how = fmt==='bo3' ? `wins the series ${r.total[r.winner]}–${r.total[1-r.winner]}` : fmt==='2leg' ? `wins ${r.total[r.winner]}–${r.total[1-r.winner]} on aggregate` : `wins ${r.total[r.winner]}–${r.total[1-r.winner]}`;
     msg = `<b>${esc(nm(r.winner))}</b> ${r.byTb ? `wins the tie-breaker match ${tbv[r.winner]}–${tbv[1-r.winner]} after ${tot} on aggregate` : r.byPens ? `goes through on penalties (${pens[r.winner]}–${pens[1-r.winner]}) after ${tot}${r.needTb ? ` and a ${tbv[0]}–${tbv[1]} tie-breaker` : ''}` : how}.`; cls = 'ok';
   } else if(r.needTb && !r.tbLevel){ msg = `Level at ${tot} on aggregate. Play the tie-breaker match and enter its score.`; cls = 'warn' }
   else { msg = `Level at ${tot}${r.tbLevel ? ' and in the tie-breaker' : ''}. Enter the penalty shoot-out to decide who goes through.`; cls = 'warn' }
-  const sum = document.getElementById('km_sum');
+  const sum = document.getElementById(`${px}_sum`); if(!sum) return;
   sum.className = 'ko-summary ' + cls;
   sum.innerHTML = msg;
 }
@@ -4980,17 +5121,17 @@ async function clearKnockoutResult(tid, roundIdx, matchId){
   const t = STORE.tournaments.find(x=>x.id===tid), m = t?.knockoutBracket?.[roundIdx]?.find(x=>x.id===matchId); if(!m) return;
   const later = m.winner && t.knockoutBracket.slice(roundIdx+1).some(r=>r.some(x=>x.team1===m.winner || x.team2===m.winner));
   const ok = await confirmDialog('Clear result', `Clear the result of ${playerName(m.team1)} vs ${playerName(m.team2)}?${later ? ` ${playerName(m.winner)} will also be removed from the next round, along with any result there.` : ''}`, 'Clear result');
-  if(!ok){ openKnockoutMatchModal(tid, roundIdx, matchId); return }
+  if(!ok){ if(!document.getElementById('kqc_'+matchId)) openKnockoutMatchModal(tid, roundIdx, matchId); return }
   saveKnockoutMatch(tid, roundIdx, matchId, true);
 }
-function saveKnockoutMatch(tid, roundIdx, matchId, clear=false, auto=false){
+function saveKnockoutMatch(tid, roundIdx, matchId, clear=false, auto=false, px='km'){
   if(!auto) AUTO.fn = null;
   const say = msg => { if(auto) return msg; toast(msg, true) };
   const t0 = STORE.tournaments.find(x=>x.id===tid);
   const fmt = koFmt(t0, t0.knockoutBracket[roundIdx].find(x=>x.id===matchId));
   let legs = [], pens = null, tb;
   if(!clear){
-    ({legs, pens, tb} = koReadInputs(fmt));
+    ({legs, pens, tb} = koReadInputs(fmt, px));
     if(legs.some(l=>Number.isNaN(l[0])||Number.isNaN(l[1])) || (pens && pens.some(x=>Number.isNaN(x))) || (tb && tb.some(x=>Number.isNaN(x)))) return say('Scores must be whole numbers (0 or more)');
     if(tb && hasScore(tb[0])!==hasScore(tb[1])) return say('Enter both scores for the tie-breaker match');
     const half = legs.findIndex(l=>hasScore(l[0])!==hasScore(l[1]));

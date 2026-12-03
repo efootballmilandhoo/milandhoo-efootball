@@ -256,10 +256,14 @@ setInterval(()=>{ checkUpdates(); if(NOTIF.open) renderNotifPanel() }, 60000);
    ========================= */
 function reduceMotion(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches }catch{ return false } }
 let enterTimer = null;
-function playEnter(){
+/* dir: 'fwd' (into a detail page), 'back', or 'swap' (between main sections). */
+function playEnter(dir='swap'){
   const m = document.getElementById('main'); if(!m || reduceMotion()) return;
-  m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
-  clearTimeout(enterTimer); enterTimer = setTimeout(()=>m.classList.remove('enter'), 1200);
+  m.classList.remove('enter','fwd','back','swap');
+  [...m.children].forEach((c,i)=>c.style.setProperty('--d', Math.min(i, 6)));
+  void m.offsetWidth; m.classList.add('enter', dir);
+  ['crumb','pageTitle'].forEach(id=>{ const el = document.getElementById(id); if(!el) return; el.classList.remove('ttl-in'); void el.offsetWidth; el.classList.add('ttl-in') });
+  clearTimeout(enterTimer); enterTimer = setTimeout(()=>{ m.classList.remove('enter','fwd','back','swap'); ['crumb','pageTitle'].forEach(id=>document.getElementById(id)?.classList.remove('ttl-in')) }, 900);
   countUp(m);
 }
 function countUp(root){
