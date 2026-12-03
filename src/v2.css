@@ -359,3 +359,25 @@
 .hof-hero .hero-edit-row{position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .hof-hero .hero-edit-row .hero-edit{position:static !important}
 .hof-hero:has(.hero-edit-row){padding-top:64px}
+
+/* Hall of Fame 3D trophy (three.js canvas over the drawn one) */
+.hof-emblem4 .he6-canvas{position:absolute;inset:1%;width:98% !important;height:98% !important;display:block;z-index:1}
+.hof-emblem4.has-3d > svg{opacity:0}
+.hof-emblem4.has-3d .he6-canvas{animation:fadeOnly .5s ease-out both}
+
+/* Head to Head: symmetric players, grouped comparison */
+.h2h-hero .h2h-side{align-self:start}
+.h2h-hero .h2h-tchip{align-self:center}
+.h2h-hero .h2h-tchip.none{opacity:.55}
+.h2h-groups{display:flex;flex-direction:column;gap:14px}
+.h2h-grp{border:1px solid var(--divider);border-radius:16px;padding:12px 14px 14px;background:var(--surface-2)}
+.h2h-grp-h{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.h2h-grp-h svg{color:var(--gold-ink)}
+.h2h-grp .h2h-bars{gap:10px}
+.h2h-grp:first-child{background:linear-gradient(180deg,var(--gold-soft),var(--surface-2) 70%);border-color:var(--gold-tint)}
+:root[data-theme="dark"] .h2h-grp:first-child{background:linear-gradient(180deg,#2A2312,var(--surface-2) 70%);border-color:#3A2F0E}
+.h2h-grp .h2h-row{grid-template-columns:52px minmax(0,1fr) 52px !important;gap:10px;margin:0 !important;width:100%}
+.h2h-grp .h2h-row > b{min-width:0;margin:0 !important;padding:0 !important}
+.h2h-grp .h2h-row > b:last-child{text-align:right}
+.h2h-grp .h2h-row > b:first-child{text-align:left}
+@media(max-width:420px){.h2h-grp{padding:10px 10px 12px}.h2h-grp .h2h-row{grid-template-columns:40px minmax(0,1fr) 40px !important;gap:8px}}

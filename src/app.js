@@ -6310,6 +6310,7 @@ function renderHallOfFame(){
     ${list.length===0 ? `<div class="card empty"><div class="empty-title">${all.length ? 'No achievements here yet' : 'The Hall of Fame is empty'}</div><div class="text-sm">${all.length ? 'Try another year or player.' : admin ? 'Add the first achievement, or import champions from tournaments already finished in this app.' : 'Achievements appear here once the organisers add them.'}</div></div>` :
       HOF_KEY_HTML() + ys.map(y=>`<section class="hf-year"><h3 class="hf-year-h">${esc(y)}<span>${hofYearCount(byYear[y])}</span></h3><div class="hf-table ${admin?'is-admin':''}">${byYear[y].map(h=>hofItem(h, admin)).join('')}</div></section>`).join('')}
     </div>`;
+  setTimeout(()=>{ if(typeof mountHof3D==='function') mountHof3D() }, 0);
 }
 function setHofSide(k){ hofFilter = {org:k, player:'all', year:'all'}; renderHallOfFame() }
 
@@ -6757,21 +6758,19 @@ function h2hVsBody(D){
 function achCounts(pid){
   const all = hofAll().filter(h=>h.playerId===pid);
   const c = t => all.filter(h=>h.type===t).length;
-  return {titles:c('champion'), national:all.filter(h=>h.type==='champion' && h.organizer==='other').length, runner:c('runner_up'), third:c('third'), total:all.length};
+  const national = all.filter(h=>h.type==='champion' && h.organizer==='other').length;
+  return {titles:c('champion'), national, mg:c('champion') - national, runner:c('runner_up'), third:c('third'), total:all.length};
 }
 function h2hCareerBody(D){
   const A = achCounts(D.a), B = achCounts(D.b);
-  return `<div class="h2h-bars">${h2hBar('Titles (MG + national)', A.titles, B.titles)}
-    ${h2hBar('National titles', A.national, B.national)}
-    ${h2hBar('Runner-up', A.runner, B.runner)}
-    ${h2hBar('Third place', A.third, B.third)}
-    ${h2hBar('All achievements', A.total, B.total)}
-    ${h2hRankRow(D.rankA, D.rankB)}
-    ${h2hBar('Ranking points', D.sa.pts, D.sb.pts)}
-    ${h2hBar('Matches played', D.sa.matches, D.sb.matches)}
-    ${h2hBar('Matches won', D.sa.wins, D.sb.wins)}</div>`;
+  const grp = (icon, title, rows) => `<div class="h2h-grp"><div class="h2h-grp-h">${ic(icon,15)}<span>${title}</span></div><div class="h2h-bars">${rows}</div></div>`;
+  return `<div class="h2h-groups">
+    ${grp('trophy', 'Titles', h2hBar('Total titles', A.titles, B.titles) + h2hBar('MG tournament titles', A.mg, B.mg) + h2hBar('National tournament titles', A.national, B.national))}
+    ${grp('medal', 'Podium finishes', h2hBar('Runner-up', A.runner, B.runner) + h2hBar('Third place', A.third, B.third) + h2hBar('All achievements', A.total, B.total))}
+    ${grp('chart-column', 'Ranking and matches', h2hRankRow(D.rankA, D.rankB) + h2hBar('Ranking points', D.sa.pts, D.sb.pts) + h2hBar('Matches played', D.sa.matches, D.sb.matches) + h2hBar('Matches won', D.sa.wins, D.sb.wins))}
+  </div>`;
 }
-function h2hTitleChip(pid){ const c = achCounts(pid); return c.total ? `<span class="h2h-tchip">${ic('trophy',13)}${c.titles} title${c.titles===1?'':'s'} · ${c.total} achievement${c.total===1?'':'s'}</span>` : '' }
+function h2hTitleChip(pid){ const c = achCounts(pid); return `<span class="h2h-tchip ${c.titles?'':'none'}">${ic('trophy',13)}${c.titles} title${c.titles===1?'':'s'}</span>` }
 /* Leaderboard position: the better (lower) rank is highlighted. */
 function h2hRankRow(a, b){
   const lead = a===b ? '' : (a<b ? 'a' : 'b');

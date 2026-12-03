@@ -63,7 +63,7 @@ def build():
     assert app.rstrip().endswith("setInterval(()=>{ if(isAdmin()) STORE.tournaments.filter(t=>t.status==='active').forEach(t=>processDeadline(t.id)) }, 30000);")
     app = app.replace('\n/* Init */\nboot();\n', '\n')
     assert '\nboot();\n' not in app
-    js = '\n'.join([src('icons.js'), src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), '/* Init */\nboot();\n'])
+    js = '\n'.join([src('icons.js'), src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), src('trophy3d.js'), '/* Init */\nboot();\n'])
     css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css') + src('polish.css') + src('redesign.css') + src('poster.css') + src('v2.css'))
 
     os.makedirs(ASSETS, exist_ok=True)
