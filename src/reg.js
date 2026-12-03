@@ -75,7 +75,7 @@ function openRegisterFlow(tid){
 }
 function regSteps(step){
   const i = step==='pick' ? 0 : 1;
-  return `<ol class="sq-steps" aria-label="Steps">${['Your profile','Confirm & squad'].map((l,k)=>`<li class="${k<i?'done':k===i?'on':''}"><span>${k<i?'✓':k+1}</span>${l}</li>`).join('')}</ol>`;
+  return `<ol class="sq-steps" aria-label="Steps">${['Your profile','Confirm & squad'].map((l,k)=>`<li class="${k<i?'done':k===i?'on':''}"><span>${k<i?ic('check',14):k+1}</span>${l}</li>`).join('')}</ol>`;
 }
 function renderRegFlow(){
   const f = SQ.flow; if(!f) return;
@@ -112,11 +112,13 @@ function renderRegFlow(){
     foot = `<button type="button" class="btn btn-secondary" ${f.busy?'disabled':''} onclick="sqBack()">Back</button><button type="button" class="btn btn-primary" id="sqSubmit" ${!sqCanSubmit()||f.busy?'disabled':''} onclick="sqSubmit()">${f.busy?'Registering…':'Register'}</button>`;
   } else if(f.step==='done'){
     body = `<div class="sq-done">
-        <div class="sq-done-ic" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div class="sq-done-ic" aria-hidden="true">${ic('circle-check',40)}</div>
         <h3>Registration Successful!</h3>
         <p>You have successfully registered for <b>${esc(t.name)}</b>.${f.newSquad ? ' Your squad screenshot has been submitted and is on your profile.' : ''}</p>
         ${sqWho(p)}
-      </div>`;
+      </div>
+      <div id="sqTg">${typeof tgStatusHTML==='function' ? tgStatusHTML(f.pid) : ''}</div>`;
+    if(typeof loadTgLinked==='function') loadTgLinked(true).then(()=>{ const el = document.getElementById('sqTg'); if(el) el.innerHTML = tgStatusHTML(f.pid) });
     foot = `<button type="button" class="btn btn-secondary" onclick="closeModal();openSquadModal('${f.pid}')">View my squad</button><button type="button" class="btn btn-primary" onclick="closeModal()">Done</button>`;
   }
   openModal(`

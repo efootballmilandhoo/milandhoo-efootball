@@ -363,3 +363,8 @@
   .app .deadline-list > div{padding:10px}
   .app .deadline-list b{font-size:13px}
 }
+/* ---- One icon style: every line icon 2px, round joins ---- */
+.prize-medal.is-text{font-size:15px;font-weight:800}
+.prize-medal svg{width:55%;height:55%}
+.pie-chip{display:inline-flex;align-items:center;justify-content:center}
+.ic{flex:none;vertical-align:middle}

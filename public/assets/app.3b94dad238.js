@@ -1,3 +1,10 @@
+/* Icons: one line set for the whole app (Lucide, ISC licence, 24px grid, 2px stroke). ic(name, size) returns the SVG. */
+const LUCIDE = {"house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","user-round":"<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>","users-round":"<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>","chart-column":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>","award":"<path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/>","swords":"<path d=\"m13 19 6-6\"/><path d=\"M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5\"/><path d=\"m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586\"/><path d=\"m16 16 4 4\"/><path d=\"m19 21 2-2\"/><path d=\"m5 14 4 4\"/><path d=\"m5 21-2-2\"/><path d=\"M7.5 16.5 4 20\"/>","calendar":"<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>","calendar-days":"<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>","alarm-clock":"<circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/><path d=\"M5 3 2 6\"/><path d=\"m22 6-3-3\"/><path d=\"M6.38 18.7 4 21\"/><path d=\"M17.64 18.67 20 21\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","minus":"<path d=\"M5 12h14\"/>","arrow-left":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","arrow-up":"<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>","arrow-down":"<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","upload":"<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","phone":"<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>","send":"<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>","message-circle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","menu":"<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>","log-out":"<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>","log-in":"<path d=\"m10 17 5-5-5-5\"/><path d=\"M15 12H3\"/><path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","crown":"<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>","medal":"<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>","gift":"<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>","coins":"<path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"/><path d=\"M15 6h1v4\"/><path d=\"m6.134 14.768.866-.5 2 3.464\"/><circle cx=\"16\" cy=\"8\" r=\"6\"/>","gem":"<path d=\"M10.5 3 8 9l4 13 4-13-2.5-6\"/><path d=\"M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z\"/><path d=\"M2 9h20\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","flag":"<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>","goal":"<path d=\"M12 13V2l8 4-8 4\"/><path d=\"M20.561 10.222a9 9 0 1 1-12.55-5.29\"/><path d=\"M8.002 9.997a5 5 0 1 0 8.9 2.02\"/>","circle-dot":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","external-link":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","link":"<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/><path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/><path d=\"m9 15 6-6\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 9.9-1\"/>","share-2":"<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/>","list":"<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","palette":"<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>","user-check":"<path d=\"m16 11 2 2 4-4\"/><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","arrow-left-right":"<path d=\"M8 3 4 7l4 4\"/><path d=\"M4 7h16\"/><path d=\"m16 21 4-4-4-4\"/><path d=\"M20 17H4\"/>","trending-up":"<path d=\"M16 7h6v6\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\"/>","trending-down":"<path d=\"M16 17h6v-6\"/><path d=\"m22 17-8.5-8.5-5 5L2 7\"/>","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","megaphone":"<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>","zap":"<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>","hash":"<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/>","percent":"<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"/>","timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","circle-play":"<path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","gamepad-2":"<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>","chart-no-axes-column":"<path d=\"M5 21v-6\"/><path d=\"M12 21V3\"/><path d=\"M19 21V9\"/>","list-ordered":"<path d=\"M11 5h10\"/><path d=\"M11 12h10\"/><path d=\"M11 19h10\"/><path d=\"M4 4h1v5\"/><path d=\"M4 9h2\"/><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\"/>","table-2":"<path d=\"M3 9h18\"/><path d=\"M9 3v18\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>","mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","smartphone":"<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>","party-popper":"<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/><path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/><path d=\"M15 2h.01\"/><path d=\"M21 16h.01\"/><path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/><path d=\"M22 7h.01\"/><path d=\"M3.828 15.828 8.13 20.13\"/><path d=\"m5.46 11.462 7.001 7\"/><path d=\"M6 3h.01\"/><path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>","handshake":"<path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/><path d=\"m21 3 1 11h-2\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/><path d=\"M3 4h8\"/>","scale":"<path d=\"M12 3v18\"/><path d=\"m19 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1\"/><path d=\"m5 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M7 21h10\"/>","hourglass":"<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>","ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","ellipsis-vertical":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"5\" r=\"1\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","eye-off":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","crop":"<path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>","file-down":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M12 18v-6\"/><path d=\"m9 15 3 3 3-3\"/>","file-up":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M12 12v6\"/><path d=\"m15 15-3-3-3 3\"/>","badge-check":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","id-card":"<path d=\"M13 19a4 4 0 0 0-8 0\"/><path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><circle cx=\"9\" cy=\"12\" r=\"3\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","sliders-horizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","square-pen":"<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>","calendar-clock":"<path d=\"M16 2v3\"/><path d=\"M17 15.5v1.7l1 .625\"/><path d=\"M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935\"/><path d=\"M3 9h9.873\"/><path d=\"M8 2v3\"/><circle cx=\"17\" cy=\"17\" r=\"5\"/>","calendar-check":"<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/>","ticket":"<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","list-checks":"<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>","grid-2x2":"<path d=\"M12 3v18\"/><path d=\"M3 12h18\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>","pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","circle-pause":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\"/><line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\"/>","qr-code":"<rect width=\"5\" height=\"5\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"5\" height=\"5\" x=\"16\" y=\"3\" rx=\"1\"/><rect width=\"5\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/><path d=\"M21 16h-3a2 2 0 0 0-2 2v3\"/><path d=\"M21 21v.01\"/><path d=\"M12 7v3a2 2 0 0 1-2 2H7\"/><path d=\"M3 12h.01\"/><path d=\"M12 3h.01\"/><path d=\"M12 16v.01\"/><path d=\"M16 12h1\"/><path d=\"M21 12v.01\"/><path d=\"M12 21v-1\"/>","bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","trash-2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>","filter":"<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\"/>","history":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","monitor-smartphone":"<path d=\"M10 14v4\"/><path d=\"M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7\"/><path d=\"M7 18h4\"/><rect x=\"15\" y=\"9\" width=\"7\" height=\"12\" rx=\"2\"/>","circle-user":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>","user-round-search":"<circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M2 21a8 8 0 0 1 10.434-7.62\"/><circle cx=\"18\" cy=\"18\" r=\"3\"/><path d=\"m22 22-1.9-1.9\"/>","chart-bar":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M7 16h8\"/><path d=\"M7 11h12\"/><path d=\"M7 6h3\"/>","arrow-up-right":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","badge-info":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\"/><line x1=\"12\" x2=\"12\" y1=\"16\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"8\" y2=\"8\"/>","calendar-range":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/><path d=\"M17 13h-6\"/><path d=\"M13 17H7\"/><path d=\"M7 13h.01\"/><path d=\"M17 17h.01\"/>"};
+function ic(name, size=20, cls=''){
+  const d = LUCIDE[name] || LUCIDE['circle-help'];
+  return `<svg class="ic${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
+
 /* =========================
    SUPABASE BACKEND
    A small adapter with the same shape the app already uses:
@@ -75,7 +82,8 @@ function makeSupabaseDb(sb){
       });
   }
   // Phones and tablets drop live connections in the background, so refresh on return.
-  const reloadAll = ()=>Object.keys(watchers).forEach(table=>watchers[table].forEach((_, coll)=>loadAll(table, coll)));
+  const reloadAll = ()=>Promise.all(Object.keys(watchers).flatMap(table=>[...watchers[table].keys()].map(coll=>loadAll(table, coll))));
+  window.__reloadData = reloadAll;
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') reloadAll() });
   window.addEventListener('online', reloadAll);
   return {
@@ -318,8 +326,8 @@ function localDT(d){ const z=n=>String(n).padStart(2,'0'); return `${d.getFullYe
 function dtField(id, value, defTime='23:59', attrs=''){
   const [d, t] = String(value||'').split('T');
   return `<div class="dt-field" id="${id}" data-deftime="${defTime}" ${attrs}>
-    <label class="dt-part" title="Pick a date"><span class="dt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><input type="date" id="${id}_d" value="${d||''}" onclick="openPicker(this)" onchange="dtChanged('${id}')" aria-label="Date"></label>
-    <label class="dt-part" title="Pick a time"><span class="dt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><input type="time" id="${id}_t" value="${(t||'').slice(0,5)}" onclick="openPicker(this)" aria-label="Time"></label>
+    <label class="dt-part" title="Pick a date"><span class="dt-icon" aria-hidden="true">${ic('calendar',18)}</span><input type="date" id="${id}_d" value="${d||''}" onclick="openPicker(this)" onchange="dtChanged('${id}')" aria-label="Date"></label>
+    <label class="dt-part" title="Pick a time"><span class="dt-icon" aria-hidden="true">${ic('clock',18)}</span><input type="time" id="${id}_t" value="${(t||'').slice(0,5)}" onclick="openPicker(this)" aria-label="Time"></label>
     <button type="button" class="dt-clear" onclick="clearDT('${id}')" aria-label="Clear date and time" title="Clear">${ICON_X}</button>
   </div>`;
 }
@@ -331,7 +339,7 @@ function readDT(id){ const d = document.getElementById(id+'_d')?.value; if(!d) r
 function fmtDate(d){ if(!d) return '—'; const dt=new Date(d); if(isNaN(dt)) return '—'; return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) }
 function fmtDateTime(d){ if(!d) return '—'; const dt=new Date(d); if(isNaN(dt)) return '—'; return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' + dt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) }
 function nextPow2(n){ let p=1; while(p<n) p*=2; return p }
-const ICON_DL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+const ICON_DL = ic('download', 15);
 
 /* =========================
    DATA LAYER
@@ -604,6 +612,7 @@ function routeTo(hash){
     try{ const r = JSON.parse(sessionStorage.getItem('mg-resume') || 'null'); sessionStorage.removeItem('mg-resume');
       if(r && r.tid===m[1] && r.tab && r.tab!==currentTab && availableTabs(STORE.tournaments.find(t=>t.id===m[1])).some(x=>x[0]===r.tab)) switchTab(r.tab) }catch{}
   }
+  else if(/^p=/.test(h) && STORE.players.some(p=>p.id===h.slice(2))) navigate('player', h.slice(2));
   else if(['halloffame','players','leaderboard','tournaments','admin','dashboard','h2h'].includes(h)) navigate(h);
   else if(h==='reset') navigate('admin');
   history.replaceState(null, '', location.pathname);
@@ -1561,15 +1570,17 @@ function featuredTournament(){
 /* Page history for the Back button (and the browser/phone back gesture). */
 const NAV_STACK = [];
 let navHistoryOK = false;
-function navState(){ return {view: currentView, tid: currentTournamentId, tab: currentTab} }
-function sameState(a, b){ return a.view===b.view && (a.view!=='tournament-detail' || a.tid===b.tid) }
+function navState(){ return {view: currentView, tid: currentTournamentId, tab: currentTab, pid: currentPlayerId} }
+function sameState(a, b){ return a.view===b.view && (a.view!=='tournament-detail' || a.tid===b.tid) && (a.view!=='player' || a.pid===b.pid) }
+let currentPlayerId = null;
+function openPlayer(id){ if(STORE.players.some(p=>p.id===id)) navigate('player', id) }
 function goBack(fromPop){
   if(document.getElementById('modal').classList.contains('show')){ closeModal(); return }
   const prev = NAV_STACK.pop();
   if(!prev){ if(currentView!=='dashboard') navigate('dashboard', null, {replace:true}); return }
   if(!fromPop && navHistoryOK){ try{ history.back(); NAV_STACK.push(prev); return }catch{} }
   currentTab = prev.tab;
-  navigate(prev.view, prev.tid, {fromBack:true, tab:prev.tab});
+  navigate(prev.view, prev.view==='player' ? prev.pid : prev.tid, {fromBack:true, tab:prev.tab});
 }
 window.addEventListener('popstate', ()=>{ if(NAV_STACK.length || document.getElementById('modal').classList.contains('show')) goBack(true) });
 
@@ -1587,12 +1598,17 @@ function navigate(view, param, opts={}){
       view = 'tournament-detail';
       param = f.id;
     }
+  } else if(view==='h2h'){
+    // Opening Head to Head starts empty, except when a profile's Compare button picked the first player.
+    if(!opts.keep && !opts.fromBack && currentView!=='h2h'){ H2H.a = null; H2H.b = null }
+  } else if(view==='player'){
+    currentPlayerId = param;
   } else if(view==='tournament-detail'){
     if(opts.tab) currentTab = opts.tab;
     else if(param!==currentTournamentId){ currentTab='tab-overview'; selectedPlayerFilter=null; selectedGroup=null }
     currentTournamentId = param;
   }
-  const after = {view, tid: view==='tournament-detail' ? param : null};
+  const after = {view, tid: view==='tournament-detail' ? param : null, pid: view==='player' ? param : null};
   if(!opts.fromBack && !opts.replace && STORE.mode!=='pending' && !sameState(before, after)){
     NAV_STACK.push(before);
     if(NAV_STACK.length>40) NAV_STACK.shift();
@@ -1609,7 +1625,7 @@ function setHeader(crumb, title, back){
   document.getElementById('crumb').textContent = crumb;
   document.getElementById('pageTitle').textContent = title;
   const canBack = NAV_STACK.length>0 || (back && currentView!=='dashboard');
-  document.getElementById('backSlot').innerHTML = canBack ? `<button type="button" class="btn btn-secondary btn-icon back-btn" onclick="${NAV_STACK.length ? 'goBack()' : back}" aria-label="Go back" title="Go back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>` : '';
+  document.getElementById('backSlot').innerHTML = canBack ? `<button type="button" class="btn btn-secondary btn-icon back-btn" onclick="${NAV_STACK.length ? 'goBack()' : back}" aria-label="Go back" title="Go back">${ic('arrow-left',18)}</button>` : '';
 }
 
 function renderChrome(){
@@ -1618,7 +1634,7 @@ function renderChrome(){
   try{ const lg = STORE.settings?.logo; if(lg && /^https:/.test(lg) && lg.length<600) localStorage.setItem('mg-logo', lg) }catch{}
   const f = featuredTournament();
   const view = currentView;
-  const active = view==='tournament-detail' ? 'tournaments' : view;
+  const active = view==='tournament-detail' ? 'tournaments' : view==='player' ? 'players' : view;
   document.body.dataset.view = view;
   document.querySelectorAll('.nav-item, .bn-item').forEach(n=>{
     const on = n.dataset.view===active;
@@ -1672,7 +1688,7 @@ function pickSearch(kind, id){
   const inp = document.getElementById('globalSearch');
   closeSearchDrop();
   if(kind==='t'){ if(inp) inp.value = ''; navigate('tournament-detail', id) }
-  else if(kind==='p'){ playerQuery = STORE.players.find(p=>p.id===id)?.name || ''; if(inp) inp.value = playerQuery; navigate('players') }
+  else if(kind==='p'){ if(inp) inp.value = ''; openPlayer(id) }
   else { playerQuery = inp?.value || ''; navigate('players') }
 }
 function searchKey(e){
@@ -1695,10 +1711,36 @@ function healThirdMatches(){
   STORE.tournaments.forEach(t=>{ if(check(t)) fixed = true });
   if(fixed && isAdmin() && STORE.mode==='shared'){ const all = DB.get('tournaments'); all.forEach(check); DB.set('tournaments', all) }
 }
+/* Live updates redraw the page in place: keep the scroll position, sideways-scrolled rows, open
+   sections and the box being typed in, so nothing jumps while someone is reading or typing. */
+let lastRenderKey = '';
+function captureUI(){
+  const main = document.getElementById('main'); if(!main) return null;
+  const a = document.activeElement;
+  return {
+    y: window.scrollY,
+    x: [...main.querySelectorAll('.tabs, .adm-tabs, .lbx-wrap, .dt-row, .table-wrap, .ko-scroll, .bracket-wrap, [data-keep-x]')].map(el=>el.scrollLeft),
+    open: [...main.querySelectorAll('details')].map(d=>d.open),
+    focus: a && a.id && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? {id:a.id, v:a.value, s:a.selectionStart, e:a.selectionEnd} : null
+  };
+}
+function restoreUI(k){
+  const main = document.getElementById('main'); if(!k || !main) return;
+  main.querySelectorAll('.tabs, .adm-tabs, .lbx-wrap, .dt-row, .table-wrap, .ko-scroll, .bracket-wrap, [data-keep-x]').forEach((el,i)=>{ if(k.x[i]) el.scrollLeft = k.x[i] });
+  main.querySelectorAll('details').forEach((d,i)=>{ if(k.open[i]) d.open = true });
+  if(k.focus){ const el = document.getElementById(k.focus.id); if(el && el!==document.activeElement){ try{ el.value = k.focus.v; el.focus({preventScroll:true}); if(k.focus.s!=null) el.setSelectionRange(k.focus.s, k.focus.e) }catch{} } }
+  if(Math.abs(window.scrollY - k.y) > 2) window.scrollTo(0, k.y);
+}
 function rerender(){
   if(STORE.mode==='pending') return;
   try{ healThirdMatches() }catch(e){ console.warn(e) }
   try{ syncHofCompleted() }catch(e){ console.warn(e) }
+  const key = [currentView, currentTournamentId, currentPlayerId, currentTab].join('|');
+  const keep = key===lastRenderKey ? captureUI() : null;
+  lastRenderKey = key;
+  try{ renderView() }finally{ if(keep) restoreUI(keep) }
+}
+function renderView(){
   const view = currentView;
   if(view==='dashboard') renderDashboard();
   else if(view==='halloffame') renderHallOfFame();
@@ -1708,6 +1750,7 @@ function rerender(){
   else if(view==='leaderboard') renderLeaderboard();
   else if(view==='admin') renderAdmin();
   else if(view==='h2h') renderH2H();
+  else if(view==='player') renderPlayerProfile(currentPlayerId);
   renderChrome();
 }
 
@@ -1838,12 +1881,15 @@ function setHTML(el, html){ if(el && el._html!==html){ el.innerHTML = html; el._
 function renderSiteFoot(){
   const el = document.getElementById('siteFoot');
   if(!el) return;
+  const links = [['tournaments','Tournaments'],['leaderboard','Leaderboard'],['players','Players'],['halloffame','Hall of Fame'],['h2h','Head to Head']];
+  const soc = [...SOCIALS, {network:'Telegram', handle:'@MGefootballbot', url:TG_BOT_LINK, icon:TG_SVG}];
   setHTML(el, `
-    <div class="sf3">
-      <div class="sf3-brand">${communityMark(28)}<span class="sf3-name">${esc(commName())}</span></div>
-      <div class="sf3-links">${SOCIALS.map(x=>`<a class="sf3-link" href="${x.url}" target="_blank" rel="noopener noreferrer" aria-label="${x.network}: ${esc(x.handle)}" title="${x.network}">${x.icon}<span>${esc(x.handle)}</span></a>`).join('<i class="sf3-dot" aria-hidden="true"></i>')}</div>
-      <div class="sf3-motto">Play · Compete · Belong</div>
-    </div>`);
+    <div class="sf4">
+      <div class="sf4-brand">${communityMark(36)}<div><b>${esc(commName())}</b><span>Play · Compete · Belong</span></div></div>
+      <nav class="sf4-nav" aria-label="Footer">${links.map(([v,l])=>`<button type="button" onclick="navigate('${v}')">${l}</button>`).join('')}</nav>
+      <div class="sf4-soc">${soc.map(x=>`<a href="${x.url}" target="_blank" rel="noopener noreferrer" aria-label="${x.network}: ${esc(x.handle)}" title="${x.network} · ${esc(x.handle)}">${x.icon}</a>`).join('')}</div>
+    </div>
+    <div class="sf4-base"><span>© ${new Date().getFullYear()} ${esc(commName())}</span><span>Results update live</span></div>`);
 }
 
 function buildSheet(html, width){
@@ -2337,22 +2383,22 @@ function statusBadge(s){ return `<span class="badge badge-${esc(s)}">${esc(STATU
 const CODE_COLORS = ['#1463FF','#B45309','#0B1B3F','#7C3AED','#0F7A4A','#BE185D','#0E7490'];
 function tCode(t){ const words = String(t.name||'').split(/\s+/).filter(Boolean); const season = String(t.name||'').match(/season\s*(\d+)/i); if(season) return 'S'+season[1]; const c = words.filter(w=>/^[A-Za-z0-9]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase(); return c || 'MT' }
 function tColor(t){ return CODE_COLORS[[...String(t.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,0) % CODE_COLORS.length] }
-const ICON_X = '<svg class="i-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', ICON_LOCK = '<svg class="i-inline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>', ICON_WARN = '<svg class="i-inline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17.2v.1"/></svg>', ICON_CUP_TH = '<svg class="i-th" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3.5M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3.5M12 13.5v3.5M8.5 20h7M9.5 17h5"/></svg>';
+const ICON_X = ic('x',18,'i-x'), ICON_LOCK = ic('lock',15,'i-inline'), ICON_WARN = ic('triangle-alert',15,'i-inline'), ICON_CUP_TH = ic('trophy',20,'i-th');
 const ICON = {
-  users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.2a5 5 0 0 1 3 5.3"/></svg>',
-  trophy:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3.5M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3.5M12 13.5v3.5M8.5 20h7M9.5 17h5"/></svg>',
-  check:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></svg>',
-  clock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  ball:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 3.5v4M20.3 9.3l-4.7.8M3.7 9.3l4.7.8M7.2 19l2.6-4.7M16.8 19l-2.6-4.7"/></svg>',
-  goal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5V6.5l2.5-2h13l2.5 2v13"/><path d="M3 9h18M7.5 4.5v15M16.5 4.5v15M3 14h18"/></svg>',
-  calendar:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
-  alarm:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4 2.5 6M19.5 4l2 2"/></svg>',
-  arrow:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-  phone:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
-  image:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14.5" rx="2.5"/><circle cx="9" cy="10.5" r="1.8"/><path d="m20.5 16-4.5-4.5-8.5 8"/></svg>',
-  hofEmblem:'<svg width="48" height="48" viewBox="8 6 48 50" aria-hidden="true"><g fill="none" stroke="#FFF7DC" stroke-width="1.8" stroke-linecap="round"><path d="M25.5 52.0A21 21 0 0 1 23.5 12.8"/><path d="M38.5 52.0A21 21 0 0 0 40.5 12.8"/></g><g fill="#FFF7DC"><ellipse cx="42.7" cy="52.0" rx="5.6" ry="2.5" transform="rotate(-180 42.7 52.0)"/><ellipse cx="45.8" cy="41.5" rx="5.3" ry="2.3" transform="rotate(-96 45.8 41.5)"/><ellipse cx="55.1" cy="35.6" rx="4.9" ry="2.2" transform="rotate(-132 55.1 35.6)"/><ellipse cx="50.0" cy="26.9" rx="4.6" ry="2.1" transform="rotate(-48 50.0 26.9)"/><ellipse cx="52.2" cy="16.8" rx="4.3" ry="1.9" transform="rotate(-84 52.2 16.8)"/><ellipse cx="42.3" cy="15.6" rx="3.9" ry="1.8" transform="rotate(0 42.3 15.6)"/><ellipse cx="39.2" cy="9.7" rx="2.2" ry="4.2" transform="rotate(20 39.2 9.7)"/><ellipse cx="21.3" cy="52.0" rx="5.6" ry="2.5" transform="rotate(0 21.3 52.0)"/><ellipse cx="18.2" cy="41.5" rx="5.3" ry="2.3" transform="rotate(-84 18.2 41.5)"/><ellipse cx="8.9" cy="35.6" rx="4.9" ry="2.2" transform="rotate(-48 8.9 35.6)"/><ellipse cx="14.0" cy="26.9" rx="4.6" ry="2.1" transform="rotate(-132 14.0 26.9)"/><ellipse cx="11.8" cy="16.8" rx="4.3" ry="1.9" transform="rotate(-96 11.8 16.8)"/><ellipse cx="21.7" cy="15.6" rx="3.9" ry="1.8" transform="rotate(-180 21.7 15.6)"/><ellipse cx="24.8" cy="9.7" rx="2.2" ry="4.2" transform="rotate(-20 24.8 9.7)"/></g><path d="M32.0 19.5L34.7 26.8L42.5 27.1L36.4 31.9L38.5 39.4L32.0 35.1L25.5 39.4L27.6 31.9L21.5 27.1L29.3 26.8z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M27 53.5l5-2.6 5 2.6" fill="none" stroke="#FFF7DC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  cup:'<svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><path d="M17 12H9.5a1.5 1.5 0 0 0-1.5 1.5V18c0 7.2 5.4 12.6 12.4 13" fill="none" stroke="#E0A100" stroke-width="4" stroke-linecap="round"/><path d="M47 12h7.5a1.5 1.5 0 0 1 1.5 1.5V18c0 7.2-5.4 12.6-12.4 13" fill="none" stroke="#E0A100" stroke-width="4" stroke-linecap="round"/><path d="M16 7h32v15.5C48 32.2 40.8 40 32 40s-16-7.8-16-17.5V7z" fill="#F5B400"/><path d="M16 7h32v4H16z" fill="#FFCB2E"/><path d="M21.5 13v9c0 5.2 2.6 9.4 6.5 11.4" fill="none" stroke="#FFE68A" stroke-width="2.6" stroke-linecap="round"/><path d="M32 15.5l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z" fill="#FFF6D6"/><path d="M28.5 40h7l1.5 7h-10z" fill="#D18F00"/><rect x="21" y="47" width="22" height="6" rx="1.5" fill="#B07C00"/><rect x="17" y="53" width="30" height="5" rx="2" fill="#0B1B3F"/></svg>'
+  users:ic('users',22),
+  trophy:ic('trophy',22),
+  check:ic('circle-check',22),
+  clock:ic('clock',22),
+  ball:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 3.5v4M20.3 9.3l-4.7.8M3.7 9.3l4.7.8M7.2 19l2.6-4.7M16.8 19l-2.6-4.7"/></svg>',
+  goal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5V6.5l2.5-2h13l2.5 2v13"/><path d="M3 9h18M7.5 4.5v15M16.5 4.5v15M3 14h18"/></svg>',
+  calendar:ic('calendar',20),
+  alarm:ic('alarm-clock',20),
+  arrow:ic('arrow-right',16),
+  plus:ic('plus',16),
+  phone:ic('phone',14),
+  image:ic('image',16),
+  hofEmblem:ic('award',48).replace('<svg ','<svg style="color:#FFF7DC" '),
+  cup:ic('trophy',36,'ic-cup').replace('<svg ','<svg style="color:#E0A100" '),
 };
 async function copyText(text){
   try{ await navigator.clipboard.writeText(text); toast('Copied ' + text) }
@@ -2436,55 +2482,67 @@ function renderDashboard(){
   // Top 5 positions; everyone sharing the 5th place (or any place) is included.
   const ranked = rankPlayers(stats), cutRank = ranked[4]?.rank ?? Infinity;
   const topRows = ranked.filter(x=>x.rank<=cutRank).map(x=>`
-      <div class="row-grid top-row">${rankMark(x)}${renderAvatar(x.p,30)}<span class="row-name">${esc(x.p.name)}</span><span class="row-num muted">${x.s.tourneyWins ? `<span class="lbx-title">${x.s.tourneyWins}</span>` : '–'}</span><span class="row-num"><b>${x.s.pts}</b></span></div>`).join('') || `<div class="text-sm text-muted">No players yet.</div>`;
+      <div class="row-grid top-row" role="button" tabindex="0" onclick="openPlayer('${x.p.id}')" onkeydown="if(event.key==='Enter')openPlayer('${x.p.id}')">${rankMark(x)}${renderAvatar(x.p,30)}<span class="row-name">${esc(x.p.name)}</span><span class="row-num muted">${x.s.tourneyWins ? `<span class="lbx-title">${x.s.tourneyWins}</span>` : '–'}</span><span class="row-num"><b>${x.s.pts}</b></span></div>`).join('') || `<div class="text-sm text-muted">No players yet.</div>`;
   const hofLatest = hofAll().slice(0,4);
   const hofHtml = hofLatest.length ? hofLatest.map(h=>hofRow(h)).join('') : `<div class="empty" style="padding:24px 10px"><div class="empty-title" style="font-size:20px">No achievements yet</div><div class="text-sm">${admin?'Add titles and awards from the Hall of Fame page.':'Titles and awards will be listed here.'}</div></div>`;
 
+  // Tournament cards row: live and open first, then the latest finished ones.
+  const order = t => t.status==='active' ? 0 : t.status==='open' ? 1 : 2;
+  const rowTs = [...tourneys].filter(t=>t.status!=='draft').sort((a,b)=>order(a)-order(b) || String(b.completedAt||b.createdAt||'').localeCompare(String(a.completedAt||a.createdAt||''))).slice(0,6);
+  const tCard = t => {
+    const st = t.status==='active' ? ['live','Live'] : t.status==='open' ? ['open','Registration open'] : ['done','Finished'];
+    const w = frWinner(t), champ = t.status==='completed' ? (w ? (w.idx>=0 ? w.name : 'Level') : t.champion ? playerName(t.champion) : '') : '';
+    return `<button type="button" class="dt-card" onclick="navigate('tournament-detail','${t.id}')">
+      <span class="dt-card-top">${t.logo ? tournamentLogo(t, 44, 'on-color') : `<span class="code-tile" style="background:${tColor(t)}">${esc(tCode(t))}</span>`}<span class="dt-st ${st[0]}">${st[0]==='live'?'<i></i>':''}${st[1]}</span></span>
+      <b class="dt-card-n">${esc(t.name)}</b>
+      <span class="dt-card-m">${champ ? `${ic('trophy',14)}${esc(champ)}` : `${ic('users',14)}${(t.registrations||[]).length} players · ${esc(tFormat(t))}`}</span>
+    </button>`;
+  };
+  const tgCta = !TG_DISMISSED() ? `<section class="tg-cta" aria-label="Telegram bot">
+      <span class="tg-cta-ic">${TG_SVG}</span>
+      <div><b>Get your fixtures on Telegram</b><span>Fixtures, results, standings, deadlines and reminders from the MG bot. Needed to register for future tournaments.</span></div>
+      <a class="btn btn-tg" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer">Link Telegram</a>
+      <button type="button" class="tg-cta-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
+    </section>` : '';
+
   document.getElementById('main').innerHTML = `
-    <section class="hero ${STORE.cover?.image?'has-cover':''}" aria-label="Community banner" ${cssUrl(STORE.cover?.image) ? `style="--cover:${cssUrl(STORE.cover.image)}"` : ''}>
-      ${admin ? `<button type="button" class="hero-edit" onclick="openCoverModal()">${ICON.image}<span>${STORE.cover?.image?'Change cover':'Add cover picture'}</span></button>` : ''}
-      ${STORE.cover?.image ? '' : `<svg class="hero-art" viewBox="0 0 600 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-        <polygon points="260,0 340,0 200,260 120,260" fill="#1463FF"/>
-        <polygon points="360,0 400,0 260,260 220,260" fill="#3D8BFF" opacity="0.55"/>
-        <polygon points="430,0 600,0 600,260 290,260" fill="#122A5C"/>
-        <circle cx="500" cy="130" r="78" fill="none" stroke="#3D8BFF" stroke-width="2" opacity="0.6"/>
-        <line x1="500" y1="0" x2="500" y2="260" stroke="#3D8BFF" stroke-width="2" opacity="0.6"/>
-        <rect x="430" y="70" width="140" height="120" fill="none" stroke="#3D8BFF" stroke-width="2" opacity="0.35"/>
-        <circle cx="500" cy="130" r="5" fill="#3D8BFF"/>
-      </svg>`}
-      ${heroPill}
-      <div class="hero-title">${esc(commName())}</div>
-      ${commTag() ? `<div class="hero-sub">${esc(commTag())}</div>` : ''}
-      <div class="hero-actions">
-        ${f ? `<button type="button" class="btn btn-white" onclick="navigate('tournament-detail','${f.id}')">${f.name.length>26 ? 'View tournament' : `View ${esc(f.name)}`}</button>` : `<button type="button" class="btn btn-white" onclick="navigate('tournaments')">Browse tournaments</button>`}
-        <button type="button" class="btn btn-outline-navy" onclick="navigate('leaderboard')">Leaderboard</button>
+    <section class="dh ${STORE.cover?.image?'has-cover':''}" aria-label="Community banner" ${cssUrl(STORE.cover?.image) ? `style="--cover:${cssUrl(STORE.cover.image)}"` : ''}>
+      <span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>
+      ${admin ? `<button type="button" class="hero-edit" onclick="openCoverModal()">${ICON.image}<span>${STORE.cover?.image?'Change cover':'Add cover'}</span></button>` : ''}
+      <div class="dh-main">
+        <span class="dh-kicker">${esc(commName())}</span>
+        <h2 class="dh-title">Play<br>Compete<br><em>Belong</em></h2>
+        <p class="dh-sub">Tournaments, results and rankings for the MG eFootball community.</p>
+        <div class="dh-actions">
+          ${f ? `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournament-detail','${f.id}')">${f.status==='open' ? 'Register now' : 'Live tournament'}</button>` : `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournaments')">Browse tournaments</button>`}
+          <button type="button" class="btn btn-glass btn-lg" onclick="navigate('leaderboard')">Leaderboard</button>
+        </div>
       </div>
+      ${f ? (()=>{ const fx = f.fixtures||[], played = fx.filter(x=>hasScore(x.score1)&&hasScore(x.score2)).length;
+        const lv = f.status==='open' ? {tag:'Registration open', label:`${(f.registrations||[]).length} registered`, pct:null} : (()=>{ const kb = f.knockoutDrawn ? (f.knockoutBracket||[]) : [];
+          if(kb.length){ const r = kb.find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)) || kb.at(-1); const real = r.filter(m=>m && !m.isBye), done = real.filter(m=>m.winner).length; return {tag:r[0]?.round || 'Knockout', label:`${done}/${real.length} ties decided`, pct: real.length ? done/real.length : 0} }
+          return {tag: f.format==='league' ? 'League' : 'Group stage', label:`${played}/${fx.length} matches played`, pct: fx.length ? played/fx.length : 0} })();
+        const dl = f.status==='open' ? f.regDeadline : (f.knockoutDrawn ? null : f.groupDeadline);
+        return `<button type="button" class="dh-live" onclick="navigate('tournament-detail','${f.id}')">
+          <span class="dh-live-top"><span class="dh-live-pill ${f.status==='active'?'':'open'}"><i></i>${f.status==='active'?'Live now':'Open'}</span><span class="dh-live-stage">${esc(lv.tag)}</span></span>
+          <span class="dh-live-name">${f.logo ? tournamentLogo(f, 40, 'on-color') : ''}<b>${esc(f.name)}</b></span>
+          ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}
+          <span class="dh-live-meta"><span>${esc(lv.label)}</span>${dl ? `<span>${ic('clock',14)}${f.status==='open' ? 'Closes' : 'Deadline'} ${esc(fmtDate(dl))}</span>` : ''}</span>
+          <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
+        </button>`; })() : ''}
     </section>
     ${installBannerHTML()}
+    ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
 
-    <div class="grid grid-4">
-      ${statTile('users','tint-blue','Total players', STORE.players.length)}
-      ${statTile('trophy','tint-gold','Tournaments', tourneys.length)}
-      ${statTile('check','tint-green','Completed', completed.length)}
-      ${statTile('clock','tint-orange','Ongoing', live.length)}
-      ${statTile('ball','tint-purple','Matches played', totalMatches)}
-    </div>
-
-    <div class="grid grid-2">
-      <section class="card" aria-labelledby="ongoing-h" style="display:flex;flex-direction:column;gap:16px">
-        <h2 id="ongoing-h" class="card-title">${f && f.status==='open' ? 'Upcoming Tournament' : 'Ongoing Tournament'}</h2>
-        ${ongoing}
-      </section>
-      <section class="card" aria-labelledby="recent-h" style="display:flex;flex-direction:column;gap:10px">
-        <div class="card-head" style="margin-bottom:4px"><h2 id="recent-h" class="card-title">Recent Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all</button></div>
-        ${recentHtml}
-      </section>
-    </div>
-
+    <section class="dt-sec" aria-labelledby="dt-h">
+      <div class="dt-sec-h"><h2 id="dt-h" class="card-title">Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all</button></div>
+      ${rowTs.length ? `<div class="dt-row">${rowTs.map(tCard).join('')}</div>` : `<div class="card empty"><div class="empty-title">No tournaments yet</div>${admin?`<button class="btn btn-primary mt-16" onclick="openCreateTournament()">${ICON.plus} New tournament</button>`:''}</div>`}
+    </section>
+    ${tgCta}
     <div class="grid grid-2">
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
-        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Top Players</h2><button type="button" class="btn-link" onclick="navigate('leaderboard')">Leaderboard</button></div>
-        <div class="row-grid top-row row-head"><span>#</span><span></span><span>Player</span><span class="row-num">Titles</span><span class="row-num">PTS</span></div>
+        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Top players</h2><button type="button" class="btn-link" onclick="navigate('leaderboard')">Leaderboard</button></div>
+        <div class="row-grid top-row row-head"><span>#</span><span></span><span>Player</span><span class="row-num">Titles</span><span class="row-num">Pts</span></div>
         ${topRows}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
@@ -2493,6 +2551,8 @@ function renderDashboard(){
       </section>
     </div>`;
 }
+const TG_DISMISSED = () => { try{ return localStorage.getItem('mg-tg-cta')==='1' }catch{ return false } };
+function TG_DISMISS(){ try{ localStorage.setItem('mg-tg-cta','1') }catch{} document.querySelector('.tg-cta')?.remove() }
 
 /* Times shown to viewers. */
 function lastResultOf(t){
@@ -2514,7 +2574,7 @@ function whenText(iso){
   if(d.toDateString()===y.toDateString()) return `yesterday at ${hm}`;
   return fmtDateTime(iso);
 }
-const ICON_CLOCK_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+const ICON_CLOCK_SM = ic('clock',14);
 function updatedLine(parts){ const p = parts.filter(Boolean); return p.length ? `<div class="upd-line"><span class="upd-a">${ICON_CLOCK_SM}${p[0]}</span>${p.slice(1).map(x=>`<span class="upd-b">${x}</span>`).join('')}</div>` : '' }
 /* Leaderboard movement: compares with the table before the latest batch of results
    (everything entered within 3 hours of the newest result counts as one batch). */
@@ -2571,16 +2631,18 @@ function renderPlayers(){
   const gs = document.getElementById('globalSearch');
   if(gs && gs.value!==playerQuery) gs.value = playerQuery;
   document.getElementById('main').innerHTML = `
-    <div class="toolbar">
-      <span class="page-sub" id="playersCount"></span>
-      <div class="toolbar-actions">
-        ${playerQuery ? `<button type="button" class="btn btn-secondary" onclick="onGlobalSearch('');document.getElementById('globalSearch').value=''">Clear search</button>` : ''}
-        ${isAdmin() ? `<button type="button" class="btn btn-primary" onclick="openPlayerModal()">${ICON.plus} Add Player</button>` : ''}
+    <div class="pl-bar">
+      <label class="pl-search">${ic('search',18)}<input type="search" id="plSearch" placeholder="Search players" aria-label="Search players" autocomplete="off" value="${esc(playerQuery)}" oninput="playerQuery=this.value; filterPlayers()"></label>
+      <div class="seg-group" role="group" aria-label="Sort players">
+        ${[['az','A–Z'],['rank','Ranking'],['titles','Titles']].map(([k,l])=>`<button type="button" class="seg ${playerSort===k?'active':''}" aria-pressed="${playerSort===k}" onclick="playerSort='${k}'; renderPlayers()">${l}</button>`).join('')}
       </div>
+      ${isAdmin() ? `<button type="button" class="btn btn-primary" onclick="openPlayerModal()">${ic('user-plus',18)}<span>Add player</span></button>` : ''}
     </div>
-    <div class="grid grid-3" id="playersGrid"></div>`;
+    <div class="page-sub" id="playersCount"></div>
+    <div class="pl-grid" id="playersGrid"></div>`;
   filterPlayers();
 }
+let playerSort = 'az';
 
 /* A phone number that opens a Telegram chat with that number (7-digit numbers are Maldives, +960). */
 function telegramNumber(phone){
@@ -2617,48 +2679,173 @@ function playerTitlesBox(s, pid){
       ${titles.length ? `<ul>${titles.map(x=>`<li>${esc(x.name)}</li>`).join('')}</ul>` : `<p class="pc-none">No titles yet</p>`}
     </section>`;
 }
-const PC_EDIT = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-const PC_DEL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-/* Player card, same order for everyone: name, stats, titles, squad. */
-function renderPlayerCards(players, stats){
+const PC_EDIT = ic('square-pen',17);
+const PC_DEL = ic('trash-2',17);
+/* Player list: one compact row per player; tapping it opens the profile. */
+function renderPlayerCards(players, stats, rankOf){
   if(players.length===0) return `<div class="empty" style="grid-column:1/-1"><div class="empty-title">${playerQuery?'No matching players':'No players yet'}</div><div class="text-sm">${playerQuery?'Try a different name.':isAdmin()?'Add your first player to get started.':'Players will appear here once registered.'}</div></div>`;
-  const admin = isAdmin();
   return players.map(p=>{
-    const s = stats[p.id], ph = STORE.phones[p.id];
-    return `
-    <article class="player-card pc">
-      <header class="pc-head">
-        ${renderAvatar(p, 52)}
-        <div class="pc-id">
-          <div class="player-name">${esc(p.name)}</div>
-          ${admin ? (ph ? `<div class="phone-line">${ICON.phone}${telegramLink(ph)}<button type="button" class="btn-link" onclick="copyText('${esc(ph)}')" aria-label="Copy phone number">Copy</button></div>` : `<div class="phone-line muted">${ICON.phone}<span>No phone number</span></div>`) : ''}
-        </div>
-        ${admin ? `<div class="pc-actions">
-          <button type="button" class="btn btn-ghost btn-icon" onclick="openPlayerModal('${p.id}')" aria-label="Edit ${esc(p.name)}">${PC_EDIT}</button>
-          <button type="button" class="btn btn-ghost btn-icon" onclick="deletePlayer('${p.id}')" style="color:var(--danger-ink)" aria-label="Delete ${esc(p.name)}">${PC_DEL}</button>
-        </div>` : ''}
-      </header>
-      <div class="player-stats">
-        <div><div class="player-stat-val">${s.matches}</div><div class="player-stat-lbl">Played</div></div>
-        <div><div class="player-stat-val">${s.wins}</div><div class="player-stat-lbl">Wins</div></div>
-        <div><div class="player-stat-val">${s.gf}</div><div class="player-stat-lbl">Goals</div></div>
-        <div><div class="player-stat-val pc-rate">${s.winPct}%</div><div class="player-stat-lbl">Win rate</div></div>
-      </div>
-      ${playerTitlesBox(s, p.id)}
-      ${squadChipHTML(p)}
-    </article>`}).join('');
+    const s = stats[p.id], r = rankOf[p.id];
+    const titles = playerAllTitles(p.id, s).length;
+    return `<button type="button" class="pl-row" onclick="openPlayer('${p.id}')">
+      ${renderAvatar(p, 48)}
+      <span class="pl-main"><b>${esc(p.name)}</b><span>${s.matches} played · ${s.wins} wins${titles ? ` · <i class="pl-t">${ic('trophy',12)}${titles}</i>` : ''}</span></span>
+      <span class="pl-side">${r && s.pts>0 ? `<b>#${r}</b><span>${s.pts} pts</span>` : `<span>Unranked</span>`}</span>
+      ${ic('chevron-right',18,'pl-chev')}
+    </button>`}).join('');
 }
 
 function filterPlayers(){
   const q = playerQuery.trim().toLowerCase();
+  const stats = calculateAllStats(), ranked = rankPlayers(stats), rankOf = {};
+  ranked.forEach(x=>{ rankOf[x.p.id] = x.rank });
   // A–Z by name, ignoring the shared "MG " prefix and letter case.
   const sortKey = n => String(n||'').replace(/^mg\s+/i,'').toLowerCase();
-  const players = STORE.players.filter(p=>p.name.toLowerCase().includes(q)).sort((a,b)=>sortKey(a.name).localeCompare(sortKey(b.name)));
+  let players = STORE.players.filter(p=>p.name.toLowerCase().includes(q));
+  if(playerSort==='rank') players.sort((a,b)=>(stats[b.id].pts>0)-(stats[a.id].pts>0) || rankOf[a.id]-rankOf[b.id]);
+  else if(playerSort==='titles') players.sort((a,b)=>playerAllTitles(b.id, stats[b.id]).length-playerAllTitles(a.id, stats[a.id]).length || rankOf[a.id]-rankOf[b.id]);
+  else players.sort((a,b)=>sortKey(a.name).localeCompare(sortKey(b.name)));
   const grid = document.getElementById('playersGrid');
   if(!grid) return;
-  grid.innerHTML = renderPlayerCards(players, calculateAllStats());
+  grid.innerHTML = renderPlayerCards(players, stats, rankOf);
   const c = document.getElementById('playersCount');
-  if(c) c.textContent = q ? `${players.length} of ${STORE.players.length} players match "${playerQuery.trim()}"` : `${STORE.players.length} players · stats update from tournament results`;
+  if(c) c.textContent = q ? `${players.length} of ${STORE.players.length} players match "${playerQuery.trim()}"` : `${STORE.players.length} players · tap a player to see their profile`;
+}
+
+/* =========================
+   PLAYER PROFILE: details, stats, form, recent finishes, titles.
+   ========================= */
+/* How a player finished in one tournament: {label, tone} where tone is gold/silver/bronze/live/plain. */
+function playerFinish(t, pid){
+  if(t.status==='open') return {label:'Registered', tone:'plain'};
+  if(t.status==='draft') return null;
+  if(isFriendly(t) && frMode(t)==='vs'){
+    const mine = frTeamOf(t, pid), w = t.status==='completed' ? frWinner(t) : null, team = mine>=0 ? frTeamName(t, mine) : 'Friendly';
+    if(!w) return {label: t.status==='active' ? `${team} · playing` : team, tone: t.status==='active' ? 'live' : 'plain'};
+    return w.idx===mine ? {label:`Won with ${team}`, tone:'gold'} : {label: w.idx<0 ? `${team} · drawn` : `${team} · lost`, tone:'plain'};
+  }
+  const pl = isFriendly(t) ? friendlyPlacings(t) : decidedPlacings(t);
+  if(pl){
+    if(pl.champion===pid) return {label:'Champion', tone:'gold'};
+    if(pl.runner_up===pid) return {label:'Runner-up', tone:'silver'};
+    if(pl.third===pid) return {label:'3rd place', tone:'bronze'};
+    if(pl.fourth===pid) return {label:'4th place', tone:'plain'};
+  }
+  const live = t.status==='active';
+  let lastRound = '', out = false, alive = false;
+  (t.knockoutBracket||[]).forEach(round=>round.forEach(m=>{
+    if(!m || m.isBye || (m.team1!==pid && m.team2!==pid)) return;
+    lastRound = m.round || lastRound;
+    if(m.winner && m.winner!==pid && m.team1 && m.team2) out = true;
+    alive = !m.winner;
+  }));
+  if(lastRound) return out ? {label:`Out in the ${lastRound}`, tone:'plain'} : {label: live ? `Playing the ${lastRound}` : lastRound, tone: live ? 'live' : 'plain'};
+  const g = (t.groupData||[]).find(g=>g.players.some(x=>x.playerId===pid));
+  if(g){
+    const pos = computeStandings(t, g).findIndex(r=>r.playerId===pid) + 1;
+    const where = t.format==='league' ? 'League' : `Group ${g.name}`;
+    return {label: pos ? `${where} · ${ordinalN(pos)}` : where, tone: live && !t.knockoutDrawn ? 'live' : 'plain'};
+  }
+  return live ? {label:'In progress', tone:'live'} : {label:'Took part', tone:'plain'};
+}
+const ordinalN = n => n + (n%100>=11 && n%100<=13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10] || 'th'));
+/* Last results, newest first: W / D / L with score and opponent. Knockout ties count once. */
+function playerForm(pid, n=5){
+  const out = [];
+  STORE.tournaments.forEach(t=>{
+    (t.fixtures||[]).forEach(f=>{
+      if(!realResult(f) || (f.team1!==pid && f.team2!==pid)) return;
+      const me1 = f.team1===pid, a = me1 ? f.score1 : f.score2, b = me1 ? f.score2 : f.score1;
+      out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
+    });
+    (t.knockoutBracket||[]).flat().forEach(m=>{
+      if(!m || m.isBye || !m.winner || !m.team1 || !m.team2 || (m.team1!==pid && m.team2!==pid)) return;
+      const r = koResult(t, m), me1 = m.team1===pid;
+      out.push({at:String(m.scoredAt||t.completedAt||''), r: m.winner===pid ? 'W' : 'L', s: r.total ? `${me1?r.total[0]:r.total[1]}–${me1?r.total[1]:r.total[0]}` : '', opp: me1 ? m.team2 : m.team1, t, ko:m.round});
+    });
+  });
+  return out.sort((x,y)=>y.at.localeCompare(x.at)).slice(0, n);
+}
+const TG_LINKED = {ids:null, at:0};
+async function loadTgLinked(force){
+  if(!AUTH.sb || (!force && Date.now()-TG_LINKED.at < 60000)) return TG_LINKED.ids;
+  try{ const {data, error} = await AUTH.sb.rpc('tg_linked_ids'); if(!error){ TG_LINKED.ids = new Set((data||[]).map(x=>typeof x==='string' ? x : x.tg_linked_ids || x.player_id)); TG_LINKED.at = Date.now() } }catch{}
+  return TG_LINKED.ids;
+}
+function tgStatusHTML(pid){
+  const linked = TG_LINKED.ids ? TG_LINKED.ids.has(pid) : null;
+  if(linked) return `<div class="tg-state on">${TG_SVG}<span><b>Telegram linked</b><small>Fixtures, results and reminders arrive on Telegram</small></span></div>`;
+  return `<div class="tg-state">${TG_SVG}<span><b>${linked===false ? 'Telegram not linked' : 'Telegram'}</b><small>Link once to get fixtures, results, standings and deadlines from the bot</small></span><a class="btn btn-tg" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer">Link Telegram</a></div>`;
+}
+function renderPlayerProfile(pid){
+  const p = STORE.players.find(x=>x.id===pid);
+  if(!p){ setHeader('Players', 'Player'); document.getElementById('main').innerHTML = `<div class="card empty"><div class="empty-title">Player not found</div><button class="btn btn-primary mt-16" onclick="navigate('players')">All players</button></div>`; return }
+  setHeader('Players', 'Player profile', "navigate('players')");
+  if(!TG_LINKED.ids || Date.now()-TG_LINKED.at > 60000) loadTgLinked().then(()=>{ if(currentView==='player' && currentPlayerId===pid){ const el = document.getElementById('ppTg'); if(el) el.innerHTML = tgStatusHTML(pid) } });
+  const stats = calculateAllStats(), s = stats[pid], ranked = rankPlayers(stats), me = ranked.find(x=>x.p.id===pid);
+  const admin = isAdmin(), ph = STORE.phones[pid];
+  const titles = playerAllTitles(pid, s);
+  const form = playerForm(pid, 5);
+  const gd = s.gf - s.ga;
+  const ts = STORE.tournaments.filter(t=>t.status!=='draft' && (t.registrations||[]).some(r=>r.playerId===pid))
+    .sort((a,b)=>String(b.completedAt||b.startDateTime||b.createdAt||'').localeCompare(String(a.completedAt||a.startDateTime||a.createdAt||'')));
+  const finishes = ts.map(t=>({t, f:playerFinish(t, pid)})).filter(x=>x.f);
+  const best = finishes.filter(x=>x.f.label==='Champion').length;
+  const stat = (v,l,cls='') => `<div class="pp-stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  document.getElementById('main').innerHTML = `
+    <section class="pp-hero">
+      ${renderAvatar(p, 96)}
+      <div class="pp-id">
+        <h2 class="pp-name">${esc(p.name)}</h2>
+        <div class="pp-tags">
+          ${me && s.pts>0 ? `<span class="pp-tag rank">${ic('chart-column',14)}#${me.rank} in the standings</span>` : `<span class="pp-tag">Unranked</span>`}
+          <span class="pp-tag">${ic('trophy',14)}${titles.length} title${titles.length===1?'':'s'}</span>
+          <span class="pp-tag">${ic('calendar',14)}${ts.length} tournament${ts.length===1?'':'s'}</span>
+        </div>
+      </div>
+      <div class="pp-actions">
+        <button type="button" class="btn btn-secondary" onclick="H2H.a='${pid}'; H2H.b=null; navigate('h2h', null, {keep:true})">${ic('swords',18)}<span>Compare</span></button>
+        ${admin ? `<button type="button" class="btn btn-secondary btn-icon" onclick="openPlayerModal('${pid}')" aria-label="Edit ${esc(p.name)}" title="Edit">${PC_EDIT}</button><button type="button" class="btn btn-secondary btn-icon danger" onclick="deletePlayer('${pid}')" aria-label="Delete ${esc(p.name)}" title="Delete">${PC_DEL}</button>` : ''}
+      </div>
+    </section>
+
+    <section class="card pp-card">
+      <h3 class="pp-h">Stats</h3>
+      <div class="pp-stats">
+        ${stat(s.pts,'Points','hl')}${stat(s.matches,'Played')}${stat(s.wins,'Won')}${stat(s.draws,'Drawn')}${stat(s.losses,'Lost')}
+        ${stat(Math.round(parseFloat(s.winPct))+'%','Win rate')}${stat(s.gf,'Scored')}${stat(s.ga,'Conceded')}${stat((gd>0?'+':'')+gd,'Goal diff')}${stat(titles.length,'Titles')}
+      </div>
+      ${form.length ? `<div class="pp-form"><span class="pp-form-l">Last ${form.length}</span>${form.map(x=>`<span class="frm ${x.r}" title="${esc(x.s)} vs ${esc(playerName(x.opp))} · ${esc(x.t.name)}">${x.r}</span>`).join('')}</div>` : ''}
+    </section>
+
+    <div class="pp-cols">
+      <section class="card pp-card">
+        <h3 class="pp-h">Recent tournaments</h3>
+        ${finishes.length ? `<ol class="pp-fin">${finishes.slice(0,8).map(({t,f})=>`<li><button type="button" onclick="navigate('tournament-detail','${t.id}')">
+            ${t.logo ? tournamentLogo(t, 40) : `<span class="code-tile sm" style="background:${tColor(t)}">${esc(tCode(t))}</span>`}
+            <span class="pp-fin-t"><b>${esc(t.name)}</b><small>${esc(fmtDate(t.completedAt||t.startDateTime||t.date||t.createdAt))}</small></span>
+            <span class="fin-badge ${f.tone}">${f.tone==='gold'||f.tone==='silver'||f.tone==='bronze' ? ic(f.tone==='gold'?'trophy':'medal',14) : ''}${esc(f.label)}</span>
+          </button></li>`).join('')}</ol>${finishes.length>8 ? `<div class="text-xs text-muted" style="margin-top:8px">Showing the latest 8 of ${finishes.length}.</div>` : ''}`
+          : `<div class="st-empty">${esc(p.name)} hasn't played in a tournament yet.</div>`}
+      </section>
+      <div class="pp-side">
+        <section class="card pp-card">
+          <h3 class="pp-h">Titles</h3>
+          ${titles.length ? `<ul class="pp-titles">${titles.map(x=>`<li>${ic('trophy',16)}<span><b>${esc(x.name)}</b>${x.org ? `<small>${esc(x.org)}</small>` : ''}</span></li>`).join('')}</ul>` : `<div class="st-empty">No titles yet</div>`}
+          ${s.tourneyRunnerUp || s.tourneyThird ? `<div class="pp-podiums">${s.tourneyRunnerUp ? `<span>${ic('medal',14)}${s.tourneyRunnerUp}× runner-up</span>` : ''}${s.tourneyThird ? `<span>${ic('medal',14)}${s.tourneyThird}× 3rd place</span>` : ''}</div>` : ''}
+        </section>
+        <section class="card pp-card">
+          <h3 class="pp-h">Details</h3>
+          <dl class="pp-dl">
+            <div><dt>Joined</dt><dd>${p.createdAt ? esc(fmtDate(p.createdAt)) : '—'}</dd></div>
+            <div><dt>Best finish</dt><dd>${best ? `Champion ×${best}` : finishes.some(x=>x.f.label==='Runner-up') ? 'Runner-up' : finishes.some(x=>x.f.tone==='bronze') ? '3rd place' : '—'}</dd></div>
+            ${admin ? `<div><dt>Phone</dt><dd>${ph ? `${telegramLink(ph)} <button type="button" class="btn-link" onclick="copyText('${esc(ph)}')">Copy</button>` : '<span class="text-muted">Not added</span>'}</dd></div>` : ''}
+          </dl>
+          ${squadChipHTML(p)}
+          <div id="ppTg">${tgStatusHTML(pid)}</div>
+        </section>
+      </div>
+    </div>`;
 }
 
 const IMG_SIZES = {
@@ -2740,7 +2927,7 @@ async function deletePlayer(id){
   if(!ok) return;
   DB.set('players', DB.get('players').filter(x=>x.id!==id));
   if(STORE.phones[id]) setPhone(id, '');
-  rerender();
+  if(currentView==='player') navigate('players', null, {replace:true}); else rerender();
   toast('Player deleted');
 }
 
@@ -3615,7 +3802,7 @@ function reportCutoffText(t){
 function deadlineRulesHTML(t){
   return `<li>Any match not played by the deadline is counted as <b>0–0 with no points</b> for either player.</li>
     <li>If your opponent doesn't play your match, inform an admin <b>${esc(reportCutoffText(t))}</b>. Reports after that won't be accepted.</li>
-    <li>A player who doesn't play gets a <b>1–0 loss</b>: the win goes to their opponent.</li>`;
+    <li>A player who avoids a match on purpose gets a <b>3–0 loss</b>: the win goes to their opponent.</li>`;
 }
 function tournamentIntro(t){
   const hasStandings = t.format==='group_knockout' || t.format==='league';
@@ -3648,12 +3835,24 @@ function tournamentIntro(t){
    PRIZE ICONS (community-wide): a number, an emoji or a small picture for champion, runner-up and third place.
    ========================= */
 const PRIZE_SLOTS = [['gold','1','Champion'],['silver','2','Runner-up'],['bronze','3','Third place']];
-const PRIZE_PRESETS = {gold:['1','🏆','🥇','👑','💰','⭐'], silver:['2','🥈','🏅','💰','⭐','🎁'], bronze:['3','🥉','🏅','💰','⭐','🎁']};
-function prizeIcon(cls){ const v = STORE.settings?.prizeIcons?.[cls]; return typeof v==='string' && v.trim() ? v : '' }
+/* Prize icons are a number, an icon from the app's set (stored as "i:<name>"), a short text or a picture.
+   Emoji saved before icons existed are shown as the matching icon. */
+const PRIZE_PRESETS = {gold:['1','i:trophy','i:medal','i:crown','i:coins','i:star'], silver:['2','i:medal','i:award','i:coins','i:star','i:gift'], bronze:['3','i:medal','i:award','i:coins','i:star','i:gift']};
+const EMOJI_ICON = {'🏆':'trophy','🥇':'medal','🥈':'medal','🥉':'medal','🏅':'medal','👑':'crown','💰':'coins','⭐':'star','🌟':'star','🎁':'gift','💎':'gem','🎖️':'award','🎖':'award'};
+const hasEmoji = v => /\p{Extended_Pictographic}/u.test(String(v||''));
+function prizeIcon(cls){
+  let v = STORE.settings?.prizeIcons?.[cls];
+  if(typeof v!=='string' || !v.trim()) return '';
+  v = v.trim();
+  if(EMOJI_ICON[v]) return 'i:'+EMOJI_ICON[v];
+  if(hasEmoji(v)){ const k = Object.keys(EMOJI_ICON).find(e=>v.includes(e)); return k ? 'i:'+EMOJI_ICON[k] : '' }
+  return v;
+}
+function prizeFace(v, n){ return /^i:[a-z0-9-]+$/.test(v||'') ? ic(v.slice(2), 22) : esc(v || n) }
 function prizeIconHTML(cls, n){
   const v = prizeIcon(cls);
   if(v && isImgSrc(v)) return `<div class="prize-medal has-img"><img src="${esc(v)}"${imgAttrs(v)} alt=""></div>`;
-  return `<div class="prize-medal${v && v!==n && !/^\d$/.test(v) ? ' is-emoji' : ''}">${esc(v || n)}</div>`;
+  return `<div class="prize-medal${v && v!==n && !/^\d$/.test(v) && !v.startsWith('i:') ? ' is-text' : ''}">${prizeFace(v, n)}</div>`;
 }
 let PRIZE_DRAFT = {};
 function openPrizeIconsModal(){
@@ -3663,7 +3862,7 @@ function openPrizeIconsModal(){
   openModal(`
     <div class="modal-head"><div class="modal-title">Prize icons</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:18px">
-      <div class="page-sub">Shown on the prize cards of every tournament. Pick a number or emoji, type your own, or upload a small picture (a square PNG with a clear background works best).</div>
+      <div class="page-sub">Shown on the prize cards of every tournament. Pick a number or an icon, type a short text, or upload a small picture (a square PNG with a clear background works best).</div>
       <div id="prizeIconRows">${prizeIconRows()}</div>
     </div>
     <div class="modal-foot">
@@ -3677,13 +3876,13 @@ function prizeIconRows(){
     return `<fieldset class="prize-icon-edit ${cls}">
       <legend>${label}</legend>
       <div class="pie-main">
-        <span class="prize-card ${cls}" style="padding:0;border:0;box-shadow:none;background:none">${img ? `<div class="prize-medal has-img"><img src="${esc(v)}" alt=""></div>` : `<div class="prize-medal${/^\d$/.test(v)?'':' is-emoji'}">${esc(v)}</div>`}</span>
+        <span class="prize-card ${cls}" style="padding:0;border:0;box-shadow:none;background:none">${img ? `<div class="prize-medal has-img"><img src="${esc(v)}" alt=""></div>` : `<div class="prize-medal${/^\d$/.test(v)||String(v).startsWith('i:')?'':' is-text'}">${prizeFace(v)}</div>`}</span>
         <div class="pie-presets" role="group" aria-label="${label} icon">
-          ${PRIZE_PRESETS[cls].map(x=>`<button type="button" class="pie-chip ${x===v?'active':''}" aria-pressed="${x===v}" onclick="setPrizeIcon('${cls}','${x}')">${x}</button>`).join('')}
+          ${PRIZE_PRESETS[cls].map(x=>`<button type="button" class="pie-chip ${x===v?'active':''}" aria-pressed="${x===v}" onclick="setPrizeIcon('${cls}','${x}')" aria-label="${x.startsWith('i:') ? x.slice(2) : 'Number '+x}">${prizeFace(x)}</button>`).join('')}
         </div>
       </div>
       <div class="pie-own">
-        <input class="form-input" maxlength="4" placeholder="Own text or emoji" aria-label="${label} icon text" value="${img || PRIZE_PRESETS[cls].includes(v) ? '' : esc(v)}" oninput="if(this.value.trim()) setPrizeIcon('${cls}', this.value.trim(), true)">
+        <input class="form-input" maxlength="4" placeholder="Own text, e.g. 1st" aria-label="${label} icon text" value="${img || PRIZE_PRESETS[cls].includes(v) ? '' : esc(v)}" oninput="this.value=this.value.replace(/\p{Extended_Pictographic}|\uFE0F/gu,''); if(this.value.trim()) setPrizeIcon('${cls}', this.value.trim(), true)">
         <label class="btn btn-secondary btn-sm pie-upload">${ICON.image} ${img ? 'Replace picture' : 'Upload picture'}<input type="file" accept="image/*" hidden onchange="onPrizeIconFile('${cls}', this)"></label>
       </div>
     </fieldset>`;
@@ -3693,7 +3892,7 @@ function setPrizeIcon(cls, v, typing){
   PRIZE_DRAFT[cls] = v;
   if(typing){
     document.querySelectorAll(`.prize-icon-edit.${cls} .pie-chip`).forEach(b=>{ b.classList.toggle('active', b.textContent===v); b.setAttribute('aria-pressed', b.textContent===v) });
-    const m = document.querySelector(`.prize-icon-edit.${cls} .prize-medal`); if(m){ m.className = 'prize-medal' + (/^\d$/.test(v)?'':' is-emoji'); m.textContent = v }
+    const m = document.querySelector(`.prize-icon-edit.${cls} .prize-medal`); if(m){ m.className = 'prize-medal' + (/^\d$/.test(v)||v.startsWith('i:')?'':' is-text'); m.innerHTML = prizeFace(v) }
     return;
   }
   document.getElementById('prizeIconRows').innerHTML = prizeIconRows();
@@ -4302,7 +4501,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
       <div class="flex-between no-export">
         <span class="page-sub">${played} of ${fixtures.length} matches played${(()=>{ const lr = lastResultOf(t); return lr ? `<br><span class="upd-inline">${ICON_CLOCK_SM} Last result ${whenText(lr.at)}: ${esc(playerName(lr.a))} ${lr.s} ${esc(playerName(lr.b))}</span>` : '' })()}</span>
         <label class="search-box" for="fx-search" style="width:240px;height:40px;border-radius:10px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           <input id="fx-search" type="search" placeholder="Search player…" aria-label="Search fixtures by player" value="${esc(fixtureQuery)}" oninput="setFixtureQuery('${t.id}', this.value)">
         </label>
         <button type="button" class="export-btn" onclick="exportAsJPEG('fixturesExport','${slug(t.name)}_fixtures')">${ICON_DL} ${t.format==='league' ? 'Export fixtures' : currentGroup(t) && currentGroup(t)!=='*' ? `Export Group ${esc(currentGroup(t))} fixtures` : 'Export fixtures · each group separately'}</button>
@@ -4356,7 +4555,7 @@ function statRank(rows, val, desc=true){
   return list;
 }
 /* Stat icons: one consistent line set (24px grid, 1.9 stroke), shown white on a coloured tile. */
-const SI = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SI = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const STAT_ICON = {
   goals: SI('<path d="M3 20V6l4-2h10l4 2v14"/><path d="M3 9h18M7 4v16M17 4v16M3 14h18"/><circle cx="12" cy="17" r="2.6" fill="#FFFFFF" stroke="none"/>'),
   shield: SI('<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/>'),
@@ -4550,7 +4749,7 @@ function enterSaves(fn){
     e.preventDefault(); fn();
   });
 }
-const ICON_CLEAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const ICON_CLEAR = ic('x',15);
 async function clearFixtureResult(tid, fid){
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid), f = t?.fixtures?.find(x=>x.id===fid); if(!f) return;
@@ -5578,12 +5777,12 @@ const HOF_TYPES = {
   champion:{label:'Champion', medal:'1', cls:'gold'},
   runner_up:{label:'Runner-up', medal:'2', cls:'silver'},
   third:{label:'Third place', medal:'3', cls:'bronze'},
-  award:{label:'Award', medal:'★', cls:'award'}
+  award:{label:'Award', medal:'', cls:'award'}
 };
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 /* Placement badge used across the app: a metallic disc (gold, silver, bronze, or purple for awards)
    with the place number in the display font. Same look as the leaderboard position badges. */
-const STAR_SVG = '<svg viewBox="0 0 24 24" width="55%" height="55%" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z" fill="currentColor"/></svg>';
+const STAR_SVG = ic('star',13);
 function medalHTML(cls, label, size=32){
   const name = HOF_TYPES[cls==='gold'?'champion':cls==='silver'?'runner_up':cls==='bronze'?'third':'award']?.label || '';
   return `<span class="rk rk-${cls} rk-sz" style="--s:${size}px" role="img" aria-label="${esc(name)}">${cls==='award' ? STAR_SVG : esc(label)}</span>`;
@@ -5601,7 +5800,7 @@ function hofDate(h){ if(!h.date) return ''; const [y,m] = String(h.date).split('
 const HOF_OUR_ORG = 'MG';
 function hofOrg(h){ return h.organizer==='other' ? (h.organizerName || 'Other organiser') : HOF_OUR_ORG }
 function hofKey(h){ return h.playerId || 'name:'+String(h.playerName||'').toLowerCase() }
-const HOF_ICON = {gold:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3.5M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3.5M12 13.5v3.5M8.5 20h7M9.5 17h5"/></svg>'};
+const HOF_ICON = {gold:ic('trophy',20)};
 function hofBadge(h){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award;
   return `<span class="hf-badge ${t.cls}" role="img" aria-label="${esc(hofTitle(h))}">${t.cls==='gold' ? HOF_ICON.gold : t.cls==='award' ? STAR_SVG : t.medal}</span>`;
@@ -5617,8 +5816,8 @@ function hofRow(h){
   </div>`;
 }
 
-const EDIT_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
-const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const EDIT_SVG = ic('square-pen',17);
+const TRASH_SVG = ic('trash-2',17);
 /* One Hall of Fame line: result badge, player, tournament (national ones show who organised it), month. */
 function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
@@ -5887,55 +6086,42 @@ function exportHofSheet(){
 function renderLeaderboard(){
   const stats = calculateAllStats();
   const enriched = rankPlayers(stats);
-  const moves = rankMoves(enriched); enriched.forEach(x=>{ x.move = moves[x.p.id] || 0 });
-  const nUp = enriched.filter(x=>x.move>0).length, nDown = enriched.filter(x=>x.move<0).length;
   const totalMatches = Math.round(enriched.reduce((s,x)=>s+x.s.matches,0)/2);
   const totalGoals = enriched.reduce((s,x)=>s+x.s.gf,0);
   const podium = [1,2,3].map(r=>enriched.filter(x=>x.rank===r && x.s.pts>0)).filter(g=>g.length);
+  const newest = latestBatchCutoff()?.newest;
   setHeader('Community', 'Leaderboard');
   document.getElementById('main').innerHTML = `
-    <div class="grid grid-4">
-      ${statTile('users','tint-blue','Players', STORE.players.length)}
-      ${statTile('ball','tint-purple','Matches played', totalMatches)}
-      ${statTile('goal','tint-green','Goals scored', totalGoals)}
-      ${statTile('trophy','tint-gold','Completed', STORE.tournaments.filter(t=>t.status==='completed').length)}
-    </div>
-    ${podium.length ? `<section class="lb-podium" aria-label="Top three positions">${podium.map(lbPodCard).join('')}</section>` : ''}
+    ${statStrip([['users','Players', STORE.players.length], ['circle-dot','Matches', totalMatches], ['goal','Goals', totalGoals], ['trophy','Finished', STORE.tournaments.filter(t=>t.status==='completed').length]])}
+    ${podium.length ? `<section class="lb3" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
     <section id="leaderboardExport" class="card lb-card" aria-label="Community leaderboard">
       <div class="lb-card-head">
-        <div><h2 class="card-title">All-time ranking</h2><div class="flex gap-8" style="align-items:center;flex-wrap:wrap;margin-top:4px">${STORE.mode==='shared' ? `<span class="admin-indicator live-indicator">Live</span>` : ''}<span class="page-sub">Ranked by total points · updates as results are saved</span></div>
-          ${updatedLine([moves.__newest ? `Last updated ${whenText(moves.__newest)}` : '', (nUp||nDown) ? `<span class="mv-sum">${moveBadge(1).replace('>1<','><')} ${nUp} up · ${moveBadge(-1).replace('>1<','><')} ${nDown} down since the latest results</span>` : ''])}</div>
-        <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL} Export leaderboard</button>
+        <div><h2 class="card-title">Standings</h2>${newest ? `<div class="lb-upd">${ic('clock',14)}Updated ${whenText(newest)}</div>` : ''}</div>
+        <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL}<span>Export</span></button>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
-      ${lbLegend()}
-      <div class="table-hint">Turn your phone sideways to see draws, losses, goals for and against, goal difference and titles.</div>
     </section>`;
 }
+/* A slim row of community numbers: icon, value, label. */
+function statStrip(items){
+  return `<div class="stat-strip">${items.map(([i,l,v])=>`<div class="ss-item">${ic(i,18)}<b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+}
 const ORDINAL = {1:'1st', 2:'2nd', 3:'3rd'};
+/* One place on the podium strip (2nd · 1st · 3rd side by side). Shared places show everyone on those points. */
 function lbPodCard(group){
   const r = group[0].rank, m = MEDAL_BY_RANK[r], lead = group[0], n = group.length;
-  const stat = (v,l) => `<span><b>${v}</b>${l}</span>`;
-  const head = `<div class="lb-pod-top"><span class="lb-pod-pos">${rankBadge(r, m)}${ORDINAL[r]}${n>1?' <i>· shared</i>':''}</span><span class="lb-pod-pts"><b>${lead.s.pts}</b><span>PTS</span></span></div>`;
-  if(n===1) return `<div class="lb-pod p${r} ${m}">
-    ${head}
-    <div class="lb-pod-who">${renderAvatar(lead.p, 52)}<div class="lb-pod-name">${esc(lead.p.name)} ${moveBadge(lead.move)}</div></div>
-    <div class="lb-pod-stats">${stat(lead.s.wins,'W')}${stat(lead.s.draws,'D')}${stat(lead.s.losses,'L')}${stat(Math.round(parseFloat(lead.s.winPct))+'%','Win')}${stat(lead.s.tourneyWins,'Titles')}</div>
-  </div>`;
-  // Shared position: everyone on these points, in table order.
-  return `<div class="lb-pod p${r} ${m} tie">
-    ${head}
-    <div class="lb-pod-tied-note">${n} players share this position</div>
-    <ul class="lb-pod-list">${group.map(x=>`<li>${renderAvatar(x.p, 30)}<span class="who2"><span class="nmrow"><span class="nm">${esc(x.p.name)}</span>${moveBadge(x.move)}${x.s.tourneyWins ? `<i>${x.s.tourneyWins} title${x.s.tourneyWins>1?'s':''}</i>` : ''}</span><span class="mini">${x.s.wins}W · ${x.s.draws}D · ${x.s.losses}L · ${Math.round(parseFloat(x.s.winPct))}%</span></span></li>`).join('')}</ul>
-  </div>`;
+  const av = n===1 ? renderAvatar(lead.p, r===1 ? 72 : 56)
+    : `<span class="lb3-stack">${group.slice(0,3).map(x=>renderAvatar(x.p, r===1 ? 48 : 40)).join('')}</span>`;
+  const name = n===1 ? esc(lead.p.name) : group.map(x=>esc(x.p.name)).join(', ');
+  return `<button type="button" class="lb3-slot p${r} ${m}" onclick="${n===1 ? `openPlayer('${lead.p.id}')` : `openPlayer('${lead.p.id}')`}" aria-label="${ORDINAL[r]}: ${n===1 ? esc(lead.p.name) : n+' players'}, ${lead.s.pts} points">
+    <span class="lb3-rank">${rankBadge(r, m)}</span>
+    ${av}
+    <span class="lb3-name">${name}</span>
+    ${n>1 ? `<span class="lb3-shared">Shared ${ORDINAL[r]}</span>` : `<span class="lb3-rec">${lead.s.wins}W ${lead.s.draws}D ${lead.s.losses}L</span>`}
+    <span class="lb3-pts"><b>${lead.s.pts}</b>pts</span>
+  </button>`;
 }
-function lbLegend(){
-  const it = (l, v) => `<span><b>${v}</b>${l}</span>`;
-  return `<div class="lb-legend">
-    <div class="lb-legend-items">${it('Win','+3')}${it('Draw','+1')}${it('Loss','0')}${it('Champion','+10')}</div>
-    <div class="lb-legend-note">Most points ranks first. Equal points: better goal difference ranks higher; players level on both share the position. Only tournaments organised by MG count, friendlies included.</div>
-  </div>`;
-}
+function lbLegend(){ return '' }
 
 /* The leaderboard table: used on the page and, 10 players per page, in the export. */
 function lbTable(rows, offset){
@@ -5945,9 +6131,9 @@ function lbTable(rows, offset){
           <tbody>
             ${rows.length===0 ? `<tr><td colspan="12" class="t-center text-muted" style="padding:40px">No players yet</td></tr>` :
               rows.map((x,j)=>{ const i = offset + j; const gd = x.s.gf-x.s.ga; const top = x.rank<=3 && x.s.pts>0; return `
-                <tr class="${top?'top':''}" title="${x.s.ptsMatch} match pts + ${x.s.ptsPlace} champion bonus">
+                <tr class="${top?'top':''}" title="${x.s.ptsMatch} match pts + ${x.s.ptsPlace} champion bonus" ${EXPORT_CTX.fb||!currentView ? '' : `onclick="openPlayer('${x.p.id}')" style="cursor:pointer"`}>
                   <td><span class="rk-wrap">${rankMark(x)}</span></td>
-                  <td class="l"><span class="who">${renderAvatar(x.p, 34)}<span>${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td>
+                  <td class="l"><span class="who">${renderAvatar(x.p, 34)}<span class="who-n">${esc(x.p.name)}</span>${x.s.tourneyWins ? `<span class="who-t" title="${x.s.tourneyWins} title${x.s.tourneyWins>1?'s':''}">${ic('trophy',12)}${x.s.tourneyWins}</span>` : ''}</span></td>
                   <td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td>
                   <td>${x.s.gf}</td><td>${x.s.ga}</td>
                   <td class="muted">${gd>0?'+':''}${gd}</td>
@@ -5978,7 +6164,7 @@ function exportLeaderboardSheet(){
 const TG_BOT_LINK = 'https://t.me/MGefootballbot?start=link';
 const TG_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 4.1 2.9 11.3c-1.3.5-1.2 2.3.1 2.6l4.6 1.4 1.8 5.6c.3 1 1.6 1.3 2.3.5l2.6-2.6 4.6 3.4c.9.6 2.1.1 2.3-.9l3.1-15.1c.3-1.4-1.1-2.6-2.8-2.1zM17 8.3l-7.6 6.9-.3 3.2-1.4-4.4L17 8.3z"/></svg>';
 const WA_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
-const SMS_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const SMS_SVG = ic('message-circle',16);
 let TG_MSG = {tid:null, players:[]};
 
 async function tgCall(body){
@@ -6107,23 +6293,21 @@ function h2hData(a, b){
   return {na: playerName(a), nb: playerName(b), matches, ties, res, bestA:best('a'), bestB:best('b'), sa:stats[a], sb:stats[b], rankA:rankOf(a), rankB:rankOf(b), both,
     koA: ties.filter(x=>x.winner===a).length, koB: ties.filter(x=>x.winner===b).length};
 }
+/* Nothing is picked until the person chooses two players (players that no longer exist are cleared). */
 function h2hDefaults(){
   const ids = STORE.players.map(p=>p.id);
-  if(!ids.includes(H2H.a) || !ids.includes(H2H.b) || H2H.a===H2H.b){
-    const r = rankPlayers(calculateAllStats());
-    H2H.a = ids.includes(H2H.a) ? H2H.a : r[0]?.p.id || null;
-    H2H.b = (ids.includes(H2H.b) && H2H.b!==H2H.a) ? H2H.b : (r.find(x=>x.p.id!==H2H.a)?.p.id || null);
-  }
+  if(!ids.includes(H2H.a)) H2H.a = null;
+  if(!ids.includes(H2H.b) || H2H.b===H2H.a) H2H.b = null;
 }
-function setH2H(side, id){ H2H[side] = id; if(H2H.a===H2H.b){ const other = STORE.players.find(p=>p.id!==id); H2H[side==='a'?'b':'a'] = other?.id || null } renderH2H() }
+function setH2H(side, id){ H2H[side] = id; if(H2H.a===H2H.b) H2H[side==='a'?'b':'a'] = null; renderH2H() }
 /* Type-to-search player picker: type part of a name, then tap a match (or press Enter for the first). */
 function h2hPicker(side, label, p){
   return `<div class="h2h-sel"><span>${label}</span>
     <div class="h2h-combo">
-      ${renderAvatar(p, 28)}
-      <input class="form-input" id="h2h_${side}" value="${esc(p.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="h2h-pick-${side}-${Date.now()}" placeholder="Type a player name…" aria-label="${label} — type a player name"
+      ${p ? renderAvatar(p, 28) : `<span class="h2h-empty-av">${ic('user',16)}</span>`}
+      <input class="form-input" id="h2h_${side}" value="${p ? esc(p.name) : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="h2h-pick-${side}-${Date.now()}" placeholder="Type a player name…" aria-label="${label} — type a player name"
         onfocus="this.select();h2hFilter('${side}', '')" oninput="h2hFilter('${side}', this.value)" onkeydown="h2hKey(event,'${side}')" onblur="setTimeout(()=>h2hClose('${side}', true), 150)">
-      <svg class="h2h-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>
+      ${ic('search',16,'h2h-chev')}
       <div class="h2h-drop" id="h2h_${side}_drop" role="listbox"></div>
     </div></div>`;
 }
@@ -6145,7 +6329,7 @@ function h2hKey(e, side){
   if(e.key==='Escape'){ h2hClose(side, true); e.target.blur() }
 }
 function swapH2H(){ [H2H.a, H2H.b] = [H2H.b, H2H.a]; renderH2H() }
-const H2H_SWAP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13"/></svg>';
+const H2H_SWAP = ic('arrow-left-right',18);
 function h2hBar(label, va, vb, fmt=v=>v, lowerIsBetter=false){
   const x = +va || 0, y = +vb || 0, tot = x + y;
   const pa = tot ? Math.round(x/tot*100) : 50;
@@ -6188,6 +6372,21 @@ function renderH2H(){
   const main = document.getElementById('main');
   if(STORE.players.length<2){ main.innerHTML = `<div class="card empty"><div class="empty-title">Add at least two players</div><div class="text-sm">Head to head compares two players.</div></div>`; return }
   const pa = STORE.players.find(p=>p.id===H2H.a), pb = STORE.players.find(p=>p.id===H2H.b);
+  if(!pa || !pb){
+    main.innerHTML = `
+      <div class="h2h-top"><span class="page-sub">Pick two players to compare them across every live and completed tournament</span></div>
+      <section class="card h2h-pick">
+        ${h2hPicker('a', 'Player', pa)}
+        <button type="button" class="btn btn-secondary btn-icon h2h-swap" onclick="swapH2H()" aria-label="Swap players" title="Swap players" ${pa||pb?'':'disabled'}>${H2H_SWAP}</button>
+        ${h2hPicker('b', 'Against', pb)}
+      </section>
+      <section class="card h2h-start">
+        <span class="h2h-start-ic">${ic('swords',28)}</span>
+        <b>${pa || pb ? 'Now pick the second player' : 'Choose two players'}</b>
+        <span>Type a name in each box above. You'll see their wins against each other, every match they played and a career comparison.</span>
+      </section>`;
+    return;
+  }
   const opts = sel => STORE.players.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
   const D = h2hData(H2H.a, H2H.b), r = D.res, n = D.matches.length;
   const pct = v => v + '%';
@@ -6260,55 +6459,71 @@ function renderAdmin(){
   if(!STORE.admin){ if(!AUTH.sb && !STORE.live){ renderSkeleton(); setHeader('Community', 'Admin Panel'); return } renderSignIn(main, mark); return }
   if(!STORE.live){ main.innerHTML = `<div class="card empty"><div class="empty-title">Loading organiser tools…</div><div class="text-sm">Getting the latest data first, so nothing is saved from an older copy.</div></div>`; return }
   const live = STORE.tournaments.filter(t=>t.status==='active').length;
-  main.innerHTML = `
-    <div class="toolbar">
-      <div class="flex gap-8" style="align-items:center;flex-wrap:wrap"><span class="admin-indicator">Admin mode</span><span class="page-sub">Signed in · changes appear for everyone instantly</span></div>
-      <div class="toolbar-actions">
-        <button type="button" class="btn btn-secondary" onclick="exportData()">Export backup</button>
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import backup</button>
-        <input type="file" id="importFile" style="display:none" accept=".json,application/json" onchange="importData(event)">
-        <button type="button" class="btn btn-danger" onclick="signOut()">Sign out</button>
-      </div>
-    </div>
-    <div class="grid grid-4">
-      ${statTile('users','tint-blue','Players', STORE.players.length)}
-      ${statTile('trophy','tint-gold','Tournaments', STORE.tournaments.length)}
-      ${statTile('clock','tint-orange','Live now', live)}
-      ${statTile('check','tint-green','Completed', STORE.tournaments.filter(t=>t.status==='completed').length)}
-    </div>
-    <div class="grid grid-2">
-      <section class="card" style="display:flex;flex-direction:column;gap:12px">
-        <h2 class="card-title">Players</h2>
-        <p class="page-sub">Add, edit and remove player profiles with photos.</p>
-        <div class="toolbar-actions" style="margin-top:auto"><button type="button" class="btn btn-primary" onclick="openPlayerModal()">${ICON.plus} New player</button><button type="button" class="btn btn-secondary" onclick="navigate('players')">Manage</button></div>
-      </section>
-      <section class="card" style="display:flex;flex-direction:column;gap:12px">
-        <h2 class="card-title">Tournaments</h2>
-        <p class="page-sub">Create tournaments, enter scores and draw brackets.</p>
-        <div class="toolbar-actions" style="margin-top:auto"><button type="button" class="btn btn-primary" onclick="openCreateTournament()">${ICON.plus} New tournament</button><button type="button" class="btn btn-secondary" onclick="navigate('tournaments')">Manage</button></div>
-      </section>
+  const tabs = [['overview','Overview','layout-grid'],['telegram','Telegram bot','send'],['branding','Branding','palette'],['organisers','Organisers','shield-check'],['data','Backup','database']];
+  if(!tabs.some(x=>x[0]===adminTab)) adminTab = 'overview';
+  const qa = (icon, label, sub, act, primary) => `<button type="button" class="qa ${primary?'primary':''}" onclick="${act}">${ic(icon,22)}<span><b>${label}</b><small>${sub}</small></span></button>`;
+  let body = '';
+  if(adminTab==='overview') body = `
+      ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', STORE.tournaments.length], ['circle-play','Live', live], ['circle-check','Finished', STORE.tournaments.filter(t=>t.status==='completed').length]])}
+      <section class="card"><h2 class="card-title" style="margin-bottom:12px">Quick actions</h2>
+        <div class="qa-grid">
+          ${qa('plus','New tournament','Set it up and open registration',"openCreateTournament()",true)}
+          ${qa('user-plus','New player','Add a profile with a photo',"openPlayerModal()")}
+          ${qa('handshake','New friendly','Team vs team or knockout',"openFriendlyModal()")}
+          ${qa('trophy','Manage tournaments','Scores, draws and deadlines',"navigate('tournaments')")}
+          ${qa('users','Manage players','Edit, photos and phones',"navigate('players')")}
+          ${qa('award','Hall of Fame','Titles and awards',"navigate('halloffame')")}
+        </div>
+      </section>`;
+  else if(adminTab==='telegram') body = `
       <section class="card tg-card" style="display:flex;flex-direction:column;gap:12px">
-        <h2 class="card-title">${TG_SVG} Telegram fixtures bot</h2>
-        <p class="page-sub">Players open the bot once, tap <b>Start</b> and share their phone number. It's matched with the number saved for them, then their groups, fixtures and deadline reminders arrive privately on Telegram whenever a draw is made.</p>
-        <div class="link-box"><input class="form-input" readonly value="${TG_BOT_LINK}" aria-label="Bot link" onclick="this.select()"><button type="button" class="btn btn-primary" onclick="copyText('${TG_BOT_LINK}')">Copy link</button></div>
+        <h2 class="card-title">${TG_SVG} Telegram bot</h2>
+        <p class="page-sub">Players open the bot once, tap <b>Start</b> and share their phone number. It's matched with the number saved for them. They then get fixtures, results, standings, deadlines and reminders privately. Each player's profile also has a <b>Link Telegram</b> button.</p>
+        <div class="link-box"><input class="form-input" readonly value="${TG_BOT_LINK}" aria-label="Bot link" onclick="this.select()"><button type="button" class="btn btn-primary" onclick="copyText('${TG_BOT_LINK}')">${ic('copy',16)}<span>Copy link</span></button></div>
         <div id="tgStatus" class="tg-status"><span class="text-sm text-muted">Checking who has linked…</span></div>
-      </section>
-      <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      </section>`;
+  else if(adminTab==='branding') body = `
+      <section class="card" style="display:flex;flex-direction:column;gap:14px">
         <h2 class="card-title">Branding</h2>
-        <div><div class="page-sub">Community name</div><div class="brand-name" style="font-size:24px">${esc(commName())}</div>${commTag()?`<div class="brand-sub">${esc(commTag())}</div>`:''}</div>
         <div class="flex gap-16" style="align-items:center;flex-wrap:wrap">
           ${communityMark(72)}
+          <div><div class="brand-name" style="font-size:24px">${esc(commName())}</div>${commTag()?`<div class="brand-sub">${esc(commTag())}</div>`:''}</div>
           <div class="cover-thumb" style="${cssUrl(STORE.cover?.image)?`background-image:${cssUrl(STORE.cover.image)}`:''}">${STORE.cover?.image?'':'<span>Default banner</span>'}</div>
-          <p class="page-sub" style="flex:1;min-width:180px">The logo appears in the sidebar, the phone header and exported images. The cover picture fills the dashboard banner.</p>
+        </div>
+        <div class="qa-grid">
+          ${qa('image','Logo','Sidebar, header and exports',"openCommunityLogoModal()")}
+          ${qa('square-pen','Name','Name and the line under it',"openNameModal()")}
+          ${qa('image','Dashboard cover','Wide picture behind the banner',"openCoverModal()")}
+          ${qa('image','Sidebar picture','Behind Play · Compete · Belong',"openSideCardModal()")}
+          ${qa('image','Hall of Fame picture','Top of the Hall of Fame',"openPicModal('hofcover')")}
         </div>
         <details class="size-table">
           <summary>Recommended image sizes</summary>
           <dl>${Object.values(IMG_SIZES).map(x=>`<div><dt>${x.label}</dt><dd><b>${x.w} × ${x.h} px</b><span>${x.ratio}</span></dd></div>`).join('')}</dl>
         </details>
-        <div class="toolbar-actions" style="margin-top:auto"><button type="button" class="btn btn-primary" onclick="openCommunityLogoModal()">Change logo</button><button type="button" class="btn btn-secondary" onclick="openCoverModal()">Change cover picture</button><button type="button" class="btn btn-secondary" onclick="openNameModal()">Change name</button><button type="button" class="btn btn-secondary" onclick="openSideCardModal()">Change sidebar picture</button><button type="button" class="btn btn-secondary" onclick="openPicModal('hofcover')">Change Hall of Fame picture</button></div>
-      </section>
-      ${organisersCardHTML()}
-    </div>`;
+      </section>`;
+  else if(adminTab==='organisers') body = organisersCardHTML();
+  else body = `
+      <section class="card" style="display:flex;flex-direction:column;gap:12px">
+        <h2 class="card-title">Backup</h2>
+        <p class="page-sub">Download everything (players, tournaments, results, Hall of Fame) as one file, or restore from a file you saved.</p>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-secondary" onclick="exportData()">${ic('download',16)}<span>Export backup</span></button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('importFile').click()">${ic('upload',16)}<span>Import backup</span></button>
+          <input type="file" id="importFile" style="display:none" accept=".json,application/json" onchange="importData(event)">
+        </div>
+      </section>`;
+  main.innerHTML = `
+    <div class="adm-head">
+      <span class="admin-indicator">Admin mode</span><span class="page-sub">Changes appear for everyone instantly</span>
+      <button type="button" class="btn btn-secondary btn-sm adm-out" onclick="signOut()">${ic('log-out',16)}<span>Sign out</span></button>
+    </div>
+    <nav class="adm-tabs" role="tablist" aria-label="Admin sections">${tabs.map(([k,l,i])=>`<button type="button" role="tab" aria-selected="${adminTab===k}" class="${adminTab===k?'active':''}" onclick="adminTab='${k}'; renderAdmin()">${ic(i,18)}<span>${l}</span></button>`).join('')}</nav>
+    <div class="adm-body">${body}</div>`;
+  if(adminTab==='organisers') renderOrganiserList();
+}
+let adminTab = 'overview';
+function _unusedAdminEnd(){
   renderOrganiserList();
 }
 
@@ -6703,7 +6918,7 @@ function openRegisterFlow(tid){
 }
 function regSteps(step){
   const i = step==='pick' ? 0 : 1;
-  return `<ol class="sq-steps" aria-label="Steps">${['Your profile','Confirm & squad'].map((l,k)=>`<li class="${k<i?'done':k===i?'on':''}"><span>${k<i?'✓':k+1}</span>${l}</li>`).join('')}</ol>`;
+  return `<ol class="sq-steps" aria-label="Steps">${['Your profile','Confirm & squad'].map((l,k)=>`<li class="${k<i?'done':k===i?'on':''}"><span>${k<i?ic('check',14):k+1}</span>${l}</li>`).join('')}</ol>`;
 }
 function renderRegFlow(){
   const f = SQ.flow; if(!f) return;
@@ -6740,11 +6955,13 @@ function renderRegFlow(){
     foot = `<button type="button" class="btn btn-secondary" ${f.busy?'disabled':''} onclick="sqBack()">Back</button><button type="button" class="btn btn-primary" id="sqSubmit" ${!sqCanSubmit()||f.busy?'disabled':''} onclick="sqSubmit()">${f.busy?'Registering…':'Register'}</button>`;
   } else if(f.step==='done'){
     body = `<div class="sq-done">
-        <div class="sq-done-ic" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div class="sq-done-ic" aria-hidden="true">${ic('circle-check',40)}</div>
         <h3>Registration Successful!</h3>
         <p>You have successfully registered for <b>${esc(t.name)}</b>.${f.newSquad ? ' Your squad screenshot has been submitted and is on your profile.' : ''}</p>
         ${sqWho(p)}
-      </div>`;
+      </div>
+      <div id="sqTg">${typeof tgStatusHTML==='function' ? tgStatusHTML(f.pid) : ''}</div>`;
+    if(typeof loadTgLinked==='function') loadTgLinked(true).then(()=>{ const el = document.getElementById('sqTg'); if(el) el.innerHTML = tgStatusHTML(f.pid) });
     foot = `<button type="button" class="btn btn-secondary" onclick="closeModal();openSquadModal('${f.pid}')">View my squad</button><button type="button" class="btn btn-primary" onclick="closeModal()">Done</button>`;
   }
   openModal(`
@@ -7182,6 +7399,37 @@ async function syncAppIcons(){
   finally{ iconsRunning = false }
 }
 
+/* ---- Pull to refresh (the app installed on a phone has no browser refresh) ----
+   Pull down from the top of the page: the latest data is fetched and the app checks for a new version. */
+(function(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if(!standalone || !('ontouchstart' in window)) return;
+  let y0 = null, dy = 0, busy = false, el = null;
+  const ind = ()=>{ if(!el){ el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden','true'); el.innerHTML = (typeof ic==='function' ? ic('refresh-cw',20) : '') + '<span></span>'; document.body.appendChild(el) } return el };
+  const blocked = t => document.getElementById('modal')?.classList.contains('show') || document.documentElement.classList.contains('menu-open') || t.closest('.sidebar, .notif-panel, .h2h-drop, .search-drop, input, textarea, select, [data-keep-x], .dt-row, .tabs, .lbx-wrap');
+  addEventListener('touchstart', e=>{ if(busy || window.scrollY>0 || e.touches.length!==1 || blocked(e.target)){ y0 = null; return } y0 = e.touches[0].clientY; dy = 0 }, {passive:true});
+  addEventListener('touchmove', e=>{
+    if(y0===null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if(window.scrollY>0){ y0 = null; dy = 0; return }
+    const p = Math.min(1, dy/90), i = ind();
+    i.style.transform = `translate(-50%, ${Math.min(dy*0.6, 70) - 50}px) rotate(${p*270}deg)`;
+    i.style.opacity = String(p);
+    i.classList.toggle('ready', dy>90);
+  }, {passive:true});
+  addEventListener('touchend', async ()=>{
+    if(y0===null) return; y0 = null;
+    const i = ind();
+    if(dy<=90){ i.style.opacity = '0'; i.style.transform = 'translate(-50%,-50px)'; return }
+    busy = true; i.classList.add('spin'); i.style.transform = 'translate(-50%, 18px)';
+    try{
+      await Promise.race([Promise.resolve(window.__reloadData && window.__reloadData()), new Promise(r=>setTimeout(r, 8000))]);
+      try{ (await navigator.serviceWorker?.getRegistration())?.update() }catch{}
+      if(typeof toast==='function') toast('Up to date');
+    }finally{ busy = false; i.classList.remove('spin','ready'); i.style.opacity = '0'; i.style.transform = 'translate(-50%,-50px)' }
+  });
+})();
+
 
 /* =========================
    UPDATES FEED (in-app) + ADD TO HOME SCREEN
@@ -7279,15 +7527,15 @@ function checkUpdates(){
 function scheduleUpdateCheck(){ clearTimeout(NOTIF.timer); NOTIF.timer = setTimeout(checkUpdates, 350) }
 
 const KIND_ICON = {
-  result:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2z"/></svg>',
-  champion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8 21h8M9 17h6"/></svg>',
-  hof:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>',
-  reminder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/></svg>',
-  new:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-  start:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg>',
-  draw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h5v12H4M20 9h-5v6h5M9 12h6"/></svg>'
+  result:ic('circle-dot',18),
+  champion:ic('trophy',18),
+  hof:ic('award',18),
+  reminder:ic('alarm-clock',18),
+  new:ic('plus',18),
+  start:ic('circle-play',18),
+  draw:ic('layers',18)
 };
-const BELL_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const BELL_SVG = ic('bell',20);
 
 const isUnread = e => !e.read && e.at > NOTIF.lastRead;
 function unreadCount(){ return NOTIF.feed.filter(isUnread).length }
@@ -7375,7 +7623,7 @@ function showAlert(list){
 function dismissAlert(){ clearTimeout(NOTIF.alertTimer); document.getElementById('liveAlert')?.remove() }
 
 /* ---- Add to home screen ---- */
-const INSTALL_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>';
+const INSTALL_SVG = ic('download',16);
 function detectDevice(){
   const ua = navigator.userAgent || '';
   if(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';

@@ -300,3 +300,34 @@ async function syncAppIcons(){
   }catch(e){ console.warn('Home-screen icon not updated', e) }
   finally{ iconsRunning = false }
 }
+
+/* ---- Pull to refresh (the app installed on a phone has no browser refresh) ----
+   Pull down from the top of the page: the latest data is fetched and the app checks for a new version. */
+(function(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if(!standalone || !('ontouchstart' in window)) return;
+  let y0 = null, dy = 0, busy = false, el = null;
+  const ind = ()=>{ if(!el){ el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden','true'); el.innerHTML = (typeof ic==='function' ? ic('refresh-cw',20) : '') + '<span></span>'; document.body.appendChild(el) } return el };
+  const blocked = t => document.getElementById('modal')?.classList.contains('show') || document.documentElement.classList.contains('menu-open') || t.closest('.sidebar, .notif-panel, .h2h-drop, .search-drop, input, textarea, select, [data-keep-x], .dt-row, .tabs, .lbx-wrap');
+  addEventListener('touchstart', e=>{ if(busy || window.scrollY>0 || e.touches.length!==1 || blocked(e.target)){ y0 = null; return } y0 = e.touches[0].clientY; dy = 0 }, {passive:true});
+  addEventListener('touchmove', e=>{
+    if(y0===null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if(window.scrollY>0){ y0 = null; dy = 0; return }
+    const p = Math.min(1, dy/90), i = ind();
+    i.style.transform = `translate(-50%, ${Math.min(dy*0.6, 70) - 50}px) rotate(${p*270}deg)`;
+    i.style.opacity = String(p);
+    i.classList.toggle('ready', dy>90);
+  }, {passive:true});
+  addEventListener('touchend', async ()=>{
+    if(y0===null) return; y0 = null;
+    const i = ind();
+    if(dy<=90){ i.style.opacity = '0'; i.style.transform = 'translate(-50%,-50px)'; return }
+    busy = true; i.classList.add('spin'); i.style.transform = 'translate(-50%, 18px)';
+    try{
+      await Promise.race([Promise.resolve(window.__reloadData && window.__reloadData()), new Promise(r=>setTimeout(r, 8000))]);
+      try{ (await navigator.serviceWorker?.getRegistration())?.update() }catch{}
+      if(typeof toast==='function') toast('Up to date');
+    }finally{ busy = false; i.classList.remove('spin','ready'); i.style.opacity = '0'; i.style.transform = 'translate(-50%,-50px)' }
+  });
+})();

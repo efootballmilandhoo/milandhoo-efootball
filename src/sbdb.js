@@ -75,7 +75,8 @@ function makeSupabaseDb(sb){
       });
   }
   // Phones and tablets drop live connections in the background, so refresh on return.
-  const reloadAll = ()=>Object.keys(watchers).forEach(table=>watchers[table].forEach((_, coll)=>loadAll(table, coll)));
+  const reloadAll = ()=>Promise.all(Object.keys(watchers).flatMap(table=>[...watchers[table].keys()].map(coll=>loadAll(table, coll))));
+  window.__reloadData = reloadAll;
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') reloadAll() });
   window.addEventListener('online', reloadAll);
   return {
