@@ -520,6 +520,10 @@ const commName = () => (STORE.settings?.name || 'MG EFOOTBALL').trim() || 'MG EF
 const commTag = () => (STORE.settings?.tagline ?? 'eFOOTBALL COMMUNITY').trim();
 const commFull = () => [commName(), commTag()].filter(Boolean).join(' ');
 const titleCase = x => x.replace(/\S+/g, w => /^e[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase()+w.slice(1).toLowerCase());
+/* Names typed in capitals read as shouting next to normal text. "MG EFOOTBALL" -> "MG eFootball",
+   "FAAFU PES COMMUNITY" -> "Faafu PES Community". Short words stay as initials; mixed-case names are left alone. */
+const niceName = x => { x = String(x||'').trim(); if(!x || /[a-z]/.test(x)) return x;
+  return x.replace(/[A-Za-z][\w'’-]*/g, w => /^efootball$/i.test(w) ? 'eFootball' : w.length<=3 || !/[AEIOU]/i.test(w) ? w : w.charAt(0)+w.slice(1).toLowerCase()) };
 
 const DEFAULT_MARK = size => `<svg width="${Math.round(size*0.6)}" height="${Math.round(size*0.6)}" viewBox="0 0 24 24" fill="none" stroke="#3D8BFF" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5l9 8 9-8v14"/></svg>`;
 /* Outline of the MC community logo (same shape as on the opening screen), used as a background motif. */
@@ -1405,7 +1409,7 @@ function fbHof(){
   const list = hofFiltered(), yr = hofFilter.year!=='all' ? hofFilter.year : '';
   if(!list.length){ toast('Nothing to export yet', true); return }
   const sideName = HOF_SIDES[hofFilter.org] || 'Hall of Fame', who = hofFilter.player!=='all' ? hofPlayer(list[0]).name : '';
-  const row = h => { const ty = HOF_TYPES[h.type] || HOF_TYPES.award; return `<div class="fb-hof">${hofBadge(h)}<div class="mid"><b>${esc(hofPlayer(h).name)}</b><span>${esc(h.tournament||hofTitle(h))}</span></div><div class="end">${h.organizer==='other' && h.organizerName ? `<i>${esc(h.organizerName)}</i>` : ''}<span>${esc(yr ? (hofDate(h)||'').split(' ')[0] : hofDate(h))||''}</span></div></div>` };
+  const row = h => { const ty = HOF_TYPES[h.type] || HOF_TYPES.award; return `<div class="fb-hof">${hofBadge(h)}<div class="mid"><b>${esc(hofPlayer(h).name)}</b><span>${esc(h.tournament||hofTitle(h))}</span></div><div class="end">${h.organizer==='other' && h.organizerName ? `<i>${esc(niceName(h.organizerName))}</i>` : ''}<span>${esc(yr ? (hofDate(h)||'').split(' ')[0] : hofDate(h))||''}</span></div></div>` };
   const page = (part, i, n) => {
     let last = null; const rows = part.map(h=>{ const y = hofYearOf(h) || 'Undated'; const head = !yr && y!==last ? `<div class="fb-hof-y">${esc(y)}</div>` : ''; last = y; return head + row(h) }).join('');
     return fbSheet(null, `${sideName}${yr ? ` ${yr}` : ''}`, `${who ? `${esc(who)} · ` : ''}${list.length} achievement${list.length===1?'':'s'}`,
@@ -3078,11 +3082,12 @@ function achDate(h){
 }
 function achRowHTML(h){
   const [icn, cls] = ACH_IC[h.type] || ACH_IC.award;
-  const org = h.organizer==='other' ? (h.organizerName || 'Other organiser') : titleCase(commName());
+  const org = niceName(h.organizer==='other' ? (h.organizerName || 'Other organiser') : commName());
   const what = hofTitle(h), d = achDate(h);
   return `<li class="ach-row">
     <span class="ach-ic ${cls}">${ic(icn,20)}</span>
-    <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-meta"><em class="${cls}">${esc(what)}</em><span>${esc(org)}</span>${d ? `<span>${esc(d)}</span>` : ''}</span></span>
+    <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-org">${ic('users',13)}<span>${esc(org)}</span></span>
+      <span class="ach-foot"><em class="${cls}">${esc(what)}</em>${d ? `<time>${ic('calendar',13)}${esc(d)}</time>` : ''}</span></span>
   </li>`;
 }
 /* Last matches, oldest on the left and the latest on the right (marked), each with score and opponent. */
@@ -6529,7 +6534,7 @@ const TRASH_SVG = ic('trash-2',17);
 /* One Hall of Fame line: result badge, player, tournament (national ones show who organised it), month. */
 function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
-  const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(h.organizerName)}</span>` : '';
+  const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(niceName(h.organizerName))}</span>` : '';
   return `<div class="hf-row ${t.cls}">
     ${hofBadge(h)}
     <span class="hf-p">${hofAvatar(h, 30)}<b>${esc(p.name)}</b></span>
@@ -8473,7 +8478,7 @@ function installBannerHTML(){
   if(LS.get('install_hide', false) || isStandalone()) return '';
   return `<div class="install-banner" id="installBanner">
     <span class="install-ic">${INSTALL_SVG}</span>
-    <span class="notif-txt"><b>Install the ${esc(titleCase(commName()))} app</b><span>Open it in one tap from your home screen and get notified about results, draws and champions.</span></span>
+    <span class="notif-txt"><b>Install the ${esc(niceName(commName()))} app</b><span>Open it in one tap from your home screen and get notified about results, draws and champions.</span></span>
     <span class="install-actions"><button type="button" class="btn btn-primary btn-sm" onclick="installApp()">${deferredInstall ? 'Install' : 'Show me how'}</button><button type="button" class="btn btn-ghost btn-sm" onclick="hideInstallBanner()">Not now</button></span>
   </div>`;
 }

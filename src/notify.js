@@ -272,7 +272,7 @@ function installBannerHTML(){
   if(LS.get('install_hide', false) || isStandalone()) return '';
   return `<div class="install-banner" id="installBanner">
     <span class="install-ic">${INSTALL_SVG}</span>
-    <span class="notif-txt"><b>Install the ${esc(titleCase(commName()))} app</b><span>Open it in one tap from your home screen and get notified about results, draws and champions.</span></span>
+    <span class="notif-txt"><b>Install the ${esc(niceName(commName()))} app</b><span>Open it in one tap from your home screen and get notified about results, draws and champions.</span></span>
     <span class="install-actions"><button type="button" class="btn btn-primary btn-sm" onclick="installApp()">${deferredInstall ? 'Install' : 'Show me how'}</button><button type="button" class="btn btn-ghost btn-sm" onclick="hideInstallBanner()">Not now</button></span>
   </div>`;
 }
