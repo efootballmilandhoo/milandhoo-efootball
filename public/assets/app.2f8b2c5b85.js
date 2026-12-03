@@ -6961,7 +6961,7 @@ function h2hData(a, b){
   const stats = calculateAllStats(), ranked = rankPlayers(stats);
   const rankOf = id => ranked.find(x=>x.p.id===id)?.rank || '–';
   const both = ts.filter(t=>(t.registrations||[]).some(r=>r.playerId===a) && (t.registrations||[]).some(r=>r.playerId===b)).length;
-  return {na: playerName(a), nb: playerName(b), matches, ties, res, bestA:best('a'), bestB:best('b'), sa:stats[a], sb:stats[b], rankA:rankOf(a), rankB:rankOf(b), both,
+  return {a, b, na: playerName(a), nb: playerName(b), matches, ties, res, bestA:best('a'), bestB:best('b'), sa:stats[a], sb:stats[b], rankA:rankOf(a), rankB:rankOf(b), both,
     koA: ties.filter(x=>x.winner===a).length, koB: ties.filter(x=>x.winner===b).length};
 }
 /* Nothing is picked until the person chooses two players (players that no longer exist are cleared). */
@@ -7024,14 +7024,25 @@ function h2hVsBody(D){
       <div class="r"><span>${esc(D.nb)} · biggest win</span><b>${D.bestB ? `${D.bestB.gb}–${D.bestB.ga}` : '–'}</b><small>${D.bestB ? esc(D.bestB.t.name) : 'No wins yet'}</small></div>
     </div>`;
 }
+/* Every achievement in the Hall of Fame for a player: MG tournaments and national (other organisers) alike. */
+function achCounts(pid){
+  const all = hofAll().filter(h=>h.playerId===pid);
+  const c = t => all.filter(h=>h.type===t).length;
+  return {titles:c('champion'), national:all.filter(h=>h.type==='champion' && h.organizer==='other').length, runner:c('runner_up'), third:c('third'), total:all.length};
+}
 function h2hCareerBody(D){
-  return `<div class="h2h-bars">${h2hBar('Titles', D.sa.tourneyWins, D.sb.tourneyWins)}
-    ${h2hBar('Runner-up', D.sa.tourneyRunnerUp, D.sb.tourneyRunnerUp)}
+  const A = achCounts(D.a), B = achCounts(D.b);
+  return `<div class="h2h-bars">${h2hBar('Titles (MG + national)', A.titles, B.titles)}
+    ${h2hBar('National titles', A.national, B.national)}
+    ${h2hBar('Runner-up', A.runner, B.runner)}
+    ${h2hBar('Third place', A.third, B.third)}
+    ${h2hBar('All achievements', A.total, B.total)}
     ${h2hRankRow(D.rankA, D.rankB)}
     ${h2hBar('Ranking points', D.sa.pts, D.sb.pts)}
     ${h2hBar('Matches played', D.sa.matches, D.sb.matches)}
     ${h2hBar('Matches won', D.sa.wins, D.sb.wins)}</div>`;
 }
+function h2hTitleChip(pid){ const c = achCounts(pid); return c.total ? `<span class="h2h-tchip">${ic('trophy',13)}${c.titles} title${c.titles===1?'':'s'} · ${c.total} achievement${c.total===1?'':'s'}</span>` : '' }
 /* Leaderboard position: the better (lower) rank is highlighted. */
 function h2hRankRow(a, b){
   const lead = a===b ? '' : (a<b ? 'a' : 'b');
@@ -7071,13 +7082,13 @@ function renderH2H(){
     </section>
 
     <section class="h2h-hero">
-      <div class="h2h-side a">${renderAvatar(pa, 84)}<b>${esc(pa.name)}</b><span>Rank #${D.rankA}</span></div>
+      <div class="h2h-side a">${renderAvatar(pa, 84)}<b>${esc(pa.name)}</b><span>Rank #${D.rankA}</span>${h2hTitleChip(pa.id)}</div>
       <div class="h2h-score">
         <div class="h2h-big"><b>${r.aw}</b><i>–</i><b>${r.d}</b><i>–</i><b>${r.bw}</b></div>
         <div class="h2h-lbl"><span>Wins</span><span>Draws</span><span>Wins</span></div>
         <div class="h2h-sub">${n ? `${n} match${n>1?'es':''} against each other` : 'They have not played each other yet'}${D.ties.length ? ` · knockout ties ${D.koA}–${D.koB}` : ''}</div>
       </div>
-      <div class="h2h-side b">${renderAvatar(pb, 84)}<b>${esc(pb.name)}</b><span>Rank #${D.rankB}</span></div>
+      <div class="h2h-side b">${renderAvatar(pb, 84)}<b>${esc(pb.name)}</b><span>Rank #${D.rankB}</span>${h2hTitleChip(pb.id)}</div>
     </section>
 
     <section class="card h2h-card">

@@ -343,3 +343,6 @@
 .t-help > span{min-width:0;font-size:13px;line-height:1.3}
 .t-help .t-help-btn{flex:none;height:36px;padding:0 12px;font-size:13px;gap:6px}
 .t-help .t-help-btn svg{width:15px;height:15px}
+.h2h-tchip{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 10px;border-radius:999px;background:var(--gold-tint);color:var(--gold-ink);font-size:11.5px;font-weight:700;white-space:nowrap}
+.h2h-tchip svg{flex:none}
+.h2h-hero .h2h-tchip{background:rgba(255,196,60,.16);color:#FFD465;border:1px solid rgba(255,196,60,.35)}
