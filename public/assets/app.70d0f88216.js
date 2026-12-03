@@ -1890,13 +1890,18 @@ function setHTML(el, html){ if(el && el._html!==html){ el.innerHTML = html; el._
 function renderSiteFoot(){
   const el = document.getElementById('siteFoot');
   if(!el) return;
-  const links = [['tournaments','Tournaments'],['leaderboard','Leaderboard'],['players','Players'],['halloffame','Hall of Fame'],['h2h','Head to Head']];
-  const soc = [...SOCIALS, {network:'Telegram', handle:'@MGefootballbot', url:TG_BOT_LINK, icon:TG_SVG}];
+  const soc = [...SOCIALS.map(x=>({...x, key:x.network.toLowerCase(), what: x.network==='Facebook' ? 'News and match posts' : 'Photos and highlights'})), {network:'Telegram', key:'telegram', handle:'@MGefootballbot', what:'Fixtures, results and reminders', url:TG_BOT_LINK, icon:TG_SVG}];
   setHTML(el, `
-    <div class="sf4">
-      <div class="sf4-brand">${communityMark(36)}<div><b>${esc(commName())}</b><span>Play · Compete · Belong</span></div></div>
-      <nav class="sf4-nav" aria-label="Footer">${links.map(([v,l])=>`<button type="button" onclick="navigate('${v}')">${l}</button>`).join('')}</nav>
-      <div class="sf4-soc">${soc.map(x=>`<a href="${x.url}" target="_blank" rel="noopener noreferrer" aria-label="${x.network}: ${esc(x.handle)}" title="${x.network} · ${esc(x.handle)}">${x.icon}</a>`).join('')}</div>
+    <div class="sf5">
+      <div class="sf4-brand">${communityMark(40)}<div><b>${esc(commName())}</b><span>Play · Compete · Belong</span></div></div>
+      <section class="sf5-soc" aria-labelledby="sfFollow">
+        <h2 id="sfFollow" class="sf5-h">Follow the community</h2>
+        <div class="sf5-grid">${soc.map(x=>`<a class="sf5-card" href="${x.url}" target="_blank" rel="noopener noreferrer">
+          <span class="sf5-ic ${x.key}">${x.icon}</span>
+          <span class="sf5-txt"><b>${x.network}</b><span>${esc(x.handle)}</span><small>${x.what}</small></span>
+          <span class="sf5-go" aria-hidden="true">${ic('external-link',16)}</span>
+        </a>`).join('')}</div>
+      </section>
     </div>
     <div class="sf4-base"><span>© ${new Date().getFullYear()} ${esc(commName())}</span><span>Results update live</span></div>`);
 }
@@ -2739,16 +2744,12 @@ function renderPlayers(){
   document.getElementById('main').innerHTML = `
     <div class="pl-bar">
       <label class="pl-search">${ic('search',18)}<input type="search" id="plSearch" placeholder="Search players" aria-label="Search players" autocomplete="off" value="${esc(playerQuery)}" oninput="playerQuery=this.value; filterPlayers()"></label>
-      <div class="seg-group" role="group" aria-label="Sort players">
-        ${[['az','A–Z'],['rank','Ranking'],['titles','Titles']].map(([k,l])=>`<button type="button" class="seg ${playerSort===k?'active':''}" aria-pressed="${playerSort===k}" onclick="playerSort='${k}'; renderPlayers()">${l}</button>`).join('')}
-      </div>
       ${isAdmin() ? `<button type="button" class="btn btn-primary" onclick="openPlayerModal()">${ic('user-plus',18)}<span>Add player</span></button>` : ''}
     </div>
     <div class="page-sub" id="playersCount"></div>
     <div class="pl-grid" id="playersGrid"></div>`;
   filterPlayers();
 }
-let playerSort = 'az';
 
 /* A phone number that opens a Telegram chat with that number (7-digit numbers are Maldives, +960). */
 function telegramNumber(phone){
@@ -2805,12 +2806,9 @@ function filterPlayers(){
   const q = playerQuery.trim().toLowerCase();
   const stats = calculateAllStats(), ranked = rankPlayers(stats), rankOf = {};
   ranked.forEach(x=>{ rankOf[x.p.id] = x.rank });
-  // A–Z by name, ignoring the shared "MG " prefix and letter case.
-  const sortKey = n => String(n||'').replace(/^mg\s+/i,'').toLowerCase();
-  let players = STORE.players.filter(p=>p.name.toLowerCase().includes(q));
-  if(playerSort==='rank') players.sort((a,b)=>(stats[b.id].pts>0)-(stats[a.id].pts>0) || rankOf[a.id]-rankOf[b.id]);
-  else if(playerSort==='titles') players.sort((a,b)=>playerAllTitles(b.id, stats[b.id]).length-playerAllTitles(a.id, stats[a.id]).length || rankOf[a.id]-rankOf[b.id]);
-  else players.sort((a,b)=>sortKey(a.name).localeCompare(sortKey(b.name)));
+  // Most titles first; equal titles by ranking.
+  const players = STORE.players.filter(p=>p.name.toLowerCase().includes(q))
+    .sort((a,b)=>playerAllTitles(b.id, stats[b.id]).length-playerAllTitles(a.id, stats[a.id]).length || (rankOf[a.id]??1e9)-(rankOf[b.id]??1e9));
   const grid = document.getElementById('playersGrid');
   if(!grid) return;
   grid.innerHTML = renderPlayerCards(players, stats, rankOf);
@@ -3806,7 +3804,9 @@ function availableTabs(t){
   }
   const hasStandings = t.format==='group_knockout' || t.format==='league';
   const hasKO = t.format==='group_knockout' || t.format==='single_elimination';
-  const tabs = [['tab-overview','Overview'],['tab-rules','Rules'],['tab-registration',`Players (${(t.registrations||[]).length})`]];
+  const tabs = [['tab-overview','Overview']];
+  if(isAdmin() && scoreTabAvailable(t)) tabs.push(['tab-scores','Enter scores']);
+  tabs.push(['tab-rules','Rules'],['tab-registration',`Players (${(t.registrations||[]).length})`]);
   if(hasStandings) tabs.push(['tab-standings', t.format==='league'?'Table':'Standings'], ['tab-fixtures','Fixtures']);
   if(hasKO) tabs.push(['tab-knockout','Knockout']);
   if((t.fixtures||[]).length || t.knockoutDrawn) tabs.push(['tab-stats','Stats']);
@@ -3892,6 +3892,7 @@ function renderTabPanel(t, tabId){
   if(tabId==='tab-registration') return renderRegistrationTab(t, admin);
   if(tabId==='tab-standings') return renderStandingsTab(t, admin, canEditScores);
   if(tabId==='tab-fixtures') return renderAllFixturesTab(t, admin, canEditScores);
+  if(tabId==='tab-scores') return admin ? renderScoresTab(t) : '';
   if(tabId==='tab-knockout') return renderKnockoutTab(t, admin, canEditScores);
   if(tabId==='tab-player') return renderPlayerViewTab(t);
   if(tabId==='tab-stats') return renderStatsTab(t);
@@ -4584,6 +4585,116 @@ function fixtureRows(t, admin, canEdit){
   }).join('');
 }
 
+/* ---- Enter scores (organisers): one card per match, typed straight in ---- */
+let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null;
+function scoreTabAvailable(t){ return !!t && !isFriendly(t) && t.status==='active' && (t.format==='league' || t.format==='group_knockout') && (t.fixtures||[]).length > 0 }
+const fxDone = f => hasScore(f.score1) && hasScore(f.score2);
+function qsMatches(t){
+  const q = qsQuery.trim().toLowerCase();
+  return (t.fixtures||[]).map((f,i)=>({f,i}))
+    .filter(({f})=> (qsGroup==='*' || f.group===qsGroup) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f)) && (!q || playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q)))
+    .sort((a,b)=> qsFilter==='done' ? String(b.f.scoredAt||'').localeCompare(String(a.f.scoredAt||'')) || a.i-b.i : a.i-b.i)
+    .map(x=>x.f);
+}
+function qsCard(t, f, locked){
+  const p1 = STORE.players.find(p=>p.id===f.team1)||{name:'Unknown player'}, p2 = STORE.players.find(p=>p.id===f.team2)||{name:'Unknown player'};
+  const done = fxDone(f), fixed = locked || !!f.forfeit;
+  const win = n => done && (n===1 ? f.score1>f.score2 : f.score2>f.score1);
+  const side = (p, n, v) => `<div class="qs-side ${win(n)?'win':''}">
+      <span class="qs-who">${renderAvatar(p,34)}<b>${esc(p.name)}</b></span>
+      ${fixed ? `<span class="qs-fixed">${hasScore(v)?v:'–'}</span>` : `<input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" oninput="qsDirty('${t.id}','${f.id}')" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">`}
+    </div>`;
+  const tag = f.forfeit ? '<span class="badge badge-ff">Forfeit</span>' : f.autoDraw ? '<span class="badge badge-np">Not played · 0 pts</span>' : done && f.scoredAt ? `<span class="qs-when">${esc(whenText(f.scoredAt))}</span>` : '';
+  return `<article class="qs-card ${done?'is-done':''}" id="qsc_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
+      <header class="qs-head"><span>${t.format==='league' ? `Matchday ${f.matchday||'–'}` : `Group ${esc(f.group)} · Matchday ${f.matchday||'–'}`}</span>${tag}</header>
+      <div class="qs-sides">${side(p1,1,f.score1)}${side(p2,2,f.score2)}</div>
+      ${fixed ? (f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : '') : `<footer class="qs-foot">
+        <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
+        ${done ? `<button type="button" class="btn btn-ghost btn-sm" onclick="clearFixtureResult('${t.id}','${f.id}')">Clear</button>` : ''}
+        <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>${done ? 'Update' : 'Save result'}</span></button>
+      </footer>`}
+    </article>`;
+}
+function qsListHTML(t){
+  const locked = groupLocked(t), list = qsMatches(t), shown = list.slice(0, qsLimit);
+  if(!list.length){
+    const q = qsQuery.trim();
+    return `<div class="qs-empty">${ic(q ? 'search' : 'circle-check', 28)}<b>${q ? `No ${qsFilter==='todo'?'matches to play':'played matches'} for “${esc(q)}”` : qsFilter==='todo' ? 'Every match here has a result' : 'No results yet'}</b><span>${q ? (qsGroup!=='*' ? 'The player may be in another group. Choose All groups.' : 'Check the spelling, or look under the other list.') : qsFilter==='todo' ? 'Open Played to change a result.' : 'Results you enter show here, newest first.'}</span></div>`;
+  }
+  return `<div class="qs-grid">${shown.map(f=>qsCard(t, f, locked)).join('')}</div>
+    ${list.length > shown.length ? `<button type="button" class="btn btn-secondary qs-more" onclick="qsLimit+=40; qsRefresh('${t.id}')">Show ${Math.min(40, list.length-shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
+}
+function renderScoresTab(t){
+  if(!scoreTabAvailable(t)) return `<div class="card empty"><div class="empty-title">Scores open when the tournament starts</div></div>`;
+  const fx = t.fixtures||[], locked = groupLocked(t);
+  if(locked) qsFilter = 'done';
+  if(qsGroup!=='*' && !(t.groupData||[]).some(g=>g.name===qsGroup)) qsGroup = '*';
+  const inG = f => qsGroup==='*' || f.group===qsGroup;
+  const todo = fx.filter(f=>inG(f) && !fxDone(f)).length, played = fx.filter(f=>inG(f) && fxDone(f)).length;
+  const all = fx.filter(fxDone).length, pct = fx.length ? Math.round(all/fx.length*100) : 0;
+  const groups = (t.groupData||[]).map(g=>g.name);
+  const recent = qsRecent.filter(r=>r.tid===t.id).map(r=>({r, f:fx.find(x=>x.id===r.fid)})).filter(x=>x.f && fxDone(x.f)).slice(0,4);
+  return `<section class="qs" aria-label="Enter scores">
+    <div class="qs-top">
+      <div class="qs-prog">
+        <div class="qs-prog-row"><b>${all} of ${fx.length} matches played</b><span>${pct}%</span></div>
+        <span class="qs-bar"><i style="width:${Math.max(2,pct)}%"></i></span>
+        ${t.groupDeadline ? `<span class="qs-dl">${ic('clock',14)}Deadline ${esc(fmtDateTime(t.groupDeadline))}</span>` : ''}
+      </div>
+      ${locked ? `<div class="lock-note locked">${ICON_LOCK}<span><b>Results are final.</b> They locked 30 minutes after the deadline.</span></div>` : ''}
+      <label class="pl-search qs-search">${ic('search',18)}<input type="search" id="qsSearch" placeholder="Find a player" aria-label="Find a player's matches" autocomplete="off" value="${esc(qsQuery)}" oninput="qsQuery=this.value; qsLimit=40; qsRefresh('${t.id}')"></label>
+      <div class="qs-filters">
+        ${locked ? '' : `<div class="seg-group" role="group" aria-label="Which matches">
+          <button type="button" class="seg ${qsFilter==='todo'?'active':''}" aria-pressed="${qsFilter==='todo'}" onclick="qsFilter='todo'; qsLimit=40; rerender()">To play <span class="seg-n">${todo}</span></button>
+          <button type="button" class="seg ${qsFilter==='done'?'active':''}" aria-pressed="${qsFilter==='done'}" onclick="qsFilter='done'; qsLimit=40; rerender()">Played <span class="seg-n">${played}</span></button>
+        </div>`}
+        ${groups.length ? `<div class="qs-groups" role="group" aria-label="Group">${['*', ...groups].map(g=>`<button type="button" class="qs-chip ${qsGroup===g?'active':''}" aria-pressed="${qsGroup===g}" onclick="qsGroup='${esc(g)}'; qsLimit=40; rerender()">${g==='*' ? 'All groups' : 'Group '+esc(g)}</button>`).join('')}</div>` : ''}
+      </div>
+    </div>
+    ${recent.length ? `<div class="qs-recent" aria-label="Just saved"><span class="qs-recent-h">${ic('circle-check',16)}Just saved</span>${recent.map(({f})=>`<button type="button" class="qs-rchip" onclick="editFixtureScore('${t.id}','${f.id}')" title="Change this result">${esc(playerName(f.team1))} <b>${f.score1}–${f.score2}</b> ${esc(playerName(f.team2))}</button>`).join('')}</div>` : ''}
+    <div id="qsList">${qsListHTML(t)}</div>
+  </section>`;
+}
+function qsRefresh(tid){ const t = STORE.tournaments.find(x=>x.id===tid), el = document.getElementById('qsList'); if(t && el) el.innerHTML = qsListHTML(t) }
+function qsRead(fid){ return [readScore('qs1_'+fid), readScore('qs2_'+fid)] }
+function qsDirty(tid, fid){
+  const [a, b] = qsRead(fid), btn = document.getElementById('qsb_'+fid), msg = document.getElementById('qsm_'+fid);
+  const f = STORE.tournaments.find(x=>x.id===tid)?.fixtures?.find(x=>x.id===fid);
+  const ok = a!==null && b!==null && !Number.isNaN(a) && !Number.isNaN(b) && a<=99 && b<=99;
+  const same = f && fxDone(f) && f.score1===a && f.score2===b && !f.autoDraw;
+  if(btn) btn.disabled = !ok || same;
+  if(msg) msg.textContent = (Number.isNaN(a) || Number.isNaN(b)) ? 'Whole numbers only' : '';
+}
+function qsKey(e, tid, fid, n){
+  if(e.key!=='Enter' || e.isComposing) return;
+  e.preventDefault();
+  if(n===1){ const b = document.getElementById('qs2_'+fid); b?.focus(); b?.select(); return }
+  qsSave(tid, fid);
+}
+function qsSave(tid, fid){
+  if(!isAdmin()){ toast('Admin access required', true); return }
+  const [s1, s2] = qsRead(fid);
+  if(s1===null || s2===null || Number.isNaN(s1) || Number.isNaN(s2) || s1>99 || s2>99){ toast('Enter both scores as whole numbers', true); return }
+  const {all, t} = getT(tid);
+  if(groupLocked(t)){ toast('Group stage results are locked (30 minutes after the deadline)', true); rerender(); return }
+  const f = t.fixtures.find(x=>x.id===fid); if(!f) return;
+  if(f.forfeit){ toast('This match is a forfeit. Undo the forfeit in the Players tab to change it.', true); return }
+  // The next match in the list gets the cursor, so results can be typed one after another.
+  const list = qsMatches(t), at = list.findIndex(x=>x.id===fid);
+  qsFocus = qsFilter==='todo' ? (list[at+1]?.id || null) : null;
+  delete f.autoDraw;
+  if(f.score1!==s1 || f.score2!==s2 || !f.scoredAt) f.scoredAt = new Date().toISOString();
+  f.score1 = s1; f.score2 = s2;
+  t.resultsAt = new Date().toISOString();
+  DB.set('tournaments', all);
+  qsRecent = [{tid, fid}, ...qsRecent.filter(r=>r.fid!==fid)].slice(0, 8);
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  rerender();
+  toast(`Saved: ${playerName(f.team1)} ${s1}–${s2} ${playerName(f.team2)}`);
+  const next = qsFocus && document.getElementById('qs1_'+qsFocus); qsFocus = null;
+  if(next && !matchMedia('(pointer:coarse)').matches) next.focus({preventScroll:false});
+}
+
 /* Fixtures tab: after the deadline, say until when scores can still be edited, then that they are locked. */
 function groupLockNotice(t){
   if(t.format==='single_elimination' || !t.groupDeadline || t.status==='draft' || t.status==='open') return '';
@@ -4602,6 +4713,7 @@ function renderAllFixturesTab(t, admin, canEditScores){
     ${t.format==='league' ? '' : `<div class="tabs-wrap"><span class="page-sub">Pick a group or view all fixtures</span>${groupSwitcher(t, 'pickGroup')}</div>`}
     ${groupLockNotice(t)}
     ${admin && !canEditScores ? `<div class="locked-notice">Start the tournament to enter scores.</div>`:''}
+    ${admin && scoreTabAvailable(t) ? `<button type="button" class="qs-jump" onclick="switchTab('tab-scores')">${ic('square-pen',18)}<span><b>Enter scores</b><small>Search a player and type the result, one match after another</small></span>${ic('arrow-right',18)}</button>` : ''}
     <section id="fixturesExport" class="export-container" aria-label="Fixtures" style="display:flex;flex-direction:column;gap:14px">
       <div class="export-header"><div class="export-title">${esc(t.name)}</div><div class="export-subtitle">Fixtures &amp; results${t.groupDeadline?` · Deadline ${fmtDateTime(t.groupDeadline)}`:''}</div></div>
       <div class="flex-between no-export">
@@ -6576,6 +6688,7 @@ function renderAdmin(){
           ${qa('plus','New tournament','Set it up and open registration',"openCreateTournament()",true)}
           ${qa('user-plus','New player','Add a profile with a photo',"openPlayerModal()")}
           ${qa('handshake','New friendly','Team vs team or knockout',"openFriendlyModal()")}
+          ${(()=>{ const lt = STORE.tournaments.find(scoreTabAvailable); return lt ? qa('square-pen','Enter scores',`${esc(lt.name)}`,`navigate('tournament-detail','${lt.id}',{tab:'tab-scores'})`,true) : '' })()}
           ${qa('trophy','Manage tournaments','Scores, draws and deadlines',"navigate('tournaments')")}
           ${qa('users','Manage players','Edit, photos and phones',"navigate('players')")}
           ${qa('award','Hall of Fame','Titles and awards',"navigate('halloffame')")}
