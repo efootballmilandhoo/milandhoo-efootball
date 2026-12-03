@@ -2557,6 +2557,7 @@ function renderDashboard(){
           <span class="dh-live-meta"><span>${esc(lv.label)}</span>${dl ? `<span>${ic('clock',14)}${f.status==='open' ? 'Closes' : 'Deadline'} ${esc(fmtDate(dl))}</span>` : ''}</span>
           <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
         </button>`; })() : ''}
+      ${(()=>{ const others = visibleTournaments().filter(x=>(x.status==='active'||x.status==='open') && x.id!==f?.id); return others.length ? `<div class="dh-more"><span>Also running</span>${others.slice(0,3).map(x=>`<button type="button" onclick="navigate('tournament-detail','${x.id}')">${x.status==='active'?'<i class="live"></i>':'<i></i>'}${esc(x.name)}${ic('chevron-right',14)}</button>`).join('')}</div>` : '' })()}
     </section>
     ${installBannerHTML()}
     ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
@@ -2994,14 +2995,64 @@ function openPlayerModal(id){
         <input class="form-input" id="p_phone" type="tel" inputmode="tel" autocomplete="off" value="${esc(id ? (STORE.phones[id]||'') : '')}" placeholder="e.g. +960 777 1234" maxlength="24">
         <div class="text-xs text-muted" style="margin-top:6px">Only organisers can see phone numbers. Leave empty if you don't have one.</div>
       </div>
+      <div class="form-group">
+        <span class="form-label" id="psqLabel">Squad screenshot <span class="text-muted" style="font-weight:500">(optional)</span></span>
+        <div id="psq" aria-labelledby="psqLabel"></div>
+        <input type="file" id="p_sq" accept="image/png,image/jpeg,image/webp" hidden onchange="psqPick(this.files[0]); this.value=''">
+        <div class="text-xs text-muted" style="margin-top:6px">Their eFootball squad screen. It shows on their public profile.</div>
+      </div>
       <div class="text-sm text-muted">Matches, wins, win% and titles are calculated from tournament results.</div>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="savePlayer('${id||''}')">${id?'Save Changes':'Add Player'}</button>
+      <button type="button" class="btn btn-primary" id="pSaveBtn" onclick="savePlayer('${id||''}')">${id?'Save Changes':'Add Player'}</button>
     </div>`);
   initImageField('photo', PHOTO_OPTS, p.photo ? {image:p.photo, src:p.photoSrc, crop:p.photoCrop} : null);
+  if(PSQ.preview) URL.revokeObjectURL(PSQ.preview);
+  PSQ = {file:null, preview:'', remove:false, existing: p.squad?.url ? p.squad : null, err:''};
+  psqRender();
   setTimeout(()=>document.getElementById('p_name')?.focus(), 50);
+}
+/* Squad screenshot in the player form: picked here, uploaded when the player is saved. */
+let PSQ = {file:null, preview:'', remove:false, existing:null, err:''};
+function psqRender(){
+  const el = document.getElementById('psq'); if(!el) return;
+  const src = PSQ.preview || (!PSQ.remove && PSQ.existing?.url) || '';
+  el.innerHTML = src ? `<div class="psq-card">
+      <img src="${esc(src)}" alt="Squad screenshot">
+      <div class="psq-info"><b>${PSQ.preview ? 'New screenshot' : 'Saved screenshot'}</b><span>${PSQ.preview ? esc(PSQ.file?.name||'') : 'Added '+esc(fmtDate(PSQ.existing?.at))}</span>
+        <div class="psq-acts"><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('p_sq').click()">Change</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger-ink)" onclick="psqRemove()">Remove</button></div></div>
+    </div>${PSQ.err ? `<div class="psq-err" role="alert">${esc(PSQ.err)}</div>` : ''}`
+    : `<button type="button" class="psq-drop" onclick="document.getElementById('p_sq').click()">${ic('image',22)}<b>Add squad screenshot</b><small>PNG, JPG or WEBP, up to 10 MB</small></button>${PSQ.err ? `<div class="psq-err" role="alert">${esc(PSQ.err)}</div>` : ''}`;
+}
+function psqRemove(){ if(PSQ.preview) URL.revokeObjectURL(PSQ.preview); PSQ.file = null; PSQ.preview = ''; PSQ.remove = !!PSQ.existing; PSQ.err = ''; psqRender() }
+function psqPick(file){
+  if(!file) return;
+  PSQ.err = '';
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name)) PSQ.err = 'Only PNG, JPG or WEBP images can be added.';
+  else if(file.size > 10*1048576) PSQ.err = `That image is ${(file.size/1048576).toFixed(1)} MB. The limit is 10 MB.`;
+  else if(file.size < 2048) PSQ.err = 'That file is too small to be a screenshot.';
+  if(PSQ.err){ psqRender(); return }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = ()=>{
+    if(img.naturalWidth < 300 || img.naturalHeight < 200){ URL.revokeObjectURL(url); PSQ.err = 'That image is very small. Add a full screenshot of the squad.'; psqRender(); return }
+    if(PSQ.preview) URL.revokeObjectURL(PSQ.preview);
+    PSQ.file = file; PSQ.preview = url; PSQ.remove = false; psqRender();
+  };
+  img.onerror = ()=>{ URL.revokeObjectURL(url); PSQ.err = "That file couldn't be opened as an image."; psqRender() };
+  img.src = url;
+}
+async function psqUpload(pid){
+  const f = PSQ.file, ext = /png/.test(f.type) ? 'png' : /webp/.test(f.type) ? 'webp' : 'jpg';
+  const type = ext==='png' ? 'image/png' : ext==='webp' ? 'image/webp' : 'image/jpeg';
+  if(STORE.mode!=='shared' || !AUTH?.sb){
+    const data = await new Promise((res, rej)=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.onerror = rej; r.readAsDataURL(f) });
+    return {url:data, at:new Date().toISOString()};
+  }
+  const path = `squads/${pid}/${uid().slice(0,16)}.${ext}`;
+  const {error} = await AUTH.sb.storage.from('media').upload(path, f, {contentType:type, cacheControl:'31536000', upsert:false});
+  if(error) throw error;
+  return {url: MEDIA_PREFIX + path, path, at: new Date().toISOString()};
 }
 
 function applyImage(obj, field, val){
@@ -3010,7 +3061,7 @@ function applyImage(obj, field, val){
   obj[field] = val.image; obj[field+'Src'] = val.src; obj[field+'Crop'] = val.crop;
 }
 
-function savePlayer(id){
+async function savePlayer(id){
   const name = document.getElementById('p_name').value.trim();
   if(!name){ toast('Enter a player name', true); return }
   const players = DB.get('players');
@@ -3018,16 +3069,27 @@ function savePlayer(id){
   const phone = document.getElementById('p_phone').value.trim().replace(/\s+/g,' ');
   if(phone && !/^\+?[0-9][0-9 ()\-]{4,22}$/.test(phone)){ toast('Enter the phone number with digits only (spaces, +, - and brackets are fine)', true); return }
   const img = imageFieldValue('photo');
-  let pid = id;
+  let pid = id || uid();
+  // Squad screenshot: upload first, so the player is only saved once the picture is safely stored.
+  let squad;   // undefined = unchanged
+  const oldSquad = id ? STORE.players.find(p=>p.id===id)?.squad : null;
+  if(PSQ.file){
+    const btn = document.getElementById('pSaveBtn'); if(btn){ btn.disabled = true; btn.textContent = 'Uploading screenshot…' }
+    try{ squad = await psqUpload(pid) }
+    catch(e){ console.warn('squad upload', e); if(btn){ btn.disabled = false; btn.textContent = id ? 'Save Changes' : 'Add Player' } toast("The squad screenshot couldn't be uploaded. Check your connection and try again.", true); return }
+  } else if(PSQ.remove) squad = null;
   if(id){
     const idx = players.findIndex(p=>p.id===id);
-    if(idx>=0){ players[idx] = {...players[idx], name}; applyImage(players[idx], 'photo', img) }
+    if(idx>=0){ players[idx] = {...players[idx], name}; applyImage(players[idx], 'photo', img); if(squad!==undefined){ if(squad) players[idx].squad = squad; else delete players[idx].squad } }
   } else {
-    const p = {id:uid(), name, photo:null, createdAt:new Date().toISOString()};
+    const p = {id:pid, name, photo:null, createdAt:new Date().toISOString()};
     applyImage(p, 'photo', img);
+    if(squad) p.squad = squad;
     players.push(p);
-    pid = p.id;
   }
+  // The replaced screenshot is no longer used anywhere.
+  if(squad!==undefined && oldSquad?.path && oldSquad.path.startsWith('squads/') && oldSquad.path!==squad?.path && AUTH?.sb) AUTH.sb.storage.from('media').remove([oldSquad.path]).catch(()=>{});
+  if(PSQ.preview){ URL.revokeObjectURL(PSQ.preview); PSQ.preview = '' } PSQ.file = null;
   DB.set('players', players);
   if((STORE.phones[pid]||'') !== phone) setPhone(pid, phone);
   closeModal();
@@ -6545,7 +6607,7 @@ async function renderTgStatus(){
   const not = STORE.players.filter(p=>!links.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
   const n = STORE.players.length - not.length;
   el.innerHTML = `<div class="tg-meter"><div><b>${n}</b> of ${STORE.players.length} players linked</div><span class="tg-bar"><i style="width:${STORE.players.length ? Math.round(n/STORE.players.length*100) : 0}%"></i></span></div>
-    ${not.length ? `<details class="tg-missing"><summary>Not linked yet (${not.length})</summary><div class="tg-chips">${not.map(p=>`<span>${esc(p.name)}${STORE.phones[p.id]?'':' <i>no number</i>'}</span>`).join('')}</div></details>` : '<span class="text-sm" style="color:var(--success-ink);font-weight:600">Everyone is linked.</span>'}`;
+    ${not.length ? `<details class="tg-missing" open><summary><span>Not linked yet</span><span class="ar-n">${not.length}</span>${ic('chevron-down',18)}</summary><ul class="tg-grid">${not.map(p=>`<li><button type="button" onclick="openPlayer('${p.id}')">${renderAvatar(p,32)}<span><b>${esc(p.name)}</b><small class="${STORE.phones[p.id]?'':'warn'}">${STORE.phones[p.id]?'Number saved':'No number'}</small></span></button></li>`).join('')}</ul></details>` : '<span class="text-sm" style="color:var(--success-ink);font-weight:600">Everyone is linked.</span>'}`;
 }
 
 function waLink(phone, text){ const n = telegramNumber(phone); return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : '' }
@@ -6809,6 +6871,28 @@ function exportH2H(){
 /* =========================
    ADMIN
    ========================= */
+/* Every tournament running now, each with its own Enter scores button. */
+function adminRunningHTML(){
+  const ts = STORE.tournaments.filter(t=>t.status==='active' || t.status==='open').sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1));
+  if(!ts.length) return `<section class="card adm-run"><h2 class="card-title">Running now</h2><div class="ar-empty">${ic('trophy',22)}<span>No tournament is running. Create one below.</span></div></section>`;
+  const row = t => {
+    const fx = t.fixtures||[], kb = (t.knockoutBracket||[]).flat().filter(m=>m && !m.isBye);
+    const done = fx.filter(fxDone).length + kb.filter(m=>m.winner).length, all = fx.length + kb.length;
+    const pct = all ? Math.round(done/all*100) : 0;
+    const stage = t.status==='open' ? 'Registration open' : t.knockoutDrawn && (!fx.length || fx.every(fxDone) || groupLocked(t)) ? 'Knockout' : t.format==='league' ? 'League' : t.format==='single_elimination' ? 'Knockout' : 'Group stage';
+    const meta = t.status==='open' ? `${(t.registrations||[]).length} registered${t.regDeadline ? ` · closes ${esc(fmtShort(t.regDeadline))}` : ''}` : `${done} of ${all} played`;
+    return `<li class="ar-row">
+      <button type="button" class="ar-main" onclick="navigate('tournament-detail','${t.id}')">
+        ${tournamentLogo(t, 44)}
+        <span class="ar-txt"><b>${esc(t.name)}</b><small><span class="ar-st ${t.status}">${stage}</span>${meta}</small>
+          ${t.status==='active' && all ? `<span class="ar-bar"><i style="width:${Math.max(2,pct)}%"></i></span>` : ''}</span>
+      </button>
+      ${scoreTabAvailable(t) ? `<button type="button" class="btn btn-primary btn-sm ar-go" onclick="navigate('tournament-detail','${t.id}',{tab:'tab-scores'})">${ic('square-pen',16)}<span>Enter scores</span></button>`
+        : `<button type="button" class="btn btn-secondary btn-sm ar-go" onclick="navigate('tournament-detail','${t.id}')">${ic('arrow-right',16)}<span>Open</span></button>`}
+    </li>`;
+  };
+  return `<section class="card adm-run"><h2 class="card-title">Running now <span class="ar-n">${ts.length}</span></h2><ul class="ar-list">${ts.map(row).join('')}</ul></section>`;
+}
 function renderAdmin(){
   setTimeout(()=>{ if(document.getElementById('tgStatus')) renderTgStatus() }, 0);
   const main = document.getElementById('main');
@@ -6824,15 +6908,10 @@ function renderAdmin(){
   let body = '';
   if(adminTab==='overview') body = `
       ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', STORE.tournaments.length], ['circle-play','Live', live], ['circle-check','Finished', STORE.tournaments.filter(t=>t.status==='completed').length]])}
-      <section class="card"><h2 class="card-title" style="margin-bottom:12px">Quick actions</h2>
-        <div class="qa-grid">
-          ${qa('plus','New tournament','Set it up and open registration',"openCreateTournament()",true)}
-          ${qa('user-plus','New player','Add a profile with a photo',"openPlayerModal()")}
-          ${qa('handshake','New friendly','Team vs team or knockout',"openFriendlyModal()")}
-          ${(()=>{ const lt = STORE.tournaments.find(scoreTabAvailable); return lt ? qa('square-pen','Enter scores',`${esc(lt.name)}`,`navigate('tournament-detail','${lt.id}',{tab:'tab-scores'})`,true) : '' })()}
-          ${qa('trophy','Manage tournaments','Scores, draws and deadlines',"navigate('tournaments')")}
-          ${qa('users','Manage players','Edit, photos and phones',"navigate('players')")}
-          ${qa('award','Hall of Fame','Titles and awards',"navigate('halloffame')")}
+      ${adminRunningHTML()}
+      <section class="card adm-create"><h2 class="card-title">Create</h2>
+        <div class="ac-grid">
+          ${[['trophy','Tournament','Groups, league or knockout',"openCreateTournament()"],['user-plus','Player','Photo, phone and squad',"openPlayerModal()"],['handshake','Friendly','Team vs team or knockout',"openFriendlyModal()"]].map(([i,l,sub,act])=>`<button type="button" class="ac-tile" onclick="${act}"><span class="ac-ic">${ic(i,22)}<i>${ic('plus',12)}</i></span><b>${l}</b><small>${sub}</small></button>`).join('')}
         </div>
       </section>`;
   else if(adminTab==='telegram') body = `

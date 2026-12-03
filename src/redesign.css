@@ -492,3 +492,98 @@ body[data-view="players"] .topbar .search-box{display:none}
 .bn-item,.bn-item svg,.bn-item span{transition:color .25s ease,background-color .25s ease}
 .kq-card .ko-summary.idle{display:none}
 .kq-card .ko-entry-wrap{margin:0}
+
+/* ---- Footer: centred brand ---- */
+.site-foot .sf5{align-items:stretch}
+.site-foot .sf5 .sf4-brand{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0}
+.site-foot .sf5 .sf4-brand b{font-size:22px}
+.site-foot .sf5-h{text-align:center}
+.site-foot .sf4-base{justify-content:center;text-align:center;gap:6px 16px}
+@media(max-width:1100px){ .site-foot .sf5 .sf4-brand{flex-direction:column;text-align:center;gap:10px} }
+
+/* ---- Hero tournament panel: navy glass in the app's colours ---- */
+.app .dh .dh-live,.app .dh.has-slides .dh-live{
+  background:linear-gradient(140deg,rgba(32,92,230,.34) 0%,rgba(10,26,70,.55) 55%,rgba(8,18,48,.62) 100%);
+  border:1px solid rgba(124,170,255,.42);
+  box-shadow:inset 0 1px 0 rgba(170,200,255,.28),0 14px 36px rgba(3,10,30,.4);
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+.app .dh .dh-live:hover,.app .dh.has-slides .dh-live:hover{border-color:rgba(150,190,255,.75);background:linear-gradient(140deg,rgba(40,104,240,.42) 0%,rgba(12,30,80,.6) 55%,rgba(8,18,48,.66) 100%)}
+.app .dh .dh-live-stage,.app .dh .dh-live-meta{color:#C9D8F5}
+.app .dh .dh-prog{background:rgba(124,170,255,.22)}
+.app .dh .dh-prog i{background:linear-gradient(90deg,#3D8BFF,#8CC0FF)}
+.app .dh .dh-live-go{color:#9CC3FF}
+.app .dh-more{grid-column:1 / -1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.app .dh-more > span{font-size:12.5px;font-weight:600;color:#AFC3EA;margin-right:2px}
+.app .dh-more button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 12px;border-radius:999px;background:rgba(20,60,160,.35);border:1px solid rgba(124,170,255,.35);color:#fff;font-size:13px;font-weight:600;max-width:100%;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.app .dh-more button:hover{border-color:rgba(150,190,255,.8)}
+.app .dh-more button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.app .dh-more i{width:7px;height:7px;border-radius:50%;background:#F5B400;flex:none}
+.app .dh-more i.live{background:#7CF0B2}
+
+/* ---- Admin overview: running tournaments + create ---- */
+.app .adm-run,.app .adm-create{display:flex;flex-direction:column;gap:12px}
+.app .ar-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;margin-left:6px;border-radius:999px;background:var(--primary-tint);color:var(--primary);font-size:12.5px;font-weight:700;vertical-align:2px}
+.app .ar-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.app .ar-row{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.app .ar-main{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:12px;border-radius:12px}
+.app .ar-main:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.app .ar-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.app .ar-txt b{font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .ar-txt small{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.app .ar-st{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--success-tint,rgba(16,185,129,.14));color:var(--success-ink)}
+.app .ar-st.open{background:rgba(245,180,0,.16);color:var(--gold-ink,#8A5A00)}
+.app .ar-bar{display:block;height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-top:3px;max-width:320px}
+.app .ar-bar i{display:block;height:100%;background:var(--primary);border-radius:inherit}
+.app .ar-go{flex:none;white-space:nowrap}
+.app .ar-empty{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:14px}
+.app .ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.app .ac-tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 10px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);transition:border-color .2s,box-shadow .2s,transform .2s}
+.app .ac-tile:hover{border-color:var(--primary);box-shadow:0 6px 18px rgba(20,40,90,.08)}
+.app .ac-tile:active{transform:scale(.98)}
+.app .ac-tile:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.app .ac-ic{position:relative;width:52px;height:52px;border-radius:16px;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.app .ac-ic i{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--surface)}
+.app .ac-tile b{font-size:15px;color:var(--ink)}
+.app .ac-tile small{font-size:12.5px;color:var(--muted);line-height:1.35}
+@media(max-width:560px){
+  .app .ac-grid{gap:8px}
+  .app .ac-tile{padding:14px 6px 12px}
+  .app .ac-tile small{display:none}
+  .app .ar-row{flex-wrap:wrap}
+  .app .ar-go{width:100%;justify-content:center}
+}
+
+/* ---- Telegram: who still needs to link ---- */
+.app .tg-missing summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;padding:10px 0;font-size:15px;font-weight:700;color:var(--ink)}
+.app .tg-missing summary::-webkit-details-marker{display:none}
+.app .tg-missing summary .ar-n{margin-left:0}
+.app .tg-missing summary svg{margin-left:auto;color:var(--muted);transition:transform .25s ease}
+.app .tg-missing:not([open]) summary svg{transform:rotate(-90deg)}
+.app .tg-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.app .tg-grid button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2,var(--surface));min-width:0}
+.app .tg-grid button:hover{border-color:var(--primary)}
+.app .tg-grid button:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.app .tg-grid span{display:flex;flex-direction:column;min-width:0}
+.app .tg-grid b{font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .tg-grid small{font-size:12px;color:var(--muted)}
+.app .tg-grid small.warn{color:var(--danger-ink)}
+@media(max-width:560px){ .app .tg-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* ---- Player form: squad screenshot ---- */
+.psq-drop{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border:1.5px dashed var(--border);border-radius:14px;color:var(--primary);text-align:center}
+.psq-drop:hover{border-color:var(--primary);background:var(--primary-tint)}
+.psq-drop:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.psq-drop b{font-size:14.5px;color:var(--ink)}
+.psq-drop small{font-size:12.5px;color:var(--muted)}
+.psq-card{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:14px}
+.psq-card img{width:120px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;flex:none;background:var(--surface-3)}
+.psq-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.psq-info b{font-size:14px;color:var(--ink)}
+.psq-info > span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.psq-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.psq-err{margin-top:6px;font-size:13px;color:var(--danger-ink)}
+@media(max-width:420px){ .psq-card img{width:92px} }
+.app .ac-tile b{overflow-wrap:normal;word-break:normal;white-space:nowrap}
+.app .tg-grid small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){ .app .ac-tile b{font-size:14px} }
+@media(max-width:360px){ .app .ac-tile b{font-size:12.5px} .app .ac-ic{width:44px;height:44px} }
