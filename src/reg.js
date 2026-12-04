@@ -94,18 +94,26 @@ function renderRegFlow(){
       </div>${err}`;
   } else if(f.step==='confirm'){
     const useSaved = f.squad && !f.change;
-    const squadBox = useSaved
-      ? `<div class="sq-saved"><img src="${esc(f.squad.url)}" alt="Your saved squad" onclick="window.open('${esc(f.squad.url)}','_blank','noopener')">
-          <div class="sq-saved-info"><b>Your saved squad</b><span>Added ${fmtDate(f.squad.at)} · used for this tournament</span><button type="button" class="btn-link" onclick="SQ.flow.change=true;SQ.flow.err='';renderRegFlow()">Change squad screenshot</button></div></div>`
-      : f.preview
+    const dropBox = f.preview
         ? `<div class="sq-prev"><img src="${f.preview}" alt="Your squad screenshot preview" onclick="window.open(SQ.flow.preview,'_blank','noopener')">
             <div class="sq-prev-bar"><span class="text-sm">${esc(f.file.name)} · ${f.file.size<1048576 ? Math.max(1,Math.round(f.file.size/1024))+' KB' : (f.file.size/1048576).toFixed(1)+' MB'}</span><label class="btn btn-secondary btn-sm">Replace<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="sqPick(this)"></label></div></div>`
         : `<label class="sq-drop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');sqPick(event.dataTransfer)">
             <input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="sqPick(this)">
-            <span class="sq-drop-ic">${ICON.image}</span><b>Attach squad screenshot</b><span class="text-sm text-muted">PNG, JPG or WEBP · up to ${SQ_MAX_MB} MB</span></label>`;
+            <span class="sq-drop-ic">${ICON.image}</span><b>${f.squad ? 'Upload your new squad' : 'Attach squad screenshot'}</b><span class="text-sm text-muted">PNG, JPG or WEBP · up to ${SQ_MAX_MB} MB</span></label>`;
+    // A player with a squad from an earlier tournament: it is already attached; they only say whether it changed.
+    const squadBox = f.squad ? `
+      <div class="sq-saved sq-saved-big ${useSaved?'':'dim'}"><img src="${esc(f.squad.url)}" alt="Your saved squad" onclick="window.open('${esc(f.squad.url)}','_blank','noopener')">
+        <div class="sq-saved-info"><b>${useSaved ? ic('circle-check',16)+' Squad attached' : 'Your previous squad'}</b><span>From your last registration · ${fmtDate(f.squad.at)}</span></div></div>
+      <div class="sq-q"><span class="sq-q-h">Has your squad changed since then?</span>
+        <div class="sq-q-opts" role="radiogroup">
+          <button type="button" role="radio" aria-checked="${useSaved}" class="sq-q-o ${useSaved?'on':''}" onclick="SQ.flow.change=false;SQ.flow.file=null;if(SQ.flow.preview)URL.revokeObjectURL(SQ.flow.preview);SQ.flow.preview='';SQ.flow.err='';renderRegFlow()">${ic('check',18)}<span><b>No, use this squad</b><small>Nothing to upload</small></span></button>
+          <button type="button" role="radio" aria-checked="${!useSaved}" class="sq-q-o ${!useSaved?'on':''}" onclick="SQ.flow.change=true;SQ.flow.err='';renderRegFlow()">${ic('upload',18)}<span><b>Yes, upload a new one</b><small>It replaces the old screenshot</small></span></button>
+        </div>
+      </div>
+      ${useSaved ? '' : dropBox}` : dropBox;
     body = `<div class="sq-who big">${renderAvatar(p, 52)}<div><span>Registering as</span><b>${esc(p?.name||'')}</b></div><button type="button" class="btn-link" onclick="sqBack()">Not you?</button></div>
       <div class="sq-sec"><div class="sq-sec-title">Squad screenshot${useSaved ? '' : ' <i>required</i>'}</div>${squadBox}
-        ${useSaved ? '' : `<p class="text-sm text-muted" style="margin:0">A screenshot of your eFootball squad screen showing your starting XI. It appears on your public player profile.${f.squad ? ` <button type="button" class="btn-link" onclick="SQ.flow.change=false;SQ.flow.file=null;SQ.flow.preview='';SQ.flow.err='';renderRegFlow()">Keep my saved squad</button>` : ''}</p>`}
+        ${f.squad ? (useSaved ? '' : `<p class="text-sm text-muted" style="margin:0">Your previous screenshot is removed and the new one shows on your profile.</p>`) : `<p class="text-sm text-muted" style="margin:0">A screenshot of your eFootball squad screen showing your starting XI. It appears on your public player profile.</p>`}
       </div>
       <label class="sq-confirm"><input type="checkbox" id="sqConfirm" ${f.confirm?'checked':''} onchange="SQ.flow.confirm=this.checked;sqSyncSubmit()"><span>I confirm I am <b>${esc(p?.name||'')}</b></span></label>
       ${f.busy ? `<div class="sq-progress"><div class="sq-bar"><i style="width:${f.pct||0}%"></i></div><span class="text-sm">${f.pct>=100 || !f.file ? 'Saving…' : `Uploading… ${f.pct||0}%`}</span></div>` : ''}${err}`;

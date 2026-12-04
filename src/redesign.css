@@ -663,3 +663,63 @@ body[data-view="players"] .topbar .search-box{display:none}
 .hsug-i:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 .hsug-i b{font-size:13.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hsug-i small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Friendly form: size stepper and presets */
+.nf-step{display:flex;align-items:stretch;gap:6px}
+.nf-step .form-input{text-align:center;font-weight:700;font-size:17px;flex:1;min-width:0;-moz-appearance:textfield;appearance:textfield}
+.nf-step .form-input::-webkit-outer-spin-button,.nf-step .form-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.nf-step-b{all:unset;box-sizing:border-box;cursor:pointer;width:46px;flex:none;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink)}
+.nf-step-b:hover{border-color:var(--primary);color:var(--primary)}
+.nf-step-b:active{transform:scale(.96)}
+.nf-step-b:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.nf-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nf-preset{all:unset;box-sizing:border-box;cursor:pointer;min-width:40px;height:32px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:700;color:var(--text-2)}
+.nf-preset:hover{border-color:var(--primary)}
+.nf-preset.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.nf-preset:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+/* Friendly form: typed players as a numbered list */
+.fr-nlist{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.fr-nlist:empty{display:none}
+.fr-nlist li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);animation:softIn .25s ease-out}
+.fr-nn{width:24px;height:24px;border-radius:50%;background:var(--surface-3);color:var(--text-2);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.fr-nm{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-nlist button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.fr-nlist button:hover{background:var(--surface-3);color:var(--danger-ink)}
+.fr-nlist button svg{width:14px;height:14px}
+.fr-nadd{display:flex;gap:6px}
+.fr-nadd .form-input{flex:1;min-width:0}
+.fr-nadd .btn{flex:none}
+/* Friendly form: players that can't be picked */
+.player-check-item.off{opacity:.45;cursor:not-allowed}
+.player-check-item.off input{cursor:not-allowed}
+
+/* Registration: keep the saved squad, or upload a new one */
+.sq-saved-big img{width:120px;height:80px}
+.sq-saved.dim{opacity:.55}
+.sq-saved-info b{display:inline-flex;align-items:center;gap:6px}
+.sq-saved-info b svg{color:var(--success-ink)}
+.sq-q{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.sq-q-h{font-size:14px;font-weight:700;color:var(--ink)}
+.sq-q-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sq-q-o{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text-2)}
+.sq-q-o span{display:flex;flex-direction:column;min-width:0}
+.sq-q-o b{font-size:14px;color:var(--ink)}
+.sq-q-o small{font-size:12px;color:var(--muted)}
+.sq-q-o.on{border-color:var(--primary);background:var(--primary-tint);color:var(--primary)}
+.sq-q-o:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media(max-width:420px){ .sq-q-opts{grid-template-columns:1fr} }
+
+/* Players page: roles */
+.pl-roles{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:4px 0 14px}
+.pl-roles .seg-group{flex:0 1 380px}
+.pl-roles .seg{flex:1;gap:6px}
+.pl-sec{margin-bottom:22px}
+.pl-sec-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:15px;font-weight:700;color:var(--ink)}
+.pl-sec-h svg{color:var(--primary)}
+.pl-sec-h span{font-size:12.5px;font-weight:700;color:var(--muted);background:var(--surface-3);padding:2px 9px;border-radius:999px}
+.pl-sec.admins .pl-sec-h svg{color:#C98A00}
+.role-pill{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 7px 1px 5px;border-radius:999px;background:rgba(224,168,0,.16);color:#8A5A00;font-size:11px;font-weight:700;font-style:normal;vertical-align:2px;white-space:nowrap}
+.pp-tag.role-admin{background:rgba(224,168,0,.16);color:#8A5A00}
+:root[data-theme="dark"] .role-pill,:root[data-theme="dark"] .pp-tag.role-admin{color:#F5C84A;background:rgba(245,180,0,.16)}
+@media(max-width:560px){ .pl-roles .seg-group{flex:1 1 100%} }
+#modal .modal{overflow:hidden;overflow:clip}

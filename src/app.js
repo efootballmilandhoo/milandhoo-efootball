@@ -2617,10 +2617,14 @@ function renderPlayers(){
       <label class="pl-search">${ic('search',18)}<input type="search" id="plSearch" placeholder="Search players" aria-label="Search players" autocomplete="off" value="${esc(playerQuery)}" oninput="playerQuery=this.value; filterPlayers()"></label>
       ${isAdmin() ? `<button type="button" class="btn btn-primary" onclick="openPlayerModal()">${ic('user-plus',18)}<span>Add player</span></button>` : ''}
     </div>
-    <div class="page-sub" id="playersCount"></div>
-    <div class="pl-grid" id="playersGrid"></div>`;
+    <div class="pl-roles" id="plRoles"></div>
+    <div id="playersGrid"></div>`;
   filterPlayers();
 }
+/* Community roles: admins run the community; everyone else is a member. */
+const isRoleAdmin = p => p?.role==='admin';
+const roleTag = p => isRoleAdmin(p) ? `<span class="pp-tag role-admin">${ic('shield-check',14)}Admin</span>` : `<span class="pp-tag">${ic('user',14)}Member</span>`;
+let playerRole = 'all';
 
 /* A phone number that opens a Telegram chat with that number (7-digit numbers are Maldives, +960). */
 function telegramNumber(phone){
@@ -2682,9 +2686,16 @@ function filterPlayers(){
     .sort((a,b)=>playerAllTitles(b.id, stats[b.id]).length-playerAllTitles(a.id, stats[a.id]).length || (rankOf[a.id]??1e9)-(rankOf[b.id]??1e9));
   const grid = document.getElementById('playersGrid');
   if(!grid) return;
-  grid.innerHTML = renderPlayerCards(players, stats, rankOf);
-  const c = document.getElementById('playersCount');
-  if(c) c.textContent = q ? `${players.length} of ${STORE.players.length} players match "${playerQuery.trim()}"` : `${STORE.players.length} players · tap a player to see their profile`;
+  const admins = players.filter(isRoleAdmin), members = players.filter(p=>!isRoleAdmin(p));
+  const nA = STORE.players.filter(isRoleAdmin).length, nAll = STORE.players.length;
+  const roles = document.getElementById('plRoles');
+  if(roles) roles.innerHTML = `<div class="seg-group" role="group" aria-label="Role">${[['all','All',nAll],['admin','Admins',nA],['member','Members',nAll-nA]].map(([k,l,n])=>`<button type="button" class="seg ${playerRole===k?'active':''}" aria-pressed="${playerRole===k}" onclick="playerRole='${k}'; filterPlayers(); softIn(document.getElementById('playersGrid'))">${l} <span class="seg-n">${n}</span></button>`).join('')}</div>
+    <span class="page-sub">${q ? `${players.length} match “${esc(playerQuery.trim())}”` : 'Tap a player to see their profile'}</span>`;
+  const sec = (title, icon, list, cls) => list.length ? `<section class="pl-sec ${cls}"><h2 class="pl-sec-h">${ic(icon,16)}${title}<span>${list.length}</span></h2><div class="pl-grid">${renderPlayerCards(list, stats, rankOf)}</div></section>` : '';
+  if(!players.length){ grid.innerHTML = `<div class="pl-grid">${renderPlayerCards([], stats, rankOf)}</div>`; return }
+  grid.innerHTML = playerRole==='admin' ? (admins.length ? sec('Admins','shield-check',admins,'admins') : `<div class="pl-grid">${renderPlayerCards([], stats, rankOf)}</div>`)
+    : playerRole==='member' ? (members.length ? sec('Members','users',members,'members') : `<div class="pl-grid">${renderPlayerCards([], stats, rankOf)}</div>`)
+    : sec('Admins','shield-check',admins,'admins') + sec('Members','users',members,'members');
 }
 
 /* =========================
@@ -2831,6 +2842,7 @@ function renderPlayerProfile(pid){
       <div class="pp-id">
         <h2 class="pp-name">${esc(p.name)}</h2>
         <div class="pp-tags">
+          ${roleTag(p)}
           ${me && s.pts>0 ? `<span class="pp-tag rank">${ic('chart-column',14)}#${me.rank} in the standings</span>` : `<span class="pp-tag">Unranked</span>`}
           <span class="pp-tag">${ic('trophy',14)}${titles.length} title${titles.length===1?'':'s'}</span>
           <span class="pp-tag">${ic('calendar',14)}${ts.length} tournament${ts.length===1?'':'s'}</span>
@@ -2909,6 +2921,9 @@ function openPlayerModal(id){
         <input class="form-input" id="p_phone" type="tel" inputmode="tel" autocomplete="off" value="${esc(id ? (STORE.phones[id]||'') : '')}" placeholder="e.g. +960 777 1234" maxlength="24">
         <div class="text-xs text-muted" style="margin-top:6px">Only organisers can see phone numbers. Leave empty if you don't have one.</div>
       </div>
+      <div class="form-group"><span class="form-label">Role</span>
+        ${choiceHTML('p_role', [['member','Member','Plays in the community','user'],['admin','Admin','Helps run the community','shield-check']], p.role==='admin' ? 'admin' : 'member', 'tiles two')}
+      </div>
       <div class="form-group">
         <span class="form-label" id="psqLabel">Squad screenshot <span class="text-muted" style="font-weight:500">(optional)</span></span>
         <div id="psq" aria-labelledby="psqLabel"></div>
@@ -2983,6 +2998,7 @@ async function savePlayer(id){
   const phone = document.getElementById('p_phone').value.trim().replace(/\s+/g,' ');
   if(phone && !/^\+?[0-9][0-9 ()\-]{4,22}$/.test(phone)){ toast('Enter the phone number with digits only (spaces, +, - and brackets are fine)', true); return }
   const img = imageFieldValue('photo');
+  const role = document.getElementById('p_role')?.value || 'member';
   let pid = id || uid();
   // Squad screenshot: upload first, so the player is only saved once the picture is safely stored.
   let squad;   // undefined = unchanged
@@ -2994,9 +3010,10 @@ async function savePlayer(id){
   } else if(PSQ.remove) squad = null;
   if(id){
     const idx = players.findIndex(p=>p.id===id);
-    if(idx>=0){ players[idx] = {...players[idx], name}; applyImage(players[idx], 'photo', img); if(squad!==undefined){ if(squad) players[idx].squad = squad; else delete players[idx].squad } }
+    if(idx>=0){ players[idx] = {...players[idx], name}; if(role==='admin') players[idx].role = 'admin'; else delete players[idx].role; applyImage(players[idx], 'photo', img); if(squad!==undefined){ if(squad) players[idx].squad = squad; else delete players[idx].squad } }
   } else {
     const p = {id:pid, name, photo:null, createdAt:new Date().toISOString()};
+    if(role==='admin') p.role = 'admin';
     applyImage(p, 'photo', img);
     if(squad) p.squad = squad;
     players.push(p);
@@ -3201,16 +3218,12 @@ function openCreateTournament(){
         <div id="format-knockout-opts" class="nf-stack">
           <div><span class="form-label">Knockout matches</span>
             ${choiceHTML('t_ko', [['single','Single match'],['bo3','Best of 3'],['2leg','2 legs']], 'single', 'pills')}</div>
-          <details class="nf-more"><summary>${ic('chevron-down',16)}More knockout options</summary>
-            <div class="nf-grid">
-              <div class="form-group"><label class="form-label" for="t_final">Final</label>
-                <select class="form-select" id="t_final"><option value="">Same as other rounds</option><option value="single">Single match</option><option value="2leg">2 legs (aggregate)</option><option value="bo3">Best of 3</option></select></div>
-              <div class="form-group"><label class="form-label" for="t_third">3rd place match</label>
-                <select class="form-select" id="t_third"><option value="">No</option><option value="1">Yes, semi-final losers play for 3rd</option></select></div>
-              <div class="form-group"><label class="form-label" for="t_seeding">Bracket</label>
-                <select class="form-select" id="t_seeding"><option value="dynamic">Group winners meet runners-up</option><option value="random">Random draw</option></select></div>
-            </div>
-          </details>
+          <div class="form-group"><span class="form-label">Bracket</span>
+            ${choiceHTML('t_seeding', [['dynamic','Seeded','Group winners meet runners-up','list-ordered'],['random','Random','Anyone can meet anyone','dices']], 'dynamic', 'tiles two')}</div>
+          <div><span class="form-label">Final</span>
+            ${choiceHTML('t_final', [['','Same as other rounds'],['single','Single match'],['2leg','2 legs'],['bo3','Best of 3']], '', 'pills')}</div>
+          <div><span class="form-label">3rd place match</span>
+            ${choiceHTML('t_third', [['','No'],['1','Yes, semi-final losers play']], '', 'pills')}</div>
         </div>
       </section>
 
@@ -3456,7 +3469,9 @@ function openFriendlyModal(tid){
         </div>
       </div>
       <div id="fr_tx${i}" class="${src==='names'?'':'hidden'}">
-        <textarea class="form-textarea fr-names" id="fr_names${i}" rows="7" placeholder="One player per line" oninput="frCount()">${esc(names)}</textarea>
+        <textarea class="nf-hidden" id="fr_names${i}" tabindex="-1" aria-hidden="true">${esc(names)}</textarea>
+        <ol class="fr-nlist" id="fr_nl${i}" aria-label="Team ${i?'B':'A'} players"></ol>
+        <div class="fr-nadd"><input class="form-input" id="fr_ni${i}" placeholder="Type a player's name" autocomplete="off" enterkeyhint="next" aria-label="Add a player to Team ${i?'B':'A'}" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();frNameAdd(${i})}" onpaste="setTimeout(()=>{ if(/\n/.test(this.value)) frNameAdd(${i}) },0)"><button type="button" class="btn btn-secondary" onclick="frNameAdd(${i})">${ic('plus',16)}<span>Add</span></button></div>
       </div>
       <div class="fr-count" id="fr_c${i}" role="status"></div>
     </fieldset>`;
@@ -3479,7 +3494,9 @@ function openFriendlyModal(tid){
         </div>
         <p class="nf-note">${ic('info',16)}<span id="fr_note"></span></p>
         <div class="nf-grid">
-          <div class="form-group fr-vs-only"><label class="form-label" for="fr_size">Players per team</label><input class="form-input" type="number" id="fr_size" min="1" max="40" value="${f.mode==='vs' ? f.size : 15}" oninput="frCount()"></div>
+          <div class="form-group fr-vs-only"><label class="form-label" for="fr_size">Players per team</label>
+            <div class="nf-step"><button type="button" class="nf-step-b" aria-label="One fewer" onclick="frStep(-1)">${ic('minus',18)}</button><input class="form-input" type="number" id="fr_size" min="1" max="40" inputmode="numeric" value="${f.mode==='vs' ? f.size : 15}" oninput="frCount()"><button type="button" class="nf-step-b" aria-label="One more" onclick="frStep(1)">${ic('plus',18)}</button></div>
+            <div class="nf-presets">${[5,8,10,11,15,20].map(n=>`<button type="button" class="nf-preset" data-n="${n}" onclick="frStep(0,${n})">${n}</button>`).join('')}</div></div>
           <div class="form-group fr-ko-only"><span class="form-label">Players per team</span>
             ${choiceHTML('fr_ksize', [4,8,16].map(n=>[String(n), `${n}v${n}`, `${n*2} players`]), f.mode==='ko' ? String(f.size) : '8', 'pills', 'frCount()')}</div>
           <div class="form-group"><label class="form-label" for="fr_dl_d">Deadline (optional)</label>${dtField('fr_dl', dl)}</div>
@@ -3487,14 +3504,10 @@ function openFriendlyModal(tid){
         <div class="fr-ko-only nf-stack">
           <div><span class="form-label">Matches</span>
             ${choiceHTML('fr_ko', [['2leg','2 legs'],['single','Single match'],['bo3','Best of 3']], t?.knockoutFormat||'2leg', 'pills')}</div>
-          <details class="nf-more" ${t?.finalFormat || t?.thirdPlaceMatch ? 'open' : ''}><summary>${ic('chevron-down',16)}More knockout options</summary>
-            <div class="nf-grid">
-              <div class="form-group"><label class="form-label" for="fr_final">Final</label>
-                <select class="form-select" id="fr_final">${[['','Same as other rounds'],['single','Single match'],['2leg','2 legs (aggregate)'],['bo3','Best of 3']].map(([v,l])=>`<option value="${v}" ${(t?.finalFormat||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-              <div class="form-group"><label class="form-label" for="fr_third">3rd place match</label>
-                <select class="form-select" id="fr_third"><option value="">No</option><option value="1" ${t?.thirdPlaceMatch?'selected':''}>Yes</option></select></div>
-            </div>
-          </details>
+          <div><span class="form-label">Final</span>
+            ${choiceHTML('fr_final', [['','Same as other rounds'],['single','Single match'],['2leg','2 legs'],['bo3','Best of 3']], t?.finalFormat||'', 'pills')}</div>
+          <div><span class="form-label">3rd place match</span>
+            ${choiceHTML('fr_third', [['','No'],['1','Yes, semi-final losers play']], t?.thirdPlaceMatch ? '1' : '', 'pills')}</div>
         </div>
       </section>
 
@@ -3542,6 +3555,33 @@ function frSource(i, src){
   document.querySelectorAll('.fr-src')[i].querySelectorAll('.seg').forEach((b,k)=>{ const on = (k===0) === (src==='profiles'); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on) });
   frCount();
 }
+function frStep(d, to){
+  const el = document.getElementById('fr_size'); if(!el) return;
+  const n = to || Math.max(1, Math.min(40, (parseInt(el.value)||0) + d));
+  el.value = n; el.dispatchEvent(new Event('input', {bubbles:true}));
+}
+/* Typed players: shown as a numbered list as they are added; the hidden textarea keeps them for saving and drafts. */
+function frNames(i){ return (document.getElementById('fr_names'+i)?.value||'').split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean) }
+function frNamesSet(i, list){ const ta = document.getElementById('fr_names'+i); if(!ta) return; ta.value = list.join('\n'); ta.dispatchEvent(new Event('input', {bubbles:true})); frCount() }
+function frNameAdd(i){
+  const inp = document.getElementById('fr_ni'+i); if(!inp) return;
+  const incoming = inp.value.split(/\n|,/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean);
+  if(!incoming.length){ inp.focus(); return }
+  const list = frNames(i), n = frSize(), low = list.map(x=>x.toLowerCase());
+  const dup = incoming.find(x=>low.includes(x.toLowerCase()));
+  const add = incoming.filter(x=>!low.includes(x.toLowerCase())).slice(0, Math.max(0, n - list.length));
+  if(dup && !add.length){ toast(`${dup} is already in this team`, true); return }
+  if(!add.length){ toast(`This team already has ${n} players`, true); return }
+  frNamesSet(i, [...list, ...add]);
+  inp.value = ''; inp.focus();
+}
+function frNameDel(i, k){ const list = frNames(i); list.splice(k, 1); frNamesSet(i, list) }
+function frNamesRender(i){
+  const box = document.getElementById('fr_nl'+i); if(!box) return;
+  const list = frNames(i), n = frSize(), inp = document.getElementById('fr_ni'+i);
+  box.innerHTML = list.map((nm,k)=>`<li><span class="fr-nn">${k+1}</span><span class="fr-nm">${esc(nm)}</span><button type="button" aria-label="Remove ${esc(nm)}" onclick="frNameDel(${i},${k})">${ICON_X}</button></li>`).join('');
+  if(inp){ const full = list.length >= n; inp.disabled = full; inp.placeholder = full ? 'Team is full' : `Player ${list.length+1} of ${n}`; inp.closest('.fr-nadd')?.querySelector('button')?.toggleAttribute('disabled', full) }
+}
 function frFilter(i, q){ q = q.trim().toLowerCase(); document.querySelectorAll(`#fr_list${i} .player-check-item`).forEach(el=>el.classList.toggle('hidden', !!q && !el.dataset.nm.includes(q))) }
 /* Players picked for a team in the form: profile ids, or typed names. */
 function frPicked(i){
@@ -3554,11 +3594,24 @@ function frChips(i){
   const ids = [...document.querySelectorAll(`#fr_list${i} input:checked`)].map(c=>c.value);
   box.innerHTML = ids.length ? ids.map(id=>{ const p = STORE.players.find(x=>x.id===id) || {name:playerName(id)}; return `<span class="fr-chip">${renderAvatar(p, 22)}<span>${esc(p.name)}</span><button type="button" aria-label="Remove ${esc(p.name)}" onclick="frUntick(${i},'${id}')">${ICON_X}</button></span>` }).join('') : '<span class="fr-chips-empty">No players selected yet</span>';
 }
+function frTeamLabel(i){ return document.getElementById('fr_n'+i)?.value.trim() || (i ? 'Team B' : 'Team A') }
 function frUntick(i, id){ const c = document.querySelector(`#fr_list${i} input[value="${id}"]`); if(c){ c.checked = false; c.closest('.player-check-item').classList.remove('selected') } frCount() }
 function frCount(){
   if(!document.getElementById('fr_c0')) return;
   [0,1].forEach(frChips);
   const n = frSize();
+  document.querySelectorAll('.nf-preset').forEach(b=>b.classList.toggle('on', +b.dataset.n===n));
+  [0,1].forEach(i=>{
+    frNamesRender(i);
+    // A full team can't take more; a player already in the other team can't be picked twice.
+    const picked = [...document.querySelectorAll(`#fr_list${i} input:checked`)].length, full = picked >= n;
+    const other = new Set([...document.querySelectorAll(`#fr_list${1-i} input:checked`)].map(c=>c.value));
+    document.querySelectorAll(`#fr_list${i} .player-check-item`).forEach(row=>{
+      const c = row.querySelector('input'), inOther = other.has(c.value), off = !c.checked && (full || inOther);
+      c.disabled = off; row.classList.toggle('off', off);
+      row.title = inOther && !c.checked ? `Already in ${frTeamLabel(1-i)}` : off ? 'This team is full' : '';
+    });
+  });
   [0,1].forEach(i=>{ const p = frPicked(i), k = p.ids.length + p.names.length, el = document.getElementById('fr_c'+i);
     el.className = 'fr-count ' + (k===n ? 'ok' : k>n ? 'over' : '');
     el.textContent = `${k} of ${n} players${k>n ? ` · remove ${k-n}` : k<n ? ` · add ${n-k} more` : ''}` });
