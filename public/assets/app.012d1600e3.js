@@ -2649,7 +2649,7 @@ function renderDashboard(){
           <span class="ongoing-logo oa-flip"><span class="oa-card">
             ${(()=>{ const face = f.logo ? tournamentLogo(f, 96, 'on-color') : `<span class="ongoing-trophy">${ICON.cup.replace('width="36" height="36"','width="58" height="58"')}</span>`; return `<span class="oa-face front">${face}</span><span class="oa-face back" aria-hidden="true">${face}</span>` })()}
           </span></span>
-          <b>${esc(f.name)}</b><span>${esc(f.game||'eFootball')}</span>
+          <b>${esc(f.name)}</b><span>${esc(tFormat(f))}</span>
           ${live.pct!==null ? `<div class="oa-prog"><div class="oa-prog-bar"><i style="width:${Math.max(3, Math.round(live.pct*100))}%"></i></div><div class="oa-prog-l">${esc(live.label)}</div></div>` : ''}
         </div>
         <div class="ongoing-body">
@@ -3467,134 +3467,111 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 /* =========================
    CREATE TOURNAMENT
    ========================= */
+/* ---- Form building blocks (create forms) ----
+   choiceHTML: a row of buttons that sets a hidden <select>. Easier to tap than a dropdown; drafts and saving still read the select. */
+function choiceHTML(id, opts, cur, cls='', onchange=''){
+  return `<select id="${id}" class="nf-hidden" tabindex="-1" aria-hidden="true" onchange="${onchange}${onchange?';':''}nfSync()">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>
+    <div class="nf-choice ${cls}" role="radiogroup">${opts.map(([v,l,sub,icon])=>`<button type="button" class="nf-opt ${v===cur?'on':''}" role="radio" aria-checked="${v===cur}" data-for="${id}" data-v="${v}" onclick="nfPick('${id}','${v}')">${icon?`<span class="nf-opt-ic">${ic(icon,20)}</span>`:''}<span class="nf-opt-t"><b>${l}</b>${sub?`<small>${sub}</small>`:''}</span></button>`).join('')}</div>`;
+}
+function nfPick(id, v){ const sel = document.getElementById(id); if(!sel || sel.value===v) return nfSync(); sel.value = v; sel.dispatchEvent(new Event('change', {bubbles:true})) }
+function nfSync(){ document.querySelectorAll('.nf-opt[data-for]').forEach(b=>{ const sel = document.getElementById(b.dataset.for), on = !!sel && sel.value===b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on) }) }
+const nfHead = (icon, title, sub) => `<header class="nf-h"><span class="nf-h-ic">${ic(icon,18)}</span><div><h3>${title}</h3>${sub?`<p>${sub}</p>`:''}</div></header>`;
+/* After a draft is restored: open "more" sections that hold something. */
+function nfOpenFilled(){ document.querySelectorAll('#modal details.nf-more').forEach(d=>{ if([...d.querySelectorAll('textarea, input:not([type=checkbox])')].some(x=>x.value.trim())) d.open = true }) }
+
 function openCreateTournament(){
   if(!isAdmin()){ toast('Admin access required', true); return }
   const draft = readDraft('tournament');
   const players = STORE.players, stats = calculateAllStats();
   openModal(`
     <div class="modal-head">
-      <div class="modal-title">Create Tournament</div>
+      <div><div class="modal-title">New tournament</div><div class="text-sm text-muted">Only the name is needed now. Groups and deadlines come later, when you start it.</div></div>
       <button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button>
     </div>
-    <div class="modal-body">
+    <div class="modal-body nf">
       ${draft ? draftBanner('tournament', draft) : ''}
-      <div class="form-group">
-        <label class="form-label" for="t_name">Tournament Name</label>
-        <input class="form-input" id="t_name" placeholder="e.g. Milandhoo Champions League Season 5" maxlength="80">
-      </div>
-      ${imageFieldHTML('tlogo', 'Tournament logo (optional)', 'Shown on the tournament page, cards and exported images. Drag and zoom to fit it in the square.')}
-      <div class="form-group">
-        <label class="form-label" for="t_format">Format</label>
-        <select class="form-select" id="t_format" onchange="toggleFormatFields()">
-          <option value="group_knockout">Group Stage + Knockout</option>
-          <option value="league">League (Round-Robin)</option>
-          <option value="single_elimination">Single Elimination</option>
-        </select>
-      </div>
+      <section class="nf-sec">
+        ${nfHead('trophy','Basics','Name and logo')}
+        <div class="form-group"><label class="form-label" for="t_name">Tournament name</label>
+          <input class="form-input" id="t_name" placeholder="e.g. Milandhoo Champions League Season 5" maxlength="80"></div>
+        ${imageFieldHTML('tlogo', 'Logo (optional)', 'Shown on the tournament page, cards and exports.')}
+      </section>
 
-      <div id="format-group_knockout"><div class="config-helper">Groups, players per group to qualify, the start date and the group stage deadline are set when you <b>start</b> the tournament, once you know how many players registered.</div></div>
-
-      <div id="format-league" class="hidden">
-        <div class="form-group">
-          <label class="form-label" for="t_league_rounds">Rounds</label>
-          <select class="form-select" id="t_league_rounds">
-            <option value="1">Single Round-Robin</option>
-            <option value="2">Double Round-Robin (Home &amp; Away)</option>
-          </select>
+      <section class="nf-sec">
+        ${nfHead('layout-grid','Format','How the tournament is played')}
+        ${choiceHTML('t_format', [['group_knockout','Groups + knockout','Groups first, then a bracket','layout-grid'],['league','League','Everyone plays everyone','list-ordered'],['single_elimination','Knockout','Straight into a bracket','swords']], 'group_knockout', 'tiles', 'toggleFormatFields()')}
+        <div id="format-group_knockout"><p class="nf-note">${ic('info',16)}<span>You set the groups, qualifiers and deadlines when you start the tournament, once you know how many players joined.</span></p></div>
+        <div id="format-league" class="hidden">
+          <span class="form-label">Rounds</span>
+          ${choiceHTML('t_league_rounds', [['1','Once','Every pair plays one match'],['2','Home and away','Every pair plays twice']], '1')}
         </div>
-      </div>
+        <div id="format-knockout-opts" class="nf-stack">
+          <div><span class="form-label">Knockout matches</span>
+            ${choiceHTML('t_ko', [['single','Single match'],['bo3','Best of 3'],['2leg','2 legs']], 'single', 'pills')}</div>
+          <details class="nf-more"><summary>${ic('chevron-down',16)}More knockout options</summary>
+            <div class="nf-grid">
+              <div class="form-group"><label class="form-label" for="t_final">Final</label>
+                <select class="form-select" id="t_final"><option value="">Same as other rounds</option><option value="single">Single match</option><option value="2leg">2 legs (aggregate)</option><option value="bo3">Best of 3</option></select></div>
+              <div class="form-group"><label class="form-label" for="t_third">3rd place match</label>
+                <select class="form-select" id="t_third"><option value="">No</option><option value="1">Yes, semi-final losers play for 3rd</option></select></div>
+              <div class="form-group"><label class="form-label" for="t_seeding">Bracket</label>
+                <select class="form-select" id="t_seeding"><option value="dynamic">Group winners meet runners-up</option><option value="random">Random draw</option></select></div>
+            </div>
+          </details>
+        </div>
+      </section>
 
-      <div id="format-knockout-opts">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="t_ko">Knockout Match Format</label>
-            <select class="form-select" id="t_ko">
-              <option value="single">Single Match</option>
-              <option value="bo3">Best of 3</option>
-              <option value="2leg">2-Leg (Home &amp; Away)</option>
-            </select>
+      <section class="nf-sec">
+        ${nfHead('user-plus','Registration','How players join')}
+        ${regSettingsHTML('t', {selfReg:true, _new:true})}
+      </section>
+
+      <section class="nf-sec">
+        ${nfHead('award','Prizes','Optional')}
+        <div class="nf-prizes">
+          ${[['1','Champion','e.g. 5000 MVR','gold'],['2','Runner-up','e.g. 2500 MVR','silver'],['3','Third place','e.g. 1000 MVR','bronze']].map(([n,l,ph,c])=>`<label class="nf-prize" for="t_prize_${n}"><span class="nf-prize-l"><span class="nf-rank ${c}">${n}</span>${l}</span><input class="form-input" id="t_prize_${n}" placeholder="${ph}"></label>`).join('')}
+        </div>
+      </section>
+
+      <section class="nf-sec">
+        ${nfHead('eye','Visibility','Who can see it')}
+        ${choiceHTML('t_status', [['open','Everyone','Shows in the app straight away','globe'],['draft','Organisers only','Keep it hidden as a draft','lock']], 'open', 'tiles two')}
+        <details class="nf-more"><summary>${ic('chevron-down',16)}Add a description</summary>
+          <textarea class="form-textarea" id="t_desc" placeholder="Anything players should know"></textarea>
+        </details>
+      </section>
+
+      <section class="nf-sec">
+        ${nfHead('users','Players','Optional · players can also register themselves')}
+        <details class="nf-more opt-parts"><summary>${ic('chevron-down',16)}Add players yourself <span class="nf-count" id="createPlayerList-summary">0 selected</span></summary>
+          <div class="nf-pick-bar">
+            <input class="form-input" type="search" placeholder="Search players" aria-label="Search players" oninput="nfFilterList('createPlayerList', this.value)">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', true)">Select all</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', false)">Clear</button>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="t_third">3rd Place Match</label>
-            <select class="form-select" id="t_third"><option value="">No</option><option value="1">Yes, the semi-final losers play for 3rd place</option></select>
+          <div class="player-check-list" id="createPlayerList" style="max-height:300px">
+            ${players.map(p=>`
+              <label class="player-check-item" data-nm="${esc(p.name.toLowerCase())}">
+                <input type="checkbox" value="${p.id}" onchange="toggleCheckItem(this,'createPlayerList')">
+                ${renderAvatar(p, 34)}
+                <div class="info"><div class="name">${esc(p.name)}</div><div class="meta">${stats[p.id].matches} matches · ${stats[p.id].winPct}% win</div></div>
+              </label>`).join('')}
+            ${players.length===0?'<div class="empty"><div class="empty-title">No players yet</div><div class="text-sm">Add players from the Players page first.</div></div>':''}
           </div>
-          <div class="form-group">
-            <label class="form-label" for="t_final">Final Match Format</label>
-            <select class="form-select" id="t_final">
-              <option value="">Same as other rounds</option>
-              <option value="single">1 Leg (single match)</option>
-              <option value="2leg">2 Legs (aggregate)</option>
-              <option value="bo3">Best of 3</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="t_seeding">Knockout Seeding</label>
-            <select class="form-select" id="t_seeding">
-              <option value="dynamic">Seeded by group finish (winners meet runners-up)</option>
-              <option value="random">Random bracket</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      ${regSettingsHTML('t', {selfReg:true, _new:true})}
-      <div class="card mt-16" style="background:var(--surface-2);padding:16px">
-        <div class="card-title" style="margin-bottom:12px">Prize Pool</div>
-        <div class="form-row-3">
-          <div class="form-group"><label class="form-label" for="t_prize_1">Champion</label><input class="form-input" id="t_prize_1" placeholder="e.g. 5000 MVR"></div>
-          <div class="form-group"><label class="form-label" for="t_prize_2">Runner-up</label><input class="form-input" id="t_prize_2" placeholder="e.g. 2500 MVR"></div>
-          <div class="form-group"><label class="form-label" for="t_prize_3">Third Place</label><input class="form-input" id="t_prize_3" placeholder="e.g. 1000 MVR"></div>
-        </div>
-      </div>
-
-      <div class="form-row mt-16">
-        <div class="form-group">
-          <label class="form-label" for="t_status">Visibility</label>
-          <select class="form-select" id="t_status">
-            <option value="open">Open (visible to everyone)</option>
-            <option value="draft">Draft (admins only)</option>
-          </select>
-        </div>
-        <div class="form-group"><label class="form-label" for="t_game">Game</label><input class="form-input" id="t_game" value="eFootball 2026"></div>
-      </div>
-
-      <div class="form-group mt-16">
-        <label class="form-label" for="t_desc">Description (optional)</label>
-        <textarea class="form-textarea" id="t_desc" placeholder="Tournament rules, format details..."></textarea>
-      </div>
-
-      <details class="card mt-16 opt-parts" style="background:var(--surface-2);padding:16px">
-        <summary class="card-title">Add players yourself (optional)</summary>
-        <div class="flex-between" style="margin:12px 0">
-          <span class="text-sm text-muted">Players can also register themselves. You can add or remove players any time before the start.</span>
-          <div class="flex gap-8">
-            <button class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', true)">Select All</button>
-            <button class="btn btn-ghost btn-sm" onclick="toggleAllChecks('createPlayerList', false)">Clear</button>
-          </div>
-        </div>
-        <div class="player-check-list" id="createPlayerList" style="max-height:280px">
-          ${players.map(p=>`
-            <label class="player-check-item">
-              <input type="checkbox" value="${p.id}" onchange="toggleCheckItem(this,'createPlayerList')">
-              ${renderAvatar(p, 34)}
-              <div class="info"><div class="name">${esc(p.name)}</div><div class="meta">${stats[p.id].matches} matches · ${stats[p.id].winPct}% win</div></div>
-            </label>`).join('')}
-          ${players.length===0?'<div class="empty"><div class="empty-title">No players yet</div><div class="text-sm">Add players from the Players page first.</div></div>':''}
-        </div>
-        <div class="config-helper mt-16" id="createPlayerList-summary"><strong>Selected:</strong> 0 players</div>
-      </details>
+        </details>
+      </section>
     </div>
     <div class="modal-foot">
       <button class="btn btn-secondary" onclick="saveDraftAndClose()">Save draft</button>
-      <button class="btn btn-primary" onclick="saveTournament()">Create Tournament</button>
+      <button class="btn btn-primary" onclick="saveTournament()">Create tournament</button>
     </div>`, 'xl');
   toggleFormatFields();
   initImageField('tlogo', LOGO_OPTS, null);
-  if(draft){ restoreFormDraft(draft); toggleFormatFields(); updateConfigHelper(); updateSelectionSummary('createPlayerList') }
+  if(draft){ restoreFormDraft(draft); toggleFormatFields(); updateConfigHelper(); updateSelectionSummary('createPlayerList'); nfOpenFilled() }
+  nfSync();
   startFormDraft('tournament', !!draft);
 }
+function nfFilterList(id, q){ q = q.trim().toLowerCase(); document.querySelectorAll(`#${id} .player-check-item`).forEach(el=>el.classList.toggle('hidden', !!q && !(el.dataset.nm||'').includes(q))) }
 
 function toggleCheckItem(cb, listId){
   cb.closest('.player-check-item').classList.toggle('selected', cb.checked);
@@ -3607,7 +3584,7 @@ function toggleAllChecks(listId, state){
 function updateSelectionSummary(listId){
   const n = document.querySelectorAll(`#${listId} input[type="checkbox"]:checked`).length;
   const el = document.getElementById(listId+'-summary');
-  if(el) el.innerHTML = `<strong>Selected:</strong> ${n} player${n!==1?'s':''}`;
+  if(el) el.innerHTML = el.classList.contains('nf-count') ? `${n} selected` : `<strong>Selected:</strong> ${n} player${n!==1?'s':''}`;
   if(listId==='createPlayerList') updateConfigHelper();
 }
 
@@ -3637,6 +3614,7 @@ function toggleFormatFields(){
   const seedSel = document.getElementById('t_seeding');
   if(seedSel) seedSel.closest('.form-group').classList.toggle('hidden', f!=='group_knockout');
   updateConfigHelper();
+  nfSync();
 }
 
 function saveTournament(){
@@ -3648,7 +3626,6 @@ function saveTournament(){
   const t = {
     id: uid(), name, date: '', startDateTime: '', groupDeadline: '',
     format,
-    game: document.getElementById('t_game').value.trim(),
     prize: { champion: document.getElementById('t_prize_1').value.trim(), runnerUp: document.getElementById('t_prize_2').value.trim(), thirdPlace: document.getElementById('t_prize_3').value.trim() },
     status: document.getElementById('t_status').value,
     description: document.getElementById('t_desc').value.trim(),
@@ -3792,39 +3769,54 @@ function openFriendlyModal(tid){
     </fieldset>`;
   };
   openModal(`
-    <div class="modal-head"><div class="modal-title">${t ? 'Edit friendly teams' : 'New friendly'}</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
-    <div class="modal-body">
+    <div class="modal-head"><div><div class="modal-title">${t ? 'Edit friendly teams' : 'New friendly'}</div><div class="text-sm text-muted">Two teams play each other. The draw is made when you start it.</div></div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body nf">
       ${draft ? draftBanner('friendly', draft) : ''}
-      <div class="form-group"><label class="form-label" for="fr_name">Name</label><input class="form-input" id="fr_name" maxlength="80" value="${esc(t?.name||'')}" placeholder="e.g. MG vs Faafu Friendly"></div>
-      ${t ? '' : imageFieldHTML('tlogo', 'Logo (optional)', 'Shown on the page and on exported images.')}
-      <div class="form-group">
-        <span class="form-label">Format</span>
-        <div class="segmented fr-mode" role="group" aria-label="Format">
-          <button type="button" class="seg ${f.mode==='vs'?'active':''}" aria-pressed="${f.mode==='vs'}" onclick="frSetMode('vs')">Team vs Team</button>
-          <button type="button" class="seg ${f.mode==='ko'?'active':''}" aria-pressed="${f.mode==='ko'}" onclick="frSetMode('ko')">Knockout</button>
+      <section class="nf-sec">
+        ${nfHead('handshake','Basics', t ? 'Name' : 'Name and logo')}
+        <div class="form-group"><label class="form-label" for="fr_name">Name</label><input class="form-input" id="fr_name" maxlength="80" value="${esc(t?.name||'')}" placeholder="e.g. MG vs Faafu Friendly"></div>
+        ${t ? '' : imageFieldHTML('tlogo', 'Logo (optional)', 'Shown on the page and on exports.')}
+      </section>
+
+      <section class="nf-sec">
+        ${nfHead('layout-grid','Format','How the teams meet')}
+        <div class="nf-choice tiles two fr-mode" role="radiogroup" aria-label="Format">
+          <button type="button" class="seg nf-opt ${f.mode==='vs'?'active':''}" role="radio" aria-checked="${f.mode==='vs'}" onclick="frSetMode('vs')"><span class="nf-opt-ic">${ic('swords',20)}</span><span class="nf-opt-t"><b>Team vs Team</b><small>Every player meets one from the other team</small></span></button>
+          <button type="button" class="seg nf-opt ${f.mode==='ko'?'active':''}" role="radio" aria-checked="${f.mode==='ko'}" onclick="frSetMode('ko')"><span class="nf-opt-ic">${ic('trophy',20)}</span><span class="nf-opt-t"><b>Knockout</b><small>One bracket for both teams</small></span></button>
         </div>
-        <div class="text-xs text-muted fr-mode-note" id="fr_note"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group fr-vs-only"><label class="form-label" for="fr_size">Players per team</label><input class="form-input" type="number" id="fr_size" min="1" max="40" value="${f.mode==='vs' ? f.size : 15}" oninput="frCount()"></div>
-        <div class="form-group fr-ko-only"><label class="form-label" for="fr_ksize">Players per team</label>
-          <select class="form-select" id="fr_ksize" onchange="frCount()">${[4,8,16].map(n=>`<option value="${n}" ${f.mode==='ko' && f.size===n?'selected':''}>${n}v${n} · ${n*2} players</option>`).join('')}</select></div>
-        <div class="form-group"><label class="form-label" for="fr_dl_d">${'Deadline (optional)'}</label>${dtField('fr_dl', dl)}</div>
-      </div>
-      <div class="form-row fr-ko-only">
-        <div class="form-group"><label class="form-label" for="fr_ko">Match format</label>
-          <select class="form-select" id="fr_ko">${[['2leg','2 Legs (aggregate)'],['single','1 Leg (single match)'],['bo3','Best of 3']].map(([v,l])=>`<option value="${v}" ${(t?.knockoutFormat||'2leg')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-        <div class="form-group"><label class="form-label" for="fr_final">Final format</label>
-          <select class="form-select" id="fr_final">${[['','Same as other rounds'],['single','1 Leg (single match)'],['2leg','2 Legs (aggregate)'],['bo3','Best of 3']].map(([v,l])=>`<option value="${v}" ${(t?.finalFormat||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-        <div class="form-group"><label class="form-label" for="fr_third">3rd place match</label>
-          <select class="form-select" id="fr_third"><option value="">No</option><option value="1" ${t?.thirdPlaceMatch?'selected':''}>Yes</option></select></div>
-      </div>
-      <div class="fr-tgrid">${team(0)}${team(1)}</div>
-      ${t ? '' : `<div class="form-row mt-16">
-        <div class="form-group"><label class="form-label" for="fr_status">Visibility</label><select class="form-select" id="fr_status"><option value="open">Open (visible to everyone)</option><option value="draft">Draft (admins only)</option></select></div>
-        <div class="form-group"><label class="form-label" for="fr_game">Game</label><input class="form-input" id="fr_game" value="eFootball 2026"></div>
-      </div>
-      <div class="form-group"><label class="form-label" for="fr_desc">Description (optional)</label><textarea class="form-textarea" id="fr_desc" rows="3"></textarea></div>`}
+        <p class="nf-note">${ic('info',16)}<span id="fr_note"></span></p>
+        <div class="nf-grid">
+          <div class="form-group fr-vs-only"><label class="form-label" for="fr_size">Players per team</label><input class="form-input" type="number" id="fr_size" min="1" max="40" value="${f.mode==='vs' ? f.size : 15}" oninput="frCount()"></div>
+          <div class="form-group fr-ko-only"><span class="form-label">Players per team</span>
+            ${choiceHTML('fr_ksize', [4,8,16].map(n=>[String(n), `${n}v${n}`, `${n*2} players`]), f.mode==='ko' ? String(f.size) : '8', 'pills', 'frCount()')}</div>
+          <div class="form-group"><label class="form-label" for="fr_dl_d">Deadline (optional)</label>${dtField('fr_dl', dl)}</div>
+        </div>
+        <div class="fr-ko-only nf-stack">
+          <div><span class="form-label">Matches</span>
+            ${choiceHTML('fr_ko', [['2leg','2 legs'],['single','Single match'],['bo3','Best of 3']], t?.knockoutFormat||'2leg', 'pills')}</div>
+          <details class="nf-more" ${t?.finalFormat || t?.thirdPlaceMatch ? 'open' : ''}><summary>${ic('chevron-down',16)}More knockout options</summary>
+            <div class="nf-grid">
+              <div class="form-group"><label class="form-label" for="fr_final">Final</label>
+                <select class="form-select" id="fr_final">${[['','Same as other rounds'],['single','Single match'],['2leg','2 legs (aggregate)'],['bo3','Best of 3']].map(([v,l])=>`<option value="${v}" ${(t?.finalFormat||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+              <div class="form-group"><label class="form-label" for="fr_third">3rd place match</label>
+                <select class="form-select" id="fr_third"><option value="">No</option><option value="1" ${t?.thirdPlaceMatch?'selected':''}>Yes</option></select></div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="nf-sec">
+        ${nfHead('users','Teams','Pick player profiles, or type names for guests')}
+        <div class="fr-tgrid">${team(0)}${team(1)}</div>
+      </section>
+
+      ${t ? '' : `<section class="nf-sec">
+        ${nfHead('eye','Visibility','Who can see it')}
+        ${choiceHTML('fr_status', [['open','Everyone','Shows in the app straight away','globe'],['draft','Organisers only','Keep it hidden as a draft','lock']], 'open', 'tiles two')}
+        <details class="nf-more"><summary>${ic('chevron-down',16)}Add a description</summary>
+          <textarea class="form-textarea" id="fr_desc" rows="3" placeholder="Anything players should know"></textarea>
+        </details>
+      </section>`}
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-secondary" onclick="${t ? 'closeModal()' : 'saveDraftAndClose()'}">${t ? 'Cancel' : 'Save draft'}</button>
@@ -3834,13 +3826,15 @@ function openFriendlyModal(tid){
   [0,1].forEach(i=>{ const tm = f.teams[i] || {}; initImageField('frlogo'+i, TEAM_LOGO_OPTS, tm.logoSrc ? {src:tm.logoSrc, crop:tm.logoCrop} : tm.logo ? {image:tm.logo} : null) });
   if(draft){ restoreFormDraft(draft); [0,1].forEach(i=>frSource(i, draft.v['fr_src'+i] || (i ? 'names' : 'profiles'))) }
   frSetMode(draft?.mode || f.mode);
+  if(draft) nfOpenFilled();
+  nfSync();
   if(!t) startFormDraft('friendly', !!draft);
 }
 const frFirstRound = (mode, n) => mode==='vs' ? FR_ROUND : roundLabel(n);
 const frSize = () => FR_FORM?.mode==='ko' ? +document.getElementById('fr_ksize').value : Math.max(1, Math.min(40, parseInt(document.getElementById('fr_size').value)||0));
 function frSetMode(m){
   FR_FORM = {...(FR_FORM||{}), mode:m};
-  document.querySelectorAll('.fr-mode .seg').forEach((b,i)=>{ const on = (i===0) === (m==='vs'); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on) });
+  document.querySelectorAll('.fr-mode .seg').forEach((b,i)=>{ const on = (i===0) === (m==='vs'); b.classList.toggle('active', on); b.classList.toggle('on', on); b.setAttribute('aria-checked', on) });
   document.querySelectorAll('.fr-vs-only').forEach(e=>e.classList.toggle('hidden', m!=='vs'));
   document.querySelectorAll('.fr-ko-only').forEach(e=>e.classList.toggle('hidden', m!=='ko'));
   const note = document.getElementById('fr_note');
@@ -3917,7 +3911,7 @@ function saveFriendly(tid){
   if(!tid){
     const st = new Date(); st.setMinutes(0,0,0);
     Object.assign(t, {date: localDT(st).slice(0,10), startDateTime: localDT(st), groupDeadline:'', status: document.getElementById('fr_status').value,
-      game: document.getElementById('fr_game').value.trim(), description: document.getElementById('fr_desc').value.trim(), prize:{}});
+      description: document.getElementById('fr_desc').value.trim(), prize:{}});
     applyImage(t, 'logo', imageFieldValue('tlogo'));
     all.unshift(t);
   }
@@ -4125,7 +4119,7 @@ function renderTournamentDetail(id){
         ${statusBadge(t.status)}
         <span class="badge badge-format">${tFormat(t)}</span>
         ${t.status==='completed' ? `<span class="badge badge-lock ${completedLocked(t)?'':'open'}">${ic(completedLocked(t)?'lock':'lock-open',13)}${completedLocked(t)?'Locked':'Editing'}</span>` : ''}
-        <span class="page-sub">${tDateInfo(t).label} ${tDateText(t)} · ${esc(t.game||'eFootball')}</span>
+        <span class="page-sub">${tDateInfo(t).label} ${tDateText(t)} · ${esc(tFormat(t))}</span>
       </div>
       ${admin ? `<div class="toolbar-actions t-actions" data-n="${[(t.groupsDrawn || t.knockoutDrawn) && t.status!=='completed' && !isFriendly(t), !isFriendly(t), true, isFriendly(t) && frMode(t)==='ko' && t.knockoutDrawn && t.status==='active'].filter(Boolean).length}">
         ${t.status==='active' ? `<button type="button" class="btn btn-primary" onclick="openCompleteTournamentModal('${t.id}')">Complete ${isFriendly(t)?'friendly':'tournament'}</button>`:''}
@@ -5922,7 +5916,6 @@ function editTournament(tid){
             ${[['draft','Draft (admins only)'],['open','Open'],['active','Live'],['completed','Completed']].map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group"><label class="form-label" for="e_game">Game</label><input class="form-input" id="e_game" value="${esc(t.game||'')}"></div>
       </div>
       ${regSettingsHTML('e', t)}
       ${t.format==='group_knockout'?`
@@ -5982,7 +5975,6 @@ function saveTournamentEdit(tid){
   const newDeadline = readDT('e_deadline');
   if(newDeadline !== t.groupDeadline){ t.groupDeadline = newDeadline; t.deadlineProcessed = false }
   t.status = document.getElementById('e_status').value;
-  t.game = document.getElementById('e_game').value.trim();
   readRegSettings('e', t);
   t.description = document.getElementById('e_desc').value.trim();
   t.prize = { champion: document.getElementById('e_p1').value.trim(), runnerUp: document.getElementById('e_p2').value.trim(), thirdPlace: document.getElementById('e_p3').value.trim() };
@@ -6700,7 +6692,8 @@ function openHofModal(id){
       </div>
       <div class="form-group">
         <label class="form-label" for="h_tournament">Tournament</label>
-        <input class="form-input" id="h_tournament" maxlength="80" value="${esc(h.tournament||'')}" placeholder="e.g. Milandhoo Champions League Season 4">
+        <input class="form-input" id="h_tournament" maxlength="80" value="${esc(h.tournament||'')}" placeholder="e.g. Milandhoo Champions League Season 4" autocomplete="off" oninput="hofSug('t')" onfocus="hofSug('t')">
+        <div class="hsug" id="h_tsug" role="listbox" aria-label="Previous tournaments"></div>
       </div>
       <div class="form-group">
         <span class="form-label">Organised by</span>
@@ -6711,7 +6704,8 @@ function openHofModal(id){
       </div>
       <div class="form-group ${h.organizer==='other'?'':'hidden'}" id="h_orgname_wrap">
         <label class="form-label" for="h_orgname">Organiser name</label>
-        <input class="form-input" id="h_orgname" maxlength="60" value="${esc(h.organizerName||'')}" placeholder="e.g. Maldives eSports Association">
+        <input class="form-input" id="h_orgname" maxlength="60" value="${esc(h.organizerName||'')}" placeholder="e.g. Maldives eSports Association" autocomplete="off" oninput="hofSug('o')" onfocus="hofSug('o')">
+        <div class="hsug" id="h_osug" role="listbox" aria-label="Previous organisers"></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label class="form-label" for="h_month">Month (optional)</label>
@@ -6732,8 +6726,52 @@ function openHofModal(id){
       <button type="button" class="btn btn-primary" onclick="saveHof('${id||''}')">${id?'Save changes':'Add to Hall of Fame'}</button>
     </div>`);
   if(!STORE.players.length){ document.getElementById('h_player').value='__other'; document.getElementById('h_name_wrap').classList.remove('hidden') }
+  hofSug('t'); hofSug('o');
 }
 function hofTypeChanged(){}
+/* Tournaments and organisers already in the Hall of Fame (and this app's own tournaments), newest first. */
+function hofKnown(){
+  const tours = new Map(), orgs = new Map();
+  const key = x => String(x||'').trim().toLowerCase();
+  [...STORE.hof].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).forEach(h=>{
+    const nm = String(h.tournament||'').trim();
+    if(nm && !tours.has(key(nm))) tours.set(key(nm), {name:nm, org: h.organizer==='other' ? 'other' : 'ours', orgName: h.organizerName||'', date: h.date||'', n:0});
+    if(nm) tours.get(key(nm)).n++;
+    const on = String(h.organizerName||'').trim();
+    if(h.organizer==='other' && on){ if(!orgs.has(key(on))) orgs.set(key(on), {name:on, n:0}); orgs.get(key(on)).n++ }
+  });
+  STORE.tournaments.filter(t=>t.status==='completed' && !isFriendly(t)).forEach(t=>{
+    if(!tours.has(key(t.name))) tours.set(key(t.name), {name:t.name, org:'ours', orgName:'', date: String(t.completedAt||t.date||'').slice(0,7), n:0});
+  });
+  return {tours:[...tours.values()], orgs:[...orgs.values()].sort((a,b)=>b.n-a.n || a.name.localeCompare(b.name))};
+}
+function hofSug(kind){
+  const box = document.getElementById(kind==='t' ? 'h_tsug' : 'h_osug'), inp = document.getElementById(kind==='t' ? 'h_tournament' : 'h_orgname');
+  if(!box || !inp) return;
+  const q = inp.value.trim().toLowerCase(), k = hofKnown();
+  const list = (kind==='t' ? k.tours : k.orgs).filter(x=>!q || x.name.toLowerCase().includes(q)).filter(x=>x.name.toLowerCase()!==q).slice(0, 6);
+  if(!list.length){ box.innerHTML = ''; return }
+  const when = d => { const [y,m] = String(d||'').split('-'); return y ? `${m ? MONTHS[+m-1].slice(0,3)+' ' : ''}${y}` : '' };
+  box.innerHTML = `<span class="hsug-h">${q ? 'Matches' : kind==='t' ? 'Previous tournaments' : 'Previous organisers'}</span>` + list.map((x,i)=> kind==='t'
+    ? `<button type="button" class="hsug-i" role="option" onclick="hofPick('t',${i})"><b>${esc(x.name)}</b><small>${x.org==='other' ? esc(x.orgName||'Another organiser') : esc(HOF_OUR_ORG)}${x.date ? ' · '+esc(when(x.date)) : ''}</small></button>`
+    : `<button type="button" class="hsug-i" role="option" onclick="hofPick('o',${i})"><b>${esc(x.name)}</b><small>${x.n} achievement${x.n===1?'':'s'}</small></button>`).join('');
+  box._list = list;
+}
+function hofPick(kind, i){
+  const box = document.getElementById(kind==='t' ? 'h_tsug' : 'h_osug'), x = box?._list?.[i]; if(!x) return;
+  if(kind==='o'){ document.getElementById('h_orgname').value = x.name; hofSug('o'); return }
+  document.getElementById('h_tournament').value = x.name;
+  // The same tournament has the same organiser and date, so those fill in too.
+  const other = x.org==='other';
+  const r = document.querySelector(`input[name="h_org"][value="${other ? 'other' : 'ours'}"]`); if(r) r.checked = true;
+  document.getElementById('h_orgname_wrap').classList.toggle('hidden', !other);
+  if(other) document.getElementById('h_orgname').value = x.orgName || '';
+  const [y, m] = String(x.date||'').split('-');
+  if(y && document.querySelector(`#h_year option[value="${y}"]`)) document.getElementById('h_year').value = y;
+  if(m) document.getElementById('h_month').value = m;
+  hofSug('t'); hofSug('o');
+  toast('Tournament, organiser and date filled in');
+}
 function saveHof(id){
   const sel = document.getElementById('h_player').value;
   const other = sel==='__other';

@@ -590,3 +590,76 @@ body[data-view="players"] .topbar .search-box{display:none}
 
 /* Windows scroll as a whole; nothing inside one is squeezed to fit (that cut lists off). */
 #modal .modal-body > *{flex-shrink:0}
+
+/* ---- Create forms (tournament, friendly): titled sections, tap-to-choose ---- */
+#modal .modal-body.nf{display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.nf-sec{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.nf-sec > .form-group,.nf-sec .nf-grid .form-group{margin:0}
+.nf-h{display:flex;align-items:center;gap:12px}
+.nf-h-ic{width:36px;height:36px;border-radius:11px;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}
+.nf-h h3{margin:0;font-size:16px;font-weight:700;color:var(--ink);line-height:1.2}
+.nf-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.nf-hidden{position:absolute!important;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+.nf-choice{display:grid;gap:8px}
+.nf-choice.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nf-choice.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nf-choice.pills{display:flex;flex-wrap:wrap;gap:6px}
+.nf-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);color:var(--ink);transition:border-color .2s,background-color .2s,box-shadow .2s}
+.nf-opt:hover{border-color:color-mix(in srgb,var(--primary) 55%,var(--border))}
+.nf-opt:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.nf-opt.on,.nf-opt.active{border-color:var(--primary);background:var(--primary-tint);box-shadow:0 0 0 1px var(--primary) inset}
+.nf-opt-ic{width:38px;height:38px;border-radius:11px;background:var(--surface-3);color:var(--text-2);display:flex;align-items:center;justify-content:center;flex:none;transition:background-color .2s,color .2s}
+.nf-opt.on .nf-opt-ic,.nf-opt.active .nf-opt-ic{background:var(--primary);color:#fff}
+.nf-opt-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nf-opt-t b{font-size:14.5px;font-weight:700;line-height:1.25}
+.nf-opt-t small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.nf-choice.tiles .nf-opt{flex-direction:column;align-items:flex-start;padding:14px}
+.nf-choice.pills .nf-opt{padding:9px 16px;border-radius:999px;flex:0 0 auto}
+.nf-choice.pills .nf-opt-t{flex-direction:row;align-items:baseline;gap:6px}
+.nf-choice.pills .nf-opt-t b{font-size:14px}
+.nf-note{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.45;color:var(--text-2)}
+.nf-note svg{flex:none;margin-top:2px;color:var(--primary)}
+.nf-note span:empty{display:none}
+.nf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 14px;align-items:start}
+.nf-stack{display:flex;flex-direction:column;gap:12px}
+.nf-stack .form-label,.nf-sec > div > .form-label{display:block;margin-bottom:8px}
+.nf-more{border-top:1px solid var(--divider);padding-top:10px}
+.nf-more > summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;color:var(--primary);padding:4px 0}
+.nf-more > summary::-webkit-details-marker{display:none}
+.nf-more > summary svg{transition:transform .25s ease;transform:rotate(-90deg)}
+.nf-more[open] > summary svg{transform:none}
+.nf-more[open] > summary{margin-bottom:10px}
+.nf-count{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--text-2);background:var(--surface-3);padding:2px 10px;border-radius:999px}
+.nf-pick-bar{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.nf-pick-bar .form-input{flex:1;min-width:0}
+.nf-prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nf-prize{display:flex;flex-direction:column;gap:6px;min-width:0}
+.nf-prize-l{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-2)}
+.nf-rank{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.nf-rank.gold{background:#E0A800}.nf-rank.silver{background:#94A3B8}.nf-rank.bronze{background:#B87333}
+/* compact logo picker inside these forms */
+.nf .image-field{margin:0;padding:12px;gap:14px;background:var(--surface-2)}
+.nf .crop-wrap{width:auto}
+.nf .crop-empty{width:120px;height:120px}
+.nf .image-field-side{min-width:180px;gap:6px}
+.nf .size-guide .size-meta{display:none}
+/* registration switch sits flat inside its section */
+.nf .reg-set{background:none!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+.nf .fr-tgrid{margin:0}
+.nf .fr-tf{background:var(--surface-2)}
+@media(max-width:640px){
+  .nf-sec{padding:14px;border-radius:16px}
+  .nf-choice.tiles,.nf-choice.tiles.two{grid-template-columns:1fr}
+  .nf-choice.tiles .nf-opt{flex-direction:row;align-items:center;padding:12px}
+  .nf-prizes{grid-template-columns:1fr}
+  .nf .crop-empty{width:96px;height:96px}
+}
+/* Hall of Fame: suggestions under the tournament and organiser fields */
+.hsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.hsug:empty{display:none}
+.hsug-h{width:100%;font-size:12px;font-weight:600;color:var(--muted)}
+.hsug-i{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:1px;max-width:100%;padding:7px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.hsug-i:hover{border-color:var(--primary);background:var(--primary-tint)}
+.hsug-i:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.hsug-i b{font-size:13.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hsug-i small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
