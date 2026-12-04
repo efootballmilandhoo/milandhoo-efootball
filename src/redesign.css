@@ -587,3 +587,6 @@ body[data-view="players"] .topbar .search-box{display:none}
 .app .tg-grid small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:560px){ .app .ac-tile b{font-size:14px} }
 @media(max-width:360px){ .app .ac-tile b{font-size:12.5px} .app .ac-ic{width:44px;height:44px} }
+
+/* Windows scroll as a whole; nothing inside one is squeezed to fit (that cut lists off). */
+#modal .modal-body > *{flex-shrink:0}
