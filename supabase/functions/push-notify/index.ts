@@ -90,6 +90,42 @@ async function telegramDirect(msgs: { pid: string; text: string }[]) {
   } catch (e) { console.error("telegram direct", e); }
 }
 
+/* ---- Community Telegram groups that follow a tournament ----
+   A group follows the tournament set in telegram_groups.tid, or else the tournament whose name matches the group title. */
+const norm = (x: unknown) => String(x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+async function groupsFor(tid: string, tname: string, what: "results" | "reminders"): Promise<number[]> {
+  const { data } = await sb.from("telegram_groups").select("chat_id,title,tid,post_results,post_reminders").eq("active", true);
+  const tn = norm(tname);
+  return (data || []).filter((g: Obj) => (what === "results" ? g.post_results : g.post_reminders) !== false &&
+    (g.tid ? g.tid === tid : !!tn && norm(g.title).includes(tn))).map((g: Obj) => g.chat_id);
+}
+async function postGroups(tid: string, tname: string, what: "results" | "reminders", text: string) {
+  try {
+    const chats = await groupsFor(tid, tname, what);
+    if (!chats.length) return;
+    const s = await secrets();
+    for (const chat_id of chats) {
+      const r = await fetch(`https://api.telegram.org/bot${s.telegram_token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id, text, parse_mode: "HTML", disable_web_page_preview: true }) });
+      const j = await r.json().catch(() => ({}));
+      if (!j?.ok) {
+        console.error("group post failed", j?.error_code, j?.description);
+        if (j?.error_code === 403 || /kicked|not a member|chat not found/i.test(j?.description || "")) await sb.from("telegram_groups").update({ active: false, bot_status: "gone", updated_at: new Date().toISOString() }).eq("chat_id", chat_id);
+      }
+    }
+  } catch (e) { console.error("group post", e); }
+}
+/* Each leg / game of a knockout tie, labelled, from team1's side. */
+function koLegList(fmt: string, m: Obj): [string, number, number][] {
+  const out: [string, number, number][] = [];
+  const add = (l: string, a: unknown, b: unknown) => { if (has(a) && has(b)) out.push([l, Number(a), Number(b)]); };
+  if (fmt === "bo3") (m.games || []).forEach((g: Obj, i: number) => add(`Game ${i + 1}`, g?.a, g?.b));
+  else if (fmt === "2leg") { add("Leg 1", m.score1, m.score2); add("Leg 2", m.leg2Score1, m.leg2Score2); }
+  else add("", m.score1, m.score2);
+  if (m.tb) add("Tie-breaker", m.tb.a, m.tb.b);
+  if (m.pens) add("Penalties", m.pens.a, m.pens.b);
+  return out;
+}
+
 async function eventsFor(body: Obj): Promise<Obj[]> {
   const { coll, id, old: o, new: n } = body;
   const out: Obj[] = [];
@@ -133,6 +169,33 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   // Short names in notifications ("MG Saanihu" → "Saanihu"); the phone already shows the app name.
   const P = (pid: string) => (nm[pid] || n.guests?.[pid] || "TBD").replace(/^MG\s+/i, "");
   const oldFx = new Map((o.fixtures || []).map((f: Obj) => [f.id, f]));
+
+  // Results for the community group: full names, one line per score entered or changed.
+  const F = (pid: string) => nm[pid] || n.guests?.[pid] || "TBD";
+  const groupLines: string[] = [];
+  (n.fixtures || []).forEach((f: Obj) => {
+    if (!has(f.score1) || !has(f.score2) || f.autoDraw) return;
+    const p = oldFx.get(f.id) as Obj | undefined;
+    if (p && p.score1 === f.score1 && p.score2 === f.score2 && !p.autoDraw) return;
+    const where = n.format === "league" ? `Matchday ${f.matchday || ""}`.trim() : f.group ? `Group ${f.group}` : "";
+    const fixed = p && has(p.score1) && has(p.score2) && !p.autoDraw;
+    groupLines.push(`${fixed ? "Corrected: " : ""}<b>${escH(F(f.team1))} ${f.score1}–${f.score2} ${escH(F(f.team2))}</b>${where ? " · " + escH(where) : ""}`);
+  });
+  const oldKoG = new Map(((o.knockoutBracket || []).flat()).map((m: Obj) => [m?.id, m]));
+  ((n.knockoutBracket || []).flat()).forEach((m: Obj) => {
+    if (!m || m.isBye || !m.team1 || !m.team2) return;
+    const fmt = n.finalFormat && (m.round === "Final" || m.round === "Third Place") ? n.finalFormat : n.knockoutFormat;
+    const p = oldKoG.get(m.id) as Obj | undefined;
+    const before = new Map((p && p.team1 === m.team1 && p.team2 === m.team2 ? koLegList(fmt, p) : []).map(([l, a, b]) => [l, `${a}-${b}`]));
+    koLegList(fmt, m).forEach(([l, a, b]) => {
+      const was = before.get(l);
+      if (was === `${a}-${b}`) return;
+      groupLines.push(`${was ? "Corrected: " : ""}<b>${escH(F(m.team1))} ${a}–${b} ${escH(F(m.team2))}</b> · ${escH(m.round || "Knockout")}${l ? " · " + escH(l) : ""}`);
+    });
+    if (m.winner && (!p || p.winner !== m.winner)) groupLines.push(`✅ <b>${escH(F(m.winner))}</b> ${m.round === "Final" ? "wins the Final!" : m.round === "Third Place" ? "takes 3rd place" : "goes through"}${koScore(fmt, m) ? " ·" + escH(koScore(fmt, m)) : ""}`);
+  });
+  if (groupLines.length && n.status !== "draft")
+    EdgeRuntime.waitUntil(postGroups(id, tn, "results", groupLines.length === 1 ? `⚽ ${groupLines[0]}` : `⚽ <b>Results</b>\n${groupLines.map((x) => "• " + x).join("\n")}`));
   // A match result is sent only to the two players in that match (app notification on their own phones + Telegram).
   const personal: Obj[] = [];
   const stageOf = (f: Obj) => (n.format === "league" ? "League" : f.group ? "Group " + f.group : "");
@@ -216,6 +279,7 @@ async function dueReminders(): Promise<Obj[]> {
     if (t.format !== "single_elimination" && soon(gd) && !t.deadlineProcessed) {
       const left = (t.fixtures || []).filter((f: Obj) => (isLeague || f.group) && !(has(f.score1) && has(f.score2))).length;
       if (left) out.push({
+        grp: `⏰ <b>2 hours left</b>\n<b>${escH(tn)}</b>\n${isLeague ? "League" : "Group stage"} deadline is <b>${clock(gd)}</b>.\n${left} match${left > 1 ? "es are" : " is"} still to play. Unplayed matches count as 0–0 with no points.\n\nPost your results before the deadline.\n${APP}${url}`,
         key: `g:${row.id}:${t.groupDeadline}`,
         title: `⏰ 2 hours left: ${tn}`,
         body: `${isLeague ? "League" : "Group stage"} deadline is ${clock(gd)}. ${left} match${left > 1 ? "es" : ""} still to play; unplayed matches count as 0-0 with no points.`,
@@ -240,6 +304,7 @@ async function dueReminders(): Promise<Obj[]> {
       const left = matches.filter((m: Obj) => !m.isBye && m.team1 && m.team2 && !m.winner).length;
       if (!left) continue;
       out.push({
+        grp: `⏰ <b>2 hours left</b>\n<b>${escH(tn)}</b> · ${escH(round)}\nDeadline is <b>${clock(ms)}</b>.\n${left} tie${left > 1 ? "s are" : " is"} still to be finished.\n${APP}${url}`,
         tg: t.friendly ? undefined : { action: "remind", tid: row.id, round, clock: clock(ms), left: Object.fromEntries(matches.filter((m: Obj) => !m.isBye && m.team1 && m.team2 && !m.winner).flatMap((m: Obj) => [[m.team1, 1], [m.team2, 1]])) },
         key: `k:${row.id}:${round}:${val}`,
         title: `⏰ 2 hours left: ${tn} · ${round}`,
@@ -255,7 +320,9 @@ async function dueReminders(): Promise<Obj[]> {
   const due = out.filter((r) => !done.has(r.key));
   if (due.length) await sb.from("deadline_reminders").insert(due.map((r) => ({ key: r.key })));
   if (due.length) EdgeRuntime.waitUntil((async () => { for (const r of due) if (r.tg) await telegram(r.tg); })());
-  return due.filter((r) => !r.telegramOnly).map(({ key: _k, tg: _t, ...ev }) => ev);
+  // The community group that follows the tournament gets the same 2-hour reminder.
+  for (const r of due) if (r.grp) { const tid = String(r.key).split(":")[1]; const row = (data || []).find((x: Obj) => x.id === tid); EdgeRuntime.waitUntil(postGroups(tid, row?.data?.name || "", "reminders", r.grp)); }
+  return due.filter((r) => !r.telegramOnly).map(({ key: _k, tg: _t, grp: _g, ...ev }) => ev);
 }
 
 Deno.serve(async (req) => {
