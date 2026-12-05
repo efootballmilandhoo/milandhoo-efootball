@@ -497,7 +497,46 @@ async function sendCurrent(chat: number, pid: string, nm?: Record<string, string
   for (const x of texts) await say(chat, x, menuKeyboard());
 }
 
+// ---- Groups: the bot remembers the community groups it is in, so organisers can post to them. ----
+const isGroup = (c: Obj) => c?.type === "group" || c?.type === "supergroup";
+async function rememberGroup(c: Obj, active = true, status?: string) {
+  await sb.from("telegram_groups").upsert({ chat_id: c.id, title: c.title || null, type: c.type, active, ...(status ? { bot_status: status } : {}), updated_at: new Date().toISOString() });
+}
+async function onGroup(u: Obj) {
+  const m = u.my_chat_member;
+  if (m && isGroup(m.chat)) {
+    const st = m.new_chat_member?.status;
+    const inGroup = st === "member" || st === "administrator" || st === "restricted";
+    await rememberGroup(m.chat, inGroup, st);
+    return true;
+  }
+  const msg = u.message;
+  if (!msg || !isGroup(msg.chat)) return false;
+  if (msg.migrate_to_chat_id) {
+    // The group became a supergroup and has a new id.
+    await sb.from("telegram_groups").update({ active: false, updated_at: new Date().toISOString() }).eq("chat_id", msg.chat.id);
+    await rememberGroup({ ...msg.chat, id: msg.migrate_to_chat_id, type: "supergroup" });
+    return true;
+  }
+  if (msg.left_chat_member?.username === BOT) { await rememberGroup(msg.chat, false, "left"); return true }
+  await rememberGroup(msg.chat);
+  const text = String(msg.text || "").trim();
+  if (!text.startsWith("/")) return true;
+  // In groups only the group's admins can use the bot; commands from anyone else are ignored.
+  if (!(await isGroupAdmin(msg))) return true;
+  if (new RegExp(`^/(start|help)(@${BOT})?\\b`, "i").test(text))
+    await say(msg.chat.id, `MG Bot is ready in this group. Only group admins can use it here.\n\nFor your own fixtures, results and reminders, <a href="https://t.me/${BOT}?start=link">link your Telegram</a> in a private chat.`, { reply_to_message_id: msg.message_id });
+  return true;
+}
+async function isGroupAdmin(msg: Obj): Promise<boolean> {
+  if (msg.sender_chat?.id === msg.chat.id) return true; // an admin posting anonymously as the group
+  if (!msg.from?.id) return false;
+  const r = await tg("getChatMember", { chat_id: msg.chat.id, user_id: msg.from.id });
+  return ["creator", "administrator"].includes(r?.result?.status);
+}
+
 async function onUpdate(u: Obj) {
+  if (await onGroup(u)) return;
   const msg = u.message;
   if (!msg || msg.chat?.type !== "private") return;
   const chat = msg.chat.id;
@@ -576,9 +615,29 @@ Deno.serve(async (req) => {
     if (!internal && !(await isOrganiser(req))) return json({ error: "Organisers only" }, 403);
 
     if (body.action === "setup" && internal) {
-      const r = await tg("setWebhook", { url: `${URL_}/functions/v1/telegram`, secret_token: s.telegram_webhook_secret, allowed_updates: ["message"], drop_pending_updates: true });
+      const r = await tg("setWebhook", { url: `${URL_}/functions/v1/telegram`, secret_token: s.telegram_webhook_secret, allowed_updates: ["message", "my_chat_member"], drop_pending_updates: true });
       await tg("setMyCommands", { commands: COMMANDS });
       return json(r);
+    }
+    // Post a message from MG Bot to the community group(s). Organisers or the server only.
+    if (body.action === "groups") {
+      const { data } = await sb.from("telegram_groups").select("chat_id,title,type,active,bot_status,updated_at").order("updated_at", { ascending: false });
+      return json({ groups: data || [] });
+    }
+    if (body.action === "group_send") {
+      const text = String(body.text || "").trim();
+      if (!text || text.length > 4000) return json({ error: "Write a message (up to 4000 characters)" }, 400);
+      let q = sb.from("telegram_groups").select("chat_id,title").eq("active", true);
+      if (body.chat_id) q = q.eq("chat_id", body.chat_id);
+      const { data: groups } = await q;
+      if (!groups?.length) return json({ error: "MG Bot isn't in a group it knows yet. Type /start@MGefootballbot in the group once." }, 404);
+      const sent: Obj[] = [];
+      for (const g of groups) {
+        const r = await tg("sendMessage", { chat_id: g.chat_id, text: body.html ? text : esc(text), parse_mode: "HTML", disable_web_page_preview: !body.preview });
+        sent.push({ title: g.title, ok: !!r?.ok, error: r?.ok ? undefined : r?.description });
+        if (!r?.ok && (r?.error_code === 403 || /kicked|not a member|chat not found/i.test(r?.description || ""))) await rememberGroup({ id: g.chat_id, title: g.title }, false, "gone");
+      }
+      return json({ sent });
     }
     if (body.action === "info") {
       const { count } = await sb.from("telegram_links").select("player_id", { count: "exact", head: true });
