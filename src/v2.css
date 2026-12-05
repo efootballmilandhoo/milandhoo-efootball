@@ -511,10 +511,21 @@
   :root[data-theme="dark"] .bn-ind{background:rgba(61,126,255,.26)}
   .bottom-nav.has-ind .bn-item{position:relative;z-index:1}
   .bottom-nav.has-ind .bn-item.active svg.f,:root[data-theme="dark"] .bottom-nav.has-ind .bn-item.active svg.f{background:transparent !important}
-  .bn-item.bn-pop svg.f{animation:bnPop .42s cubic-bezier(.22,1,.36,1)}
-  .bn-item.bn-pop span{animation:bnLabel .4s ease-out}
 }
 @keyframes bnStretch{0%{scale:1 1}40%{scale:1.1 .96}100%{scale:1 1}}
-@keyframes bnPop{0%{transform:scale(.88)}100%{transform:none}}
-@keyframes bnLabel{from{opacity:.5}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){ .bn-ind{transition:none} .bn-ind.stretch,.bn-item.bn-pop svg.f,.bn-item.bn-pop span{animation:none} }
+@media(prefers-reduced-motion:reduce){ .bn-ind{transition:none} .bn-ind.stretch{animation:none} }
+
+/* Page changes: old page slides out as the new one slides in (one smooth cross-fade, the page moves as one piece) */
+.pg-ghost{position:fixed;z-index:29;margin:0;pointer-events:none;background:var(--bg);animation:pgOutSwap .17s cubic-bezier(.4,0,1,1) forwards}
+.pg-ghost.fwd{animation-name:pgOutFwd}
+.pg-ghost.back{animation-name:pgOutBack}
+@keyframes pgOutSwap{to{opacity:0;transform:scale(.985)}}
+@keyframes pgOutFwd{to{opacity:0;transform:translate3d(-28px,0,0)}}
+@keyframes pgOutBack{to{opacity:0;transform:translate3d(28px,0,0)}}
+#main.enter > *{animation:pgInSwap .42s cubic-bezier(.22,1,.36,1) both !important;animation-delay:130ms !important}
+#main.enter.fwd > *{animation-name:pgInFwd !important}
+#main.enter.back > *{animation-name:pgInBack !important}
+@keyframes pgInSwap{from{opacity:0;transform:translate3d(0,14px,0) scale(.99)}to{opacity:1;transform:none}}
+@keyframes pgInFwd{from{opacity:0;transform:translate3d(36px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgInBack{from{opacity:0;transform:translate3d(-36px,0,0)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){ .pg-ghost{display:none} #main.enter > *{animation:none !important} }

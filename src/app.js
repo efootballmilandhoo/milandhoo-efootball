@@ -1482,6 +1482,7 @@ function navigate(view, param, opts={}){
   const TOP = ['dashboard','tournaments','players','leaderboard','halloffame','h2h','admin'];
   const dir = opts.fromBack ? 'back' : TOP.includes(view) ? 'swap' : 'fwd';
   const moved = !sameState(before, after) || before.tab!==currentTab;
+  if(moved) pageGhost(dir);
   currentView = view;
   toggleSidebar(false);
   window.scrollTo(0,0);
@@ -1495,6 +1496,23 @@ function setHeader(crumb, title, back){
   document.getElementById('pageTitle').textContent = title;
   const canBack = NAV_STACK.length>0 || (back && currentView!=='dashboard');
   document.getElementById('backSlot').innerHTML = canBack ? `<button type="button" class="btn btn-secondary btn-icon back-btn" onclick="${NAV_STACK.length ? 'goBack()' : back}" aria-label="Go back" title="Go back">${ic('arrow-left',18)}</button>` : '';
+}
+
+/* Page change: a picture-only copy of the old page slides out while the new one slides in (a cross-fade).
+   The copy has no ids and can't be clicked, so the real page is ready at once. */
+function pageGhost(dir){
+  const m = document.getElementById('main');
+  if(!m || reduceMotion() || !m.firstElementChild || m.getElementsByTagName('*').length > 4000) return;
+  document.querySelectorAll('.pg-ghost').forEach(g=>g.remove());
+  const r = m.getBoundingClientRect();
+  if(r.bottom < 0 || r.top > innerHeight) return;
+  const g = m.cloneNode(true);
+  g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+  g.querySelectorAll('input,select,textarea,button,a').forEach(x=>x.setAttribute('tabindex','-1'));
+  g.className = 'pg-ghost ' + dir; g.setAttribute('aria-hidden','true'); g.inert = true;
+  Object.assign(g.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px'});
+  m.parentNode.insertBefore(g, m);
+  setTimeout(()=>g.remove(), 220);
 }
 
 /* Phone bottom bar: one highlight pill that glides to the tapped tab; the new icon gives a small bounce. */
@@ -1515,8 +1533,6 @@ function moveNavInd(){
   ind.style.transform = `translate(${x}px, ${y}px)`; ind.style.opacity = '1';
   if(moved && !reduceMotion()){
     ind.classList.remove('stretch'); void ind.offsetWidth; ind.classList.add('stretch');
-    item.classList.remove('bn-pop'); void item.offsetWidth; item.classList.add('bn-pop');
-    setTimeout(()=>item.classList.remove('bn-pop'), 600);
   }
   navIndAt = item.dataset.view;
 }
