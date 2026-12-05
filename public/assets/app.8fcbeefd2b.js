@@ -1804,6 +1804,31 @@ function setHeader(crumb, title, back){
   document.getElementById('backSlot').innerHTML = canBack ? `<button type="button" class="btn btn-secondary btn-icon back-btn" onclick="${NAV_STACK.length ? 'goBack()' : back}" aria-label="Go back" title="Go back">${ic('arrow-left',18)}</button>` : '';
 }
 
+/* Phone bottom bar: one highlight pill that glides to the tapped tab; the new icon gives a small bounce. */
+let navIndAt = null;
+function moveNavInd(){
+  const nav = document.querySelector('.bottom-nav'); if(!nav) return;
+  const item = nav.querySelector('.bn-item.active');
+  let ind = nav.querySelector('.bn-ind');
+  if(!item || !nav.getClientRects().length){ if(ind) ind.style.opacity = '0'; navIndAt = item ? null : navIndAt; return }
+  if(!ind){ ind = document.createElement('span'); ind.className = 'bn-ind'; ind.setAttribute('aria-hidden','true'); nav.prepend(ind); nav.classList.add('has-ind') }
+  const icon = [...item.querySelectorAll('svg')].find(x=>x.getBoundingClientRect().width>0) || item;
+  const nr = nav.getBoundingClientRect(), r = icon.getBoundingClientRect();
+  const w = Math.max(r.width, 52), h = Math.max(r.height, 34);
+  const x = r.left - nr.left + (r.width - w)/2 - nav.clientLeft, y = r.top - nr.top + (r.height - h)/2 - nav.clientTop;
+  const moved = navIndAt!==null && navIndAt!==item.dataset.view;
+  ind.classList.toggle('instant', navIndAt===null || reduceMotion());
+  ind.style.width = w+'px'; ind.style.height = h+'px';
+  ind.style.transform = `translate(${x}px, ${y}px)`; ind.style.opacity = '1';
+  if(moved && !reduceMotion()){
+    ind.classList.remove('stretch'); void ind.offsetWidth; ind.classList.add('stretch');
+    item.classList.remove('bn-pop'); void item.offsetWidth; item.classList.add('bn-pop');
+    setTimeout(()=>item.classList.remove('bn-pop'), 600);
+  }
+  navIndAt = item.dataset.view;
+}
+addEventListener('resize', ()=>{ navIndAt = null; moveNavInd() });
+
 function renderChrome(){
   renderSiteFoot();
   document.querySelectorAll('[data-mark]').forEach(el=>setHTML(el, communityMark(+el.dataset.mark)));
@@ -1817,6 +1842,7 @@ function renderChrome(){
     n.classList.toggle('active', on);
     if(on) n.setAttribute('aria-current','page'); else n.removeAttribute('aria-current');
   });
+  moveNavInd();
   const card = document.getElementById('sideCard');
   if(card){
     const img = STORE.sidecard?.image;
