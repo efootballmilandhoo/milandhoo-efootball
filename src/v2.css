@@ -466,3 +466,37 @@
   .app .pp-fin button:not(.lf) .pp-fin-t small{grid-column:2;grid-row:2;align-self:center}
   .app .pp-fin button:not(.lf) .fin-badge{grid-column:3;grid-row:2;justify-self:end;height:24px;font-size:12px}
 }
+
+/* ---------- Phone bottom bar: floating frosted-glass bar ---------- */
+@media(max-width:900px){
+  .bottom-nav{
+    left:max(12px, env(safe-area-inset-left, 0px)) !important;right:max(12px, env(safe-area-inset-right, 0px)) !important;
+    bottom:max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    padding:6px !important;border-radius:26px !important;
+    background:rgba(255,255,255,.94) !important;
+    border:1px solid rgba(255,255,255,.75) !important;
+    box-shadow:0 12px 32px -6px rgba(11,27,63,.22),0 2px 6px rgba(11,27,63,.06),inset 0 1px 0 rgba(255,255,255,.9) !important}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    .bottom-nav{background:linear-gradient(180deg,rgba(255,255,255,.84),rgba(244,247,255,.74)) !important;
+      -webkit-backdrop-filter:blur(28px) saturate(180%) !important;backdrop-filter:blur(28px) saturate(180%) !important}
+  }
+  .bn-item,.bn-item[data-view="tournaments"]{border-radius:20px !important}
+  .bn-item.active svg.f{background:rgba(29,95,255,.14) !important}
+  :root[data-theme="dark"] .bottom-nav{
+    background:rgba(16,24,42,.94) !important;border-color:rgba(130,165,230,.22) !important;
+    box-shadow:0 14px 36px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06) !important}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    :root[data-theme="dark"] .bottom-nav{background:linear-gradient(180deg,rgba(28,40,68,.8),rgba(14,22,40,.76)) !important}
+  }
+  :root[data-theme="dark"] .bn-item.active svg.f{background:rgba(61,126,255,.24) !important}
+  /* room under the page, and toasts above the bar */
+  .main{padding-bottom:calc(108px + env(safe-area-inset-bottom, 0px)) !important}
+  .toast,.live-alert,.update-bar{bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important}
+}
+@media(max-width:360px){
+  .bottom-nav{left:max(6px, env(safe-area-inset-left, 0px)) !important;right:max(6px, env(safe-area-inset-right, 0px)) !important;padding:4px 2px !important;border-radius:22px !important}
+  .bn-item span{font-size:9.5px !important;letter-spacing:-.02em !important}
+}
+@media(min-width:600px) and (max-width:900px){
+  .bottom-nav{left:50% !important;right:auto !important;width:min(560px, calc(100vw - 24px)) !important;transform:translateX(-50%)}
+}
