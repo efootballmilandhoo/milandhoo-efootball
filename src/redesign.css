@@ -723,3 +723,38 @@ body[data-view="players"] .topbar .search-box{display:none}
 :root[data-theme="dark"] .role-pill,:root[data-theme="dark"] .pp-tag.role-admin{color:#F5C84A;background:rgba(245,180,0,.16)}
 @media(max-width:560px){ .pl-roles .seg-group{flex:1 1 100%} }
 #modal .modal{overflow:hidden;overflow:clip}
+
+/* ---- Hero tournament box: two clear tiles (progress, time left) ---- */
+.app .dh-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.app .dh-stats.one{grid-template-columns:1fr}
+.app .dh-stat{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(160,195,255,.18);text-align:left}
+.app .dh-stat-k{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#BFD0F0;white-space:nowrap}
+.app .dh-stat-k svg{color:#8CC0FF;flex:none}
+.app .dh-stat-v{display:flex;align-items:baseline;gap:5px;font-family:var(--font-display);font-size:28px;font-weight:800;line-height:1;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.app .dh-stat-v small{font-family:var(--font-body);font-size:14px;font-weight:600;color:#BFD0F0}
+.app .dh-stat-v em{margin-left:auto;font-style:normal;font-family:var(--font-body);font-size:12.5px;font-weight:700;color:#8CC0FF}
+.app .dh-stat .dh-prog{margin:2px 0 0}
+.app .dh-stat-sub{font-size:12.5px;color:#BFD0F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .cd-big i{font-style:normal;font-family:var(--font-body);font-size:13px;font-weight:600;color:#BFD0F0;margin-left:1px}
+.app .cd-over{font-family:var(--font-body);font-size:16px;font-weight:700;color:#FFD27A}
+@media(max-width:360px){
+  .app .dh-stat{padding:10px 11px}
+  .app .dh-stat-v{font-size:23px}
+  .app .cd-big i{font-size:11.5px}
+}
+@media(max-width:560px){
+  .app .dh-stats{grid-template-columns:1fr;gap:8px}
+  .app .dh-stat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:6px;padding:12px 14px}
+  .app .dh-stat-k{grid-column:1;grid-row:1}
+  .app .dh-stat-sub{grid-column:1;grid-row:2}
+  .app .dh-stat-v{grid-column:2;grid-row:1 / span 2;justify-self:end}
+  .app .dh-stat-v em{margin-left:6px}
+  .app .dh-stat .dh-prog{grid-column:1 / -1;grid-row:3}
+}
+@media(max-width:360px){
+  .app .dh-stat{column-gap:8px;padding:10px 12px}
+  .app .dh-stat-k{font-size:12px}
+  .app .dh-stat-v{font-size:22px}
+  .app .cd-big i{font-size:10.5px}
+}
+@media(max-width:560px){ .app .dh-stat-k{min-width:0;white-space:normal;line-height:1.25} .app .dh-stat-k svg{align-self:flex-start;margin-top:1px} }

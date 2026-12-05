@@ -2404,15 +2404,21 @@ function renderDashboard(){
         ${slides.length>1 ? `<div class="dh-sbar"><span class="dh-cap" id="dhCap">${esc(slides[heroIdx]?.name||'')}</span><span class="dh-dots" role="group" aria-label="Pictures">${slides.map((x,i)=>`<button type="button" class="dh-dot${i===heroIdx?' on':''}" data-i="${i}" onclick="heroGo(${i})" aria-label="Picture ${i+1}${x.name?': '+esc(x.name):''}"><i></i></button>`).join('')}</span></div>` : (slides[0]?.name ? `<div class="dh-sbar"><span class="dh-cap">${esc(slides[0].name)}</span></div>` : '')}
       </div>
       ${f ? (()=>{ const fx = f.fixtures||[], played = fx.filter(x=>hasScore(x.score1)&&hasScore(x.score2)).length;
-        const lv = f.status==='open' ? {tag:'Registration open', label:`${(f.registrations||[]).length} registered`, pct:null} : (()=>{ const kb = f.knockoutDrawn ? (f.knockoutBracket||[]) : [];
-          if(kb.length){ const r = kb.find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)) || kb.at(-1); const real = r.filter(m=>m && !m.isBye), done = real.filter(m=>m.winner).length; return {tag:r[0]?.round || 'Knockout', label:`${done}/${real.length} ties decided`, pct: real.length ? done/real.length : 0} }
-          return {tag: f.format==='league' ? 'League' : 'Group stage', label:`${played}/${fx.length} matches played`, pct: fx.length ? played/fx.length : 0} })();
+        const lv = f.status==='open' ? {tag:'Registration open', k:'Registered', v:`${(f.registrations||[]).length}`, of:'players', pct:null} : (()=>{ const kb = f.knockoutDrawn ? (f.knockoutBracket||[]) : [];
+          if(kb.length){ const r = kb.find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)) || kb.at(-1); const real = r.filter(m=>m && !m.isBye), done = real.filter(m=>m.winner).length; return {tag:r[0]?.round || 'Knockout', k:'Ties decided', v:`${done}`, of:`/ ${real.length}`, pct: real.length ? done/real.length : 0} }
+          return {tag: f.format==='league' ? 'League' : 'Group stage', k:'Matches played', v:`${played}`, of:`/ ${fx.length}`, pct: fx.length ? played/fx.length : 0} })();
         const dl = f.status==='open' ? f.regDeadline : (f.knockoutDrawn ? null : f.groupDeadline);
         return `<button type="button" class="dh-live" onclick="navigate('tournament-detail','${f.id}')">
           <span class="dh-live-top"><span class="dh-live-pill ${f.status==='active'?'':'open'}"><i></i>${f.status==='active'?'Live now':'Open'}</span><span class="dh-live-stage">${esc(lv.tag)}</span></span>
           <span class="dh-live-name">${f.logo ? tournamentLogo(f, 40, 'on-color') : ''}<b>${esc(f.name)}</b></span>
-          ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}
-          <span class="dh-live-meta"><span>${esc(lv.label)}</span>${dl ? `<span>${ic('clock',14)}${f.status==='open' ? 'Closes' : 'Deadline'} ${esc(fmtDate(dl))} · ${cdInline(dl)}</span>` : ''}</span>
+          <span class="dh-stats ${dl ? '' : 'one'}">
+            <span class="dh-stat"><span class="dh-stat-k">${ic(f.status==='open' ? 'users' : 'circle-check',14)}${lv.k}</span>
+              <span class="dh-stat-v">${esc(lv.v)}<small>${esc(lv.of)}</small>${lv.pct!==null ? `<em>${Math.round(lv.pct*100)}%</em>` : ''}</span>
+              ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}</span>
+            ${dl ? `<span class="dh-stat"><span class="dh-stat-k">${ic('clock',14)}${f.status==='open' ? 'Closes in' : 'Time left'}</span>
+              <span class="dh-stat-v cd">${cdBig(dl, f.status==='open' ? 'Registration closed' : 'Deadline passed')}</span>
+              <span class="dh-stat-sub">${f.status==='open' ? 'Closes' : 'Ends'} ${esc(fmtDate(dl).replace(' '+new Date().getFullYear(), ''))}</span></span>` : ''}
+          </span>
           <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
         </button>`; })() : ''}
       ${(()=>{ const others = visibleTournaments().filter(x=>(x.status==='active'||x.status==='open') && x.id!==f?.id); return others.length ? `<div class="dh-more"><span>Also running</span>${others.slice(0,3).map(x=>`<button type="button" onclick="navigate('tournament-detail','${x.id}')">${x.status==='active'?'<i class="live"></i>':'<i></i>'}${esc(x.name)}${ic('chevron-right',14)}</button>`).join('')}</div>` : '' })()}
@@ -3981,10 +3987,22 @@ function cdInline(raw){
   const ms = deadlineMsOf(raw); if(!Number.isFinite(ms)) return '';
   return `<span class="cd-in no-export" data-cdi="${ms}">${cdText(ms)}</span>`;
 }
+/* Countdown for the dashboard: big numbers with small unit letters, updated every second. */
+function cdBig(raw, over='Deadline passed'){
+  const ms = deadlineMsOf(raw); if(!Number.isFinite(ms)) return '';
+  return `<span class="cd-big no-export" data-cdb="${ms}" data-over="${esc(over)}">${cdBigText(ms, over)}</span>`;
+}
+function cdBigText(ms, over='Deadline passed'){
+  const c = cdParts(ms);
+  if(c.done) return `<span class="cd-over">${esc(over)}</span>`;
+  const u = (n, l) => `${n}<i>${l}</i>`;
+  return c.d ? `${u(c.d,'d')} ${u(p2(c.h),'h')} ${u(p2(c.m),'m')}` : `${u(p2(c.h),'h')} ${u(p2(c.m),'m')} ${u(p2(c.s),'s')}`;
+}
 function cdText(ms){ const c = cdParts(ms); return c.done ? 'passed' : `${c.d ? c.d+'d ' : ''}${p2(c.h)}:${p2(c.m)}:${p2(c.s)} left` }
 setInterval(()=>{
   document.querySelectorAll('[data-cd]').forEach(el=>{ const h = cdBoxes(+el.dataset.cd); if(el._h!==h){ el.innerHTML = h; el._h = h } });
   document.querySelectorAll('[data-cdi]').forEach(el=>{ el.textContent = cdText(+el.dataset.cdi) });
+  document.querySelectorAll('[data-cdb]').forEach(el=>{ const h = cdBigText(+el.dataset.cdb, el.dataset.over); if(el._h!==h){ el.innerHTML = h; el._h = h } });
 }, 1000);
 
 /* Deadline card: when, how long is left, and the three rules as short lines. */
