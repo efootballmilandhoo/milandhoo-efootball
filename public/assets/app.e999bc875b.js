@@ -2703,7 +2703,12 @@ function renderDashboard(){
       ${admin ? `<button type="button" class="hero-edit" onclick="openSlidesModal()">${ICON.image}<span>${slides.length?'Edit slideshow':'Add pictures'}</span></button>` : ''}
       <div class="dh-main">
         <h2 class="dh-title">Play<br>Compete<br><em>Belong</em></h2>
-        <p class="dh-sub"><span class="dh-welcome">Welcome to the Milandhoo eFootball Community</span>Join tournaments, follow live results and climb the rankings with players from Milandhoo.</p>
+        <div class="dh-sub"><span class="dh-welcome">Welcome to the Milandhoo eFootball Community</span>
+          <ul class="dh-feats" aria-label="What you can do here">
+            <li><span>${ic('trophy',16)}</span>Join tournaments</li>
+            <li><span>${ic('zap',16)}</span>Follow live results</li>
+            <li><span>${ic('chart-column',16)}</span>Climb the rankings</li>
+          </ul></div>
         <div class="dh-actions">
           ${f ? `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournament-detail','${f.id}')">${f.status==='open' ? 'Register now' : 'Live tournament'}</button>` : `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournaments')">Browse tournaments</button>`}
           <button type="button" class="btn btn-glass btn-lg" onclick="navigate('leaderboard')">Leaderboard</button>
@@ -2719,12 +2724,13 @@ function renderDashboard(){
           <span class="dh-live-top"><span class="dh-live-pill ${f.status==='active'?'':'open'}"><i></i>${f.status==='active'?'Live now':'Open'}</span><span class="dh-live-stage">${esc(lv.tag)}</span></span>
           <span class="dh-live-name">${f.logo ? tournamentLogo(f, 40, 'on-color') : ''}<b>${esc(f.name)}</b></span>
           <span class="dh-stats ${dl ? '' : 'one'}">
-            <span class="dh-stat"><span class="dh-stat-k">${ic(f.status==='open' ? 'users' : 'circle-check',14)}${lv.k}</span>
-              <span class="dh-stat-v">${esc(lv.v)}<small>${esc(lv.of)}</small>${lv.pct!==null ? `<em>${Math.round(lv.pct*100)}%</em>` : ''}</span>
+            <span class="dh-stat">
+              <span class="dh-stat-h"><span class="dh-stat-k">${ic(f.status==='open' ? 'users' : 'circle-check',14)}${lv.k}</span>${lv.pct!==null ? `<span class="dh-stat-m">${Math.round(lv.pct*100)}%</span>` : ''}</span>
+              <span class="dh-stat-v">${esc(lv.v)}<small>${esc(lv.of)}</small></span>
               ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}</span>
-            ${dl ? `<span class="dh-stat"><span class="dh-stat-k">${ic('clock',14)}${f.status==='open' ? 'Closes in' : 'Time left'}</span>
-              <span class="dh-stat-v cd">${cdBig(dl, f.status==='open' ? 'Registration closed' : 'Deadline passed')}</span>
-              <span class="dh-stat-sub">${f.status==='open' ? 'Closes' : 'Ends'} ${esc(fmtDate(dl).replace(' '+new Date().getFullYear(), ''))}</span></span>` : ''}
+            ${dl ? `<span class="dh-stat">
+              <span class="dh-stat-h"><span class="dh-stat-k">${ic('clock',14)}${f.status==='open' ? 'Closes in' : 'Time left'}</span><span class="dh-stat-m">${f.status==='open' ? 'Closes' : 'Ends'} ${esc(fmtDate(dl).replace(' '+new Date().getFullYear(), ''))}</span></span>
+              ${cdBig(dl, f.status==='open' ? 'Registration closed' : 'Deadline passed')}</span>` : ''}
           </span>
           <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
         </button>`; })() : ''}
@@ -4297,13 +4303,13 @@ function cdInline(raw){
 /* Countdown for the dashboard: big numbers with small unit letters, updated every second. */
 function cdBig(raw, over='Deadline passed'){
   const ms = deadlineMsOf(raw); if(!Number.isFinite(ms)) return '';
-  return `<span class="cd-big no-export" data-cdb="${ms}" data-over="${esc(over)}">${cdBigText(ms, over)}</span>`;
+  return `<span class="hcd no-export" role="timer" data-cdb="${ms}" data-over="${esc(over)}">${cdBigText(ms, over)}</span>`;
 }
+/* Four equal boxes: days, hours, minutes, seconds. */
 function cdBigText(ms, over='Deadline passed'){
   const c = cdParts(ms);
-  if(c.done) return `<span class="cd-over">${esc(over)}</span>`;
-  const u = (n, l) => `${n}<i>${l}</i>`;
-  return c.d ? `${u(c.d,'d')} ${u(p2(c.h),'h')} ${u(p2(c.m),'m')}` : `${u(p2(c.h),'h')} ${u(p2(c.m),'m')} ${u(p2(c.s),'s')}`;
+  if(c.done) return `<span class="hcd-over">${esc(over)}</span>`;
+  return [[c.d,'days'],[p2(c.h),'hrs'],[p2(c.m),'min'],[p2(c.s),'sec']].map(([n,l])=>`<span class="hcd-u"><b>${n}</b><i>${l}</i></span>`).join('');
 }
 function cdText(ms){ const c = cdParts(ms); return c.done ? 'passed' : `${c.d ? c.d+'d ' : ''}${p2(c.h)}:${p2(c.m)}:${p2(c.s)} left` }
 setInterval(()=>{
