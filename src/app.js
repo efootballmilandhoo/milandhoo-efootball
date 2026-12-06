@@ -1523,10 +1523,13 @@ function moveNavInd(){
   let ind = nav.querySelector('.bn-ind');
   if(!item || !nav.getClientRects().length){ if(ind) ind.style.opacity = '0'; navIndAt = item ? null : navIndAt; return }
   if(!ind){ ind = document.createElement('span'); ind.className = 'bn-ind'; ind.setAttribute('aria-hidden','true'); nav.prepend(ind); nav.classList.add('has-ind') }
-  const icon = [...item.querySelectorAll('svg')].find(x=>x.getBoundingClientRect().width>0) || item;
-  const nr = nav.getBoundingClientRect(), r = icon.getBoundingClientRect();
-  const w = Math.max(r.width, 52), h = Math.max(r.height, 34);
-  const x = r.left - nr.left + (r.width - w)/2 - nav.clientLeft, y = r.top - nr.top + (r.height - h)/2 - nav.clientTop;
+  // Layout positions (offsetLeft/Width) are not thrown off by taps, scaling or page transitions.
+  const icon = [...item.querySelectorAll('svg')].find(x=>x.getBoundingClientRect().width>0);
+  const ir = item.getBoundingClientRect(), cr = icon ? icon.getBoundingClientRect() : ir;
+  const w = Math.max(cr.width, 52), h = Math.max(cr.height, 34);
+  const sc = ir.height ? item.offsetHeight / ir.height : 1;
+  const x = item.offsetLeft + (item.offsetWidth - w)/2;
+  const y = item.offsetTop + ((cr.top - ir.top) + cr.height/2) * sc - h/2;
   const moved = navIndAt!==null && navIndAt!==item.dataset.view;
   ind.classList.toggle('instant', navIndAt===null || reduceMotion());
   ind.style.width = w+'px'; ind.style.height = h+'px';
@@ -1537,6 +1540,10 @@ function moveNavInd(){
   navIndAt = item.dataset.view;
 }
 addEventListener('resize', ()=>{ navIndAt = null; moveNavInd() });
+// Check again once things settle (fonts, page change, coming back to the app), so the pill never stays on the wrong tab.
+['pageshow','orientationchange'].forEach(ev=>addEventListener(ev, ()=>{ navIndAt = null; setTimeout(moveNavInd, 60) }));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ navIndAt = null; setTimeout(moveNavInd, 60) } });
+document.fonts?.ready?.then(()=>{ navIndAt = null; moveNavInd() });
 
 function renderChrome(){
   renderSiteFoot();
@@ -1551,7 +1558,7 @@ function renderChrome(){
     n.classList.toggle('active', on);
     if(on) n.setAttribute('aria-current','page'); else n.removeAttribute('aria-current');
   });
-  moveNavInd();
+  moveNavInd(); clearTimeout(window.__navFix); window.__navFix = setTimeout(moveNavInd, 480);
   const card = document.getElementById('sideCard');
   if(card){
     const img = STORE.sidecard?.image;
@@ -1650,7 +1657,14 @@ function rerender(){
   const keep = key===lastRenderKey ? captureUI() : null;
   lastRenderKey = key;
   try{ renderView() }finally{ if(keep) restoreUI(keep) }
+  if(keep) quietEntrances();
   if(PM_OPEN && document.getElementById('pmWrap')) pmRefresh();
+}
+/* A live data refresh of the same page redraws it: entrance effects are skipped (loops keep running). */
+const ENTRANCES = new Set(['dhRise','dhUp','dhBar','lvGrow','podStep','podIn','podDrop']);
+function quietEntrances(){
+  const m = document.getElementById('main'); if(!m || !m.getAnimations) return;
+  try{ m.getAnimations({subtree:true}).forEach(a=>{ if(ENTRANCES.has(a.animationName) && a.effect?.target?.parentElement!==m) a.finish() }) }catch{}
 }
 function renderView(){
   const view = currentView;
@@ -2490,17 +2504,17 @@ function renderDashboard(){
       <div class="dt-sec-h"><h2 id="dt-h" class="card-title">Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all</button></div>
       ${rowTs.length ? `<div class="dt-row">${rowTs.map(tCard).join('')}</div>` : `<div class="card empty"><div class="empty-title">No tournaments yet</div>${admin?`<button class="btn btn-primary mt-16" onclick="openCreateTournament()">${ICON.plus} New tournament</button>`:''}</div>`}
     </section>
-    ${tgCta}
     <div class="grid grid-2">
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
         <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Top players</h2><button type="button" class="btn-link" onclick="navigate('leaderboard')">Leaderboard</button></div>
-        <div class="row-grid top-row row-head"><span>#</span><span></span><span>Player</span><span class="row-num">Titles</span><span class="row-num">Pts</span></div>
+        <div class="row-grid top-row row-head"><span>#</span><span></span><span>Player</span><span class="row-num">Trophies</span><span class="row-num">Pts</span></div>
         ${topRows}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
         ${hofDashHTML()}
       </section>
-    </div>`;
+    </div>
+    ${tgCta}`;
   mountHero();
   botChatStart();
 }
@@ -2547,24 +2561,23 @@ const BOT_SVG = `<svg class="bot-svg" viewBox="0 0 96 96" aria-hidden="true">
   <rect x="34" y="78" width="28" height="8" rx="4" fill="#BFE6FF" opacity=".7"/>
 </svg>`;
 function botCtaHTML(){
-  const bub = [['alarm-clock','Group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30']];
+  const bub = [['alarm-clock','Reminder: the group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30'], ['megaphone','Announcement: Season 14 registration opens on Friday.']];
   return `<section class="botc" aria-labelledby="botc-h">
     <button type="button" class="botc-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
     <div class="botc-l">
-      <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
-      <div class="botc-txt">
-        <span class="botc-tag"><i></i>MG Bot on Telegram</span>
-        <h2 id="botc-h">We have a bot. Link it to your profile.</h2>
-        <p>Every player registered in the app can connect <b>@MGefootballbot</b> to their profile. It sends your fixtures, results, standings and a reminder before each deadline, straight to Telegram.</p>
-        <ol class="botc-steps"><li>Open the bot</li><li>Tap Start</li><li>Share your phone number</li></ol>
-        <a class="btn botc-btn" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span>Connect the bot</span></a>
+      <div class="botc-top">
+        <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
+        <div><span class="botc-tag"><i></i>MG Bot · online</span><h2 id="botc-h">Your matches, straight to Telegram</h2></div>
       </div>
+      <p>Link your player profile to <b>@MGefootballbot</b>. It messages you your fixtures, results, standings and a reminder before every deadline. Important community announcements are posted by the bot too.</p>
+      <ol class="botc-steps"><li>Open the bot</li><li>Tap Start</li><li>Share your phone number</li></ol>
+      <a class="botc-btn" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer"><span class="botc-btn-ic">${TG_SVG}</span><span class="botc-btn-t"><b>Open MG Bot</b><small>Opens in Telegram</small></span><span class="botc-btn-go">${ic('arrow-right',18)}</span></a>
     </div>
     <div class="botc-chat" aria-hidden="true">
-      <div class="botc-chat-h"><span class="botc-av">${BOT_SVG}</span><b>MG Bot</b><small>bot</small></div>
+      <div class="botc-chat-h"><span class="botc-av">${BOT_SVG}</span><span><b>MG Bot</b><small>bot</small></span></div>
       <div class="botc-msgs">
-        <span class="botc-typing"><i></i><i></i><i></i></span>
         ${bub.map(([i,t],k)=>`<span class="botc-msg" style="--k:${k}">${ic(i,15)}<span>${t}</span></span>`).join('')}
+        <span class="botc-typing"><i></i><i></i><i></i></span>
       </div>
     </div>
   </section>`;
@@ -2580,31 +2593,44 @@ function botChatStart(){
   let k = 0;
   const next = () => {
     if(k===msgs.length) return later(()=>{ box.classList.add('fade'); later(()=>{ msgs.forEach(m=>m.classList.remove('on')); box.classList.remove('fade'); k = 0; next() }, 500) }, 4200);
-    box.insertBefore(typing, msgs[k]); typing.classList.add('on');
+    typing.style.top = msgs[k].offsetTop+'px'; typing.classList.add('on');
     later(()=>{ typing.classList.remove('on'); msgs[k].classList.add('on'); k++; later(next, 1000) }, 1100);
   };
   later(next, 700);
 }
 
 /* ---- Dashboard: Hall of Fame, MG and national achievements together, champions stand out ---- */
-function hofDashHTML(){
-  const all = hofAll();
-  const mg = all.filter(h=>hofSideOf(h)==='ours'), nat = all.filter(h=>hofSideOf(h)==='other');
-  const titles = l => l.filter(h=>h.type==='champion').length;
-  const pick = [...mg.slice(0,3), ...nat.slice(0,3)].sort(hofSort);
-  const place = {champion:['gold','Champion'], runner_up:['silver','Runner-up'], third:['bronze','3rd place']};
-  const row = h => {
-    const p = hofPlayer(h), [cls, lab] = place[h.type] || ['award', hofTitle(h)], nat = hofSideOf(h)==='other';
-    const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0"` : '';
-    return `<li class="hfd ${cls}" ${id}>
-      <span class="hfd-av">${hofAvatar(h, cls==='gold' ? 44 : 36)}${cls==='gold' ? `<i>${ic('trophy',12)}</i>` : ''}</span>
+let HFD_TAB = 'all';
+function hofDashList(){
+  const all = hofAll(), side = h => hofSideOf(h)==='other' ? 'nat' : 'mg';
+  const list = HFD_TAB==='all' ? [...all.filter(h=>side(h)==='mg').slice(0,3), ...all.filter(h=>side(h)==='nat').slice(0,2)].sort(hofSort)
+    : all.filter(h=>side(h)===HFD_TAB).slice(0,5);
+  const place = {champion:['gold','Champion', ic('trophy',12)], runner_up:['silver','Runner-up','2'], third:['bronze','3rd place','3']};
+  const row = (h, k) => {
+    const p = hofPlayer(h), [cls, lab, mark] = place[h.type] || ['award', hofTitle(h), ic('star',12)], nat = side(h)==='nat';
+    const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlayer('${h.playerId}')"` : '';
+    return `<li class="hfd ${cls}" style="--k:${k}" ${id}>
+      <span class="hfd-av">${hofAvatar(h, 40)}<i>${mark}</i></span>
       <span class="hfd-m"><b>${esc(p.name)}</b><span>${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${nat ? 'National' : 'MG'}</i>${esc(hofDate(h) || '')}</small></span>
       <em class="hfd-place ${cls}">${esc(lab)}</em>
     </li>`;
   };
+  return list.length ? `<ul class="hfd-list">${list.map(row).join('')}</ul>`
+    : `<div class="empty" style="padding:24px 10px"><div class="empty-title" style="font-size:20px">No achievements yet</div><div class="text-sm">${isAdmin()?'Add titles and awards from the Hall of Fame page.':'Titles and awards will be listed here.'}</div></div>`;
+}
+function hofDashTab(k){
+  HFD_TAB = k;
+  document.querySelectorAll('.hfd-tabs button').forEach(b=>{ const on = b.dataset.k===k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+  const box = document.getElementById('hfdList'); if(!box) return;
+  box.innerHTML = hofDashList(); softIn(box);
+}
+function hofDashHTML(){
+  const all = hofAll(), titles = l => l.filter(h=>h.type==='champion').length;
+  const mg = all.filter(h=>hofSideOf(h)==='ours'), nat = all.filter(h=>hofSideOf(h)==='other');
+  const tab = (k, icon, label, n) => `<button type="button" data-k="${k}" class="${HFD_TAB===k?'on':''}" aria-pressed="${HFD_TAB===k}" onclick="hofDashTab('${k}')" title="${n!==null ? n+' '+(k==='mg'?'MG':'national')+' titles' : 'MG and national'}">${icon ? ic(icon,15) : ''}${n!==null ? `<b>${n}</b>` : ''}<span>${label}</span></button>`;
   return `<div class="card-head hfd-head"><h2 class="card-title">Hall of Fame</h2><button type="button" class="btn-link" onclick="navigate('halloffame')">View all</button></div>
-    <div class="hfd-sum" aria-label="Titles won"><span>${ic('trophy',15)}<b>${titles(mg)}</b>MG titles</span><span class="nat">${ic('award',15)}<b>${titles(nat)}</b>National titles</span></div>
-    ${pick.length ? `<ul class="hfd-list">${pick.map(row).join('')}</ul>` : `<div class="empty" style="padding:24px 10px"><div class="empty-title" style="font-size:20px">No achievements yet</div><div class="text-sm">${isAdmin()?'Add titles and awards from the Hall of Fame page.':'Titles and awards will be listed here.'}</div></div>`}`;
+    <div class="hfd-tabs" role="group" aria-label="Show achievements">${tab('all', 'layers', 'All', null)}${tab('mg', 'trophy', 'MG', titles(mg))}${tab('nat', 'award', 'National', titles(nat))}</div>
+    <div id="hfdList">${hofDashList()}</div>`;
 }
 
 /* Winner block on a finished tournament card. */
@@ -2985,10 +3011,10 @@ function formStripHTML(form, all){
   return `<div class="pp-form3">
     <div class="pf3-head">
       <span class="pf3-ht"><span class="pf3-title">Previous matches</span><span class="pf3-sub">Last ${form.length}<span class="pf3-tally">${tally.map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></span></span>
-      ${older.length ? `<button type="button" class="pf3-toggle" aria-expanded="false" aria-controls="pf3Older" onclick="pf3Toggle(this)"><span>Show all</span><em>${(all||[]).length}</em>${ic('chevron-down',16)}</button>` : ''}
+      ${older.length ? `<button type="button" class="pf3-toggle" aria-expanded="false" aria-controls="pf3Older" onclick="pf3Toggle(this)"><span>Show all</span><i class="pf3-tg-ic">${ic('chevron-down',16)}</i></button>` : ''}
     </div>
     <ol class="pf3-list">${form.map(row).join('')}</ol>
-    ${older.length ? `<div class="pf3-more" id="pf3Older" hidden><div class="pf3-more-in"><div class="pf3-div"><span>Earlier matches</span><em>${older.length}</em></div><ol class="pf3-list">${older.map((x,i)=>row(x, i+1)).join('')}</ol></div></div>` : ''}
+    ${older.length ? `<div class="pf3-more" id="pf3Older" hidden><div class="pf3-more-in"><div class="pf3-div"><span>Earlier matches</span><span class="pf3-tally">${['W','D','L'].map(k=>[k, older.filter(x=>x.r===k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></div><ol class="pf3-list">${older.map((x,i)=>row(x, i+1)).join('')}</ol></div></div>` : ''}
   </div>`;
 }
 function pf3Toggle(btn){
@@ -2996,7 +3022,7 @@ function pf3Toggle(btn){
   const open = box.hidden || box.classList.contains('closing');
   btn.setAttribute('aria-expanded', open);
   btn.classList.toggle('open', open);
-  btn.querySelector('span').textContent = open ? 'Hide' : 'Show all';
+  btn.querySelector('span').textContent = open ? 'Show less' : 'Show all';
   clearTimeout(box._t);
   if(open){ box.classList.remove('closing'); box.hidden = false; void box.offsetHeight; box.classList.add('shown') }
   else { box.classList.remove('shown'); box.classList.add('closing'); box._t = setTimeout(()=>{ box.hidden = true; box.classList.remove('closing') }, 380) }
@@ -3030,7 +3056,7 @@ function renderPlayerProfile(pid){
   const stat = (v,l,cls='') => `<div class="pp-stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
   document.getElementById('main').innerHTML = `
     <section class="pp-hero">
-      ${renderAvatar(p, 96)}
+      <span class="pp-avring">${renderAvatar(p, 96)}</span>
       <div class="pp-id">
         <h2 class="pp-name">${esc(p.name)}</h2>
         <div class="pp-tags">
@@ -6990,7 +7016,7 @@ function renderLeaderboard(){
     ${podium.length ? `<section class="lb3 ${again?'':'enter'}" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
     <section id="leaderboardExport" class="card lb-card" aria-label="Community leaderboard">
       <div class="lb-card-head">
-        <div><h2 class="card-title">Standings</h2>${newest ? `<div class="lb-upd">${ic('clock',14)}Updated ${whenText(newest)}</div>` : ''}</div>
+        <div><h2 class="card-title lb-title">Standings<span class="lb-live"><i aria-hidden="true"></i>Live</span></h2><div class="lb-upd">${ic('zap',14)}<span>Changes live with every result${newest ? ` · last ${whenText(newest)}` : ''}</span></div></div>
         <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL}<span>Export</span></button>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
@@ -6999,7 +7025,7 @@ function renderLeaderboard(){
 }
 /* A slim row of community numbers: icon, value, label. */
 function statStrip(items){
-  return `<div class="stat-strip">${items.map(([i,l,v])=>`<div class="ss-item">${ic(i,18)}<b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  return `<div class="stat-strip">${items.map(([i,l,v],k)=>`<div class="ss-item${l==='Live' && v>0 ? ' is-live' : ''}" style="--k:${k}"><span class="ss-ic">${ic(i,18)}</span><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 }
 const ORDINAL = {1:'1st', 2:'2nd', 3:'3rd'};
 /* One place on the podium strip (2nd · 1st · 3rd side by side). Shared places show everyone on those points. */
@@ -7009,7 +7035,6 @@ function lbPodCard(group){
     : `<span class="lb3-stack">${group.slice(0,3).map(x=>renderAvatar(x.p, r===1 ? 48 : 40)).join('')}</span>`;
   const name = n===1 ? esc(lead.p.name) : group.map(x=>esc(x.p.name)).join(', ');
   return `<button type="button" class="lb3-slot p${r} ${m}" onclick="${n===1 ? `openPlayer('${lead.p.id}')` : `openPlayer('${lead.p.id}')`}" aria-label="${ORDINAL[r]}: ${n===1 ? esc(lead.p.name) : n+' players'}, ${lead.s.pts} points">
-    <span class="lb3-rank">${rankBadge(r, m)}</span>
     ${av}
     <span class="lb3-name">${name}</span>
     ${n>1 ? `<span class="lb3-shared">Shared ${ORDINAL[r]}</span>` : `<span class="lb3-rec">${lead.s.wins}W ${lead.s.draws}D ${lead.s.losses}L</span>`}
@@ -7019,25 +7044,41 @@ function lbPodCard(group){
 }
 function lbLegend(){ return '' }
 /* Podium entrance: the steps rise (3rd, 2nd, then 1st), players drop in and the points count up. */
+let LB_POD = 0;
 function lbPodEnter(){
   const box = document.querySelector('#main .lb3.enter'); if(!box) return;
+  const tok = ++LB_POD;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.remove('enter'); return }
   const delay = {p3:300, p2:520, p1:760};
   box.querySelectorAll('.lb3-slot').forEach(slot=>{
     const b = slot.querySelector('.lb3-pts b'), to = +b.dataset.to || 0, d = delay[[...slot.classList].find(c=>/^p\d$/.test(c))] || 300;
     b.textContent = '0';
     setTimeout(()=>{ const t0 = performance.now(), dur = 900;
-      const step = now => { const k = Math.min(1, (now - t0)/dur), e = 1 - Math.pow(1-k, 3); b.textContent = Math.round(to*e); if(k<1 && b.isConnected) requestAnimationFrame(step) };
+      const step = now => { if(tok!==LB_POD){ b.textContent = to; return } const k = Math.min(1, (now - t0)/dur), e = 1 - Math.pow(1-k, 3); b.textContent = Math.round(to*e); if(k<1 && b.isConnected) requestAnimationFrame(step) };
       requestAnimationFrame(step) }, d + 250);
   });
-  setTimeout(()=>box.classList.remove('enter'), 2600);
+  setTimeout(()=>{ if(tok===LB_POD) box.classList.remove('enter') }, 2600);
+}
+/* After the splash, and on every page change: start the page's own animations from the beginning,
+   so they are seen (they would otherwise have played behind the splash). */
+function pageExtras(){
+  const m = document.getElementById('main'); if(!m || reduceMotion()) return;
+  try{ m.getAnimations({subtree:true}).forEach(a=>{ const t = a.effect?.target; if(t && t.parentElement!==m && (typeof CSSAnimation==='undefined' || a instanceof CSSAnimation)){ a.currentTime = 0; if(a.playState!=='running') a.play() } }) }catch{}
+  const lb = m.querySelector('.lb3'); if(lb){ lb.classList.remove('enter'); void lb.offsetWidth; lb.classList.add('enter'); lbPodEnter() }
+  m.querySelectorAll('.ss-item b').forEach(el=>{
+    const end = +el.textContent.trim(); if(!Number.isFinite(end) || end < 2 || el.dataset.cu) return;
+    el.dataset.cu = '1'; const t0 = performance.now(), dur = Math.min(1200, 500 + end*4);
+    const step = now => { if(!el.isConnected) return; const k = Math.min(1,(now-t0)/dur), e = 1 - Math.pow(1-k,3); el.textContent = Math.round(end*e); if(k<1) requestAnimationFrame(step); else { el.textContent = end; delete el.dataset.cu } };
+    el.textContent = '0'; requestAnimationFrame(step);
+  });
+  botChatStart();
 }
 
 /* The leaderboard table: used on the page and, 10 players per page, in the export. */
 function lbTable(rows, offset){
   return `
         <table class="lbx lb-table">
-          <thead><tr><th scope="col">#</th><th scope="col" class="l">Player</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Win %</th><th scope="col">Titles</th><th scope="col" class="pts">PTS</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col" class="l">Player</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Win %</th><th scope="col">Trophies</th><th scope="col" class="pts">PTS</th></tr></thead>
           <tbody>
             ${rows.length===0 ? `<tr><td colspan="12" class="t-center text-muted" style="padding:40px">No players yet</td></tr>` :
               rows.map((x,j)=>{ const i = offset + j; const gd = x.s.gf-x.s.ga; const top = x.rank<=3 && x.s.pts>0; return `

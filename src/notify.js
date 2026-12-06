@@ -297,6 +297,7 @@ function playEnter(dir='swap'){
   ['crumb','pageTitle'].forEach(id=>{ const el = document.getElementById(id); if(!el) return; el.classList.remove('ttl-in'); void el.offsetWidth; el.classList.add('ttl-in') });
   clearTimeout(enterTimer); enterTimer = setTimeout(()=>{ m.classList.remove('enter','fwd','back','swap'); ['crumb','pageTitle'].forEach(id=>document.getElementById(id)?.classList.remove('ttl-in')) }, 900);
   countUp(m);
+  try{ window.pageExtras && pageExtras() }catch(e){}
 }
 function countUp(root){
   root.querySelectorAll('.stat-value').forEach(el=>{
