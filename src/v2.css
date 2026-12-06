@@ -627,8 +627,6 @@ input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit
 /* ---------- Standings → player window: organisers enter results here ---------- */
 #pmWrap{display:contents}
 #modal #pmWrap > .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-:is(.app,#modal) .qs-pick{display:flex;flex-direction:column;gap:6px;min-width:0}
-:is(.app,#modal) .qs-pick-h{font-size:12.5px;font-weight:700;color:var(--muted)}
 .pm-tip{display:flex;align-items:center;gap:6px;margin:-4px 0 -6px;font-size:12.5px;color:var(--muted)}
 .pm-tip svg{color:var(--primary)}
 .pm-row.pm-tap{cursor:pointer;transition:background .15s}
@@ -637,14 +635,3 @@ input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit
 .pm-back{gap:6px;font-weight:700;color:var(--ink)}
 .pm-one{display:flex;flex-direction:column;gap:12px}
 .pm-one .qs-card{box-shadow:none}
-.pm-mates{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px 4px}
-.pm-mates::-webkit-scrollbar{display:none}
-.pm-mate{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 10px 0 6px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13.5px;font-weight:600;color:var(--text-2);cursor:pointer;max-width:190px}
-.pm-mate span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-mate .player-avatar{flex:none;font-size:9px}
-.pm-mate em{font-style:normal;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--primary-tint);color:var(--primary);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
-.pm-mate i{flex:none;display:inline-flex;color:var(--success,#16A34A)}
-.pm-mate.active{background:var(--navy);border-color:var(--navy);color:#fff}
-.pm-mate.active em{background:rgba(255,255,255,.18);color:#fff}
-.pm-mate.active i{color:#86EFAC}
-:root[data-theme="dark"] .pm-mate.active{background:var(--primary);border-color:var(--primary)}

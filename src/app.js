@@ -4839,7 +4839,7 @@ function fixtureRows(t, admin, canEdit){
 }
 
 /* ---- Enter scores (organisers): one card per match, typed straight in ---- */
-let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null, qsPlayer = null;
+let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null;
 function scoreTabAvailable(t){ return !!t && !isFriendly(t) && t.status==='active' && ((t.fixtures||[]).length > 0 || !!t.knockoutDrawn) }
 let qsStage = null;   // 'group' | 'ko'; null = pick by what is being played
 function qsStageOf(t){
@@ -4912,7 +4912,7 @@ const fxDone = f => hasScore(f.score1) && hasScore(f.score2);
 function qsMatches(t){
   const q = qsQuery.trim().toLowerCase();
   return (t.fixtures||[]).map((f,i)=>({f,i}))
-    .filter(({f})=> (qsGroup==='*' || f.group===qsGroup) && (!qsPlayer || f.team1===qsPlayer || f.team2===qsPlayer) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f)) && (!q || playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q)))
+    .filter(({f})=> (qsGroup==='*' || f.group===qsGroup) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f)) && (!q || playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q)))
     .sort((a,b)=> qsFilter==='done' ? String(b.f.scoredAt||'').localeCompare(String(a.f.scoredAt||'')) || a.i-b.i : a.i-b.i)
     .map(x=>x.f);
 }
@@ -5000,17 +5000,7 @@ function renderScoresTab(t){
   const fx = t.fixtures||[], locked = groupLocked(t);
   if(locked) qsFilter = 'done';
   if(qsGroup!=='*' && !(t.groupData||[]).some(g=>g.name===qsGroup)) qsGroup = '*';
-  const inG0 = f => qsGroup==='*' || f.group===qsGroup;
-  // Players to pick from: the chosen group (or everyone), each with how many matches are left in the current list.
-  const pool = (t.groupData||[]).filter(g=>qsGroup==='*' || g.name===qsGroup).flatMap(g=>(g.players||[]).map(x=>x.playerId));
-  if(qsPlayer && !pool.includes(qsPlayer)) qsPlayer = null;
-  const inG = f => inG0(f) && (!qsPlayer || f.team1===qsPlayer || f.team2===qsPlayer);
-  const pCount = id => fx.filter(f=>(f.team1===id || f.team2===id) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f))).length;
-  const pickRow = pool.length > 1 ? `<div class="qs-pick" role="group" aria-label="Pick a player">
-      <span class="qs-pick-h">Pick a player</span>
-      <div class="pm-mates">${pool.map(id=>{ const q = STORE.players.find(x=>x.id===id) || {name:'?'}, n = pCount(id);
-        return `<button type="button" class="pm-mate ${qsPlayer===id?'active':''}" aria-pressed="${qsPlayer===id}" onclick="qsPlayer=${qsPlayer===id ? 'null' : `'${id}'`}; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${renderAvatar(q, 26)}<span>${esc(q.name)}</span>${n ? `<em>${n}</em>` : (qsFilter==='todo' ? `<i>${ic('check',13)}</i>` : '')}</button>` }).join('')}</div>
-    </div>` : '';
+  const inG = f => qsGroup==='*' || f.group===qsGroup;
   const todo = fx.filter(f=>inG(f) && !fxDone(f)).length, played = fx.filter(f=>inG(f) && fxDone(f)).length;
   const all = fx.filter(fxDone).length, pct = fx.length ? Math.round(all/fx.length*100) : 0;
   const groups = (t.groupData||[]).map(g=>g.name);
@@ -5032,7 +5022,6 @@ function renderScoresTab(t){
         </div>`}
         ${groups.length ? `<div class="qs-groups" role="group" aria-label="Group">${['*', ...groups].map(g=>`<button type="button" class="qs-chip ${qsGroup===g?'active':''}" aria-pressed="${qsGroup===g}" onclick="qsGroup='${esc(g)}'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${g==='*' ? 'All groups' : 'Group '+esc(g)}</button>`).join('')}</div>` : ''}
       </div>
-      ${pickRow}
     </div>
     ${recent.length ? `<div class="qs-recent" aria-label="Just saved"><span class="qs-recent-h">${ic('circle-check',16)}Just saved</span>${recent.map(({f})=>`<button type="button" class="qs-rchip" onclick="editFixtureScore('${t.id}','${f.id}')" title="Change this result">${esc(playerName(f.team1))} <b>${f.score1}–${f.score2}</b> ${esc(playerName(f.team2))}</button>`).join('')}</div>` : ''}
     <div id="qsList">${qsListHTML(t)}</div>
