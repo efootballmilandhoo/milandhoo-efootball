@@ -2759,8 +2759,6 @@ function renderDashboard(){
   const ranked = rankPlayers(stats), cutRank = ranked[4]?.rank ?? Infinity;
   const topRows = ranked.filter(x=>x.rank<=cutRank).map(x=>`
       <div class="row-grid top-row" role="button" tabindex="0" onclick="openPlayer('${x.p.id}')" onkeydown="if(event.key==='Enter')openPlayer('${x.p.id}')">${rankMark(x)}${renderAvatar(x.p,30)}<span class="row-name">${esc(x.p.name)}</span><span class="row-num muted">${x.s.tourneyWins ? `<span class="lbx-title">${x.s.tourneyWins}</span>` : '–'}</span><span class="row-num"><b>${x.s.pts}</b></span></div>`).join('') || `<div class="text-sm text-muted">No players yet.</div>`;
-  const hofLatest = hofAll().slice(0,4);
-  const hofHtml = hofLatest.length ? hofLatest.map(h=>hofRow(h)).join('') : `<div class="empty" style="padding:24px 10px"><div class="empty-title" style="font-size:20px">No achievements yet</div><div class="text-sm">${admin?'Add titles and awards from the Hall of Fame page.':'Titles and awards will be listed here.'}</div></div>`;
 
   // Tournament cards row: live and open first, then the latest finished ones.
   const order = t => t.status==='active' ? 0 : t.status==='open' ? 1 : 2;
@@ -2771,55 +2769,27 @@ function renderDashboard(){
     return `<button type="button" class="dt-card" onclick="navigate('tournament-detail','${t.id}')">
       <span class="dt-card-top">${t.logo ? tournamentLogo(t, 44, 'on-color') : `<span class="code-tile" style="background:${tColor(t)}">${esc(tCode(t))}</span>`}<span class="dt-st ${st[0]}">${st[0]==='live'?'<i></i>':''}${st[1]}</span></span>
       <b class="dt-card-n">${esc(t.name)}</b>
-      <span class="dt-card-m">${champ ? `${ic('trophy',14)}${esc(champ)}` : `${ic('users',14)}${(t.registrations||[]).length} players · ${esc(tFormat(t))}`}</span>
+      ${champ ? dtWinnerHTML(t, w, champ) : `<span class="dt-card-m">${ic('users',14)}${(t.registrations||[]).length} players · ${esc(tFormat(t))}</span>`}
     </button>`;
   };
-  const tgCta = !TG_DISMISSED() ? `<section class="tg-cta" aria-label="Telegram bot">
-      <span class="tg-cta-ic">${TG_SVG}</span>
-      <div><b>Get your fixtures on Telegram</b><span>Fixtures, results, standings, deadlines and reminders from the MG bot. Needed to register for future tournaments.</span></div>
-      <a class="btn btn-tg" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer">Link Telegram</a>
-      <button type="button" class="tg-cta-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
-    </section>` : '';
+  const tgCta = !TG_DISMISSED() ? botCtaHTML() : '';
 
   document.getElementById('main').innerHTML = `
     <section class="dh ${slides.length?'has-slides':''}" aria-label="Community banner" aria-roledescription="carousel">
       ${slides.length ? `<div class="dh-slides" aria-hidden="true">${slides.map((x,i)=>`<i class="dh-slide${i===heroIdx?' on':''}" data-i="${i}"></i>`).join('')}</div>` : `<span class="dh-ghost" aria-hidden="true">${esc(commName())}</span>`}
       ${admin ? `<button type="button" class="hero-edit" onclick="openSlidesModal()">${ICON.image}<span>${slides.length?'Edit slideshow':'Add pictures'}</span></button>` : ''}
       <div class="dh-main">
-        <h2 class="dh-title">Play<br>Compete<br><em>Belong</em></h2>
-        <div class="dh-sub"><span class="dh-welcome">Welcome to the Milandhoo eFootball Community</span>
-          <ul class="dh-feats" aria-label="What you can do here">
-            <li><span>${ic('trophy',16)}</span>Join tournaments</li>
-            <li><span>${ic('zap',16)}</span>Follow live results</li>
-            <li><span>${ic('chart-column',16)}</span>Climb the rankings</li>
-          </ul></div>
-        <div class="dh-actions">
-          ${f ? `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournament-detail','${f.id}')">${f.status==='open' ? 'Register now' : 'Live tournament'}</button>` : `<button type="button" class="btn btn-primary btn-lg" onclick="navigate('tournaments')">Browse tournaments</button>`}
-          <button type="button" class="btn btn-glass btn-lg" onclick="navigate('leaderboard')">Leaderboard</button>
-        </div>
+        <h2 class="dh-title" aria-label="Play. Compete. Belong.">${['Play','Compete','Belong'].map((w,i)=>`<span class="dh-w" style="--i:${i}" aria-hidden="true"><span>${w}</span></span>`).join('')}</h2>
+        <p class="dh-welcome">Welcome to the Milandhoo eFootball Community</p>
+        <ul class="dh-feats3" aria-label="What you can do here">
+          <li style="--i:0"><span class="dh-fi">${ic('trophy',18)}</span><b>Join tournaments</b><small>Leagues, cups and friendlies</small></li>
+          <li style="--i:1"><span class="dh-fi">${ic('zap',18)}</span><b>Follow live results</b><small>Scores as they come in</small></li>
+          <li style="--i:2"><span class="dh-fi">${ic('chart-column',18)}</span><b>Climb the rankings</b><small>Points and titles</small></li>
+        </ul>
         ${slides.length>1 ? `<div class="dh-sbar"><span class="dh-cap" id="dhCap">${esc(slides[heroIdx]?.name||'')}</span><span class="dh-dots" role="group" aria-label="Pictures">${slides.map((x,i)=>`<button type="button" class="dh-dot${i===heroIdx?' on':''}" data-i="${i}" onclick="heroGo(${i})" aria-label="Picture ${i+1}${x.name?': '+esc(x.name):''}"><i></i></button>`).join('')}</span></div>` : (slides[0]?.name ? `<div class="dh-sbar"><span class="dh-cap">${esc(slides[0].name)}</span></div>` : '')}
       </div>
-      ${f ? (()=>{ const fx = f.fixtures||[], played = fx.filter(x=>hasScore(x.score1)&&hasScore(x.score2)).length;
-        const lv = f.status==='open' ? {tag:'Registration open', k:'Registered', v:`${(f.registrations||[]).length}`, of:'players', pct:null} : (()=>{ const kb = f.knockoutDrawn ? (f.knockoutBracket||[]) : [];
-          if(kb.length){ const r = kb.find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)) || kb.at(-1); const real = r.filter(m=>m && !m.isBye), done = real.filter(m=>m.winner).length; return {tag:r[0]?.round || 'Knockout', k:'Ties decided', v:`${done}`, of:`/ ${real.length}`, pct: real.length ? done/real.length : 0} }
-          return {tag: f.format==='league' ? 'League' : 'Group stage', k:'Matches played', v:`${played}`, of:`/ ${fx.length}`, pct: fx.length ? played/fx.length : 0} })();
-        const dl = f.status==='open' ? f.regDeadline : (f.knockoutDrawn ? null : f.groupDeadline);
-        return `<button type="button" class="dh-live" onclick="navigate('tournament-detail','${f.id}')">
-          <span class="dh-live-top"><span class="dh-live-pill ${f.status==='active'?'':'open'}"><i></i>${f.status==='active'?'Live now':'Open'}</span><span class="dh-live-stage">${esc(lv.tag)}</span></span>
-          <span class="dh-live-name">${f.logo ? tournamentLogo(f, 40, 'on-color') : ''}<b>${esc(f.name)}</b></span>
-          <span class="dh-stats ${dl ? '' : 'one'}">
-            <span class="dh-stat">
-              <span class="dh-stat-h"><span class="dh-stat-k">${ic(f.status==='open' ? 'users' : 'circle-check',14)}${lv.k}</span>${lv.pct!==null ? `<span class="dh-stat-m">${Math.round(lv.pct*100)}%</span>` : ''}</span>
-              <span class="dh-stat-v">${esc(lv.v)}<small>${esc(lv.of)}</small></span>
-              ${lv.pct!==null ? `<span class="dh-prog"><i style="width:${Math.max(3, Math.round(lv.pct*100))}%"></i></span>` : ''}</span>
-            ${dl ? `<span class="dh-stat">
-              <span class="dh-stat-h"><span class="dh-stat-k">${ic('clock',14)}${f.status==='open' ? 'Closes in' : 'Time left'}</span><span class="dh-stat-m">${f.status==='open' ? 'Closes' : 'Ends'} ${esc(fmtDate(dl).replace(' '+new Date().getFullYear(), ''))}</span></span>
-              ${cdBig(dl, f.status==='open' ? 'Registration closed' : 'Deadline passed')}</span>` : ''}
-          </span>
-          <span class="dh-live-go">Open tournament ${ic('arrow-right',16)}</span>
-        </button>`; })() : ''}
-      ${(()=>{ const others = visibleTournaments().filter(x=>(x.status==='active'||x.status==='open') && x.id!==f?.id); return others.length ? `<div class="dh-more"><span>Also running</span>${others.slice(0,3).map(x=>`<button type="button" onclick="navigate('tournament-detail','${x.id}')">${x.status==='active'?'<i class="live"></i>':'<i></i>'}${esc(x.name)}${ic('chevron-right',14)}</button>`).join('')}</div>` : '' })()}
     </section>
+    ${liveNowHTML()}
     ${installBannerHTML()}
     ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
 
@@ -2835,11 +2805,120 @@ function renderDashboard(){
         ${topRows}
       </section>
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
-        <div class="card-head" style="margin-bottom:4px"><h2 class="card-title">Hall of Fame</h2><button type="button" class="btn-link" onclick="navigate('halloffame')">View all</button></div>
-        ${hofHtml}
+        ${hofDashHTML()}
       </section>
     </div>`;
   mountHero();
+  botChatStart();
+}
+
+/* ---- Dashboard: tournaments being played now, each with progress and its deadline ---- */
+function liveNowHTML(){
+  const list = visibleTournaments().filter(t=>t.status==='active' || t.status==='open')
+    .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1));
+  if(!list.length) return '';
+  const nLive = list.filter(t=>t.status==='active').length;
+  const card = t => {
+    const open = t.status==='open', lp = open ? null : liveProgress(t), n = (t.registrations||[]).length;
+    const dl = open ? t.regDeadline : lp.dl, ms = dl ? deadlineMsOf(dl) : NaN;
+    const left = ms - Date.now(), urgent = Number.isFinite(ms) && left > 0 && left < 864e5;
+    const stage = open ? 'Registration open' : lp.stage;
+    const prog = open ? `<span class="lvc-box"><span class="lvc-k">${ic('users',14)}Registered</span><span class="lvc-v">${n}<small>players</small></span></span>`
+      : lp.total ? `<span class="lvc-box"><span class="lvc-k">${ic('circle-check',14)}${lp.inKo ? 'Ties decided' : 'Matches played'}<em>${lp.pct}%</em></span><span class="lvc-v">${lp.done}<small>/ ${lp.total}</small></span><span class="lvc-bar"><i style="--w:${Math.max(2, lp.pct)}%"></i></span></span>` : '';
+    const when = Number.isFinite(ms) ? `<span class="lvc-box lvc-dl${urgent?' urgent':''}">
+        <span class="lvc-k">${ic('alarm-clock',14)}${open ? 'Registration closes' : `${esc(stage)} deadline`}<em>${esc(fmtShort(dl))}</em></span>
+        ${cdBig(dl, open ? 'Registration closed' : 'Deadline passed')}</span>` : '';
+    return `<button type="button" class="lvc ${open?'open':''}" onclick="navigate('tournament-detail','${t.id}')">
+      <span class="lvc-head">
+        ${t.logo ? tournamentLogo(t, 52, 'on-color') : `<span class="code-tile" style="background:${tColor(t)}">${esc(tCode(t))}</span>`}
+        <span class="lvc-t"><b>${esc(t.name)}</b><small><span class="lvc-pill"><i></i>${open ? 'Open' : 'Live'}</span>${esc(stage)} · ${n} players</small></span>
+        <span class="lvc-go" aria-hidden="true">${ic('chevron-right',20)}</span>
+      </span>
+      ${prog || when ? `<span class="lvc-grid${prog && when ? '' : ' one'}">${prog}${when}</span>` : ''}
+    </button>`;
+  };
+  return `<section class="lvs" aria-labelledby="lvs-h">
+    <h2 class="lvs-h" id="lvs-h"><i class="lvs-dot" aria-hidden="true"></i>${nLive ? 'Live now' : 'Open for registration'}<span>${list.length}</span></h2>
+    <div class="lvs-list ${list.length>1?'multi':''}">${list.map(card).join('')}</div>
+  </section>`;
+}
+
+/* ---- Dashboard: the MG bot, with a little chat that plays what it sends ---- */
+const BOT_SVG = `<svg class="bot-svg" viewBox="0 0 96 96" aria-hidden="true">
+  <line x1="48" y1="10" x2="48" y2="22" stroke="#BFE6FF" stroke-width="3" stroke-linecap="round"/>
+  <circle class="bot-ant" cx="48" cy="9" r="5" fill="#7CF0B2"/>
+  <rect x="14" y="22" width="68" height="54" rx="20" fill="#fff"/>
+  <rect x="22" y="31" width="52" height="34" rx="13" fill="#0B1B3F"/>
+  <g class="bot-eyes"><rect x="33" y="40" width="9" height="13" rx="4.5" fill="#5EC8FF"/><rect x="54" y="40" width="9" height="13" rx="4.5" fill="#5EC8FF"/></g>
+  <rect x="6" y="42" width="8" height="16" rx="4" fill="#BFE6FF"/><rect x="82" y="42" width="8" height="16" rx="4" fill="#BFE6FF"/>
+  <rect x="34" y="78" width="28" height="8" rx="4" fill="#BFE6FF" opacity=".7"/>
+</svg>`;
+function botCtaHTML(){
+  const bub = [['alarm-clock','Group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30']];
+  return `<section class="botc" aria-labelledby="botc-h">
+    <button type="button" class="botc-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
+    <div class="botc-l">
+      <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
+      <div class="botc-txt">
+        <span class="botc-tag"><i></i>MG Bot on Telegram</span>
+        <h2 id="botc-h">We have a bot. Link it to your profile.</h2>
+        <p>Every player registered in the app can connect <b>@MGefootballbot</b> to their profile. It sends your fixtures, results, standings and a reminder before each deadline, straight to Telegram.</p>
+        <ol class="botc-steps"><li>Open the bot</li><li>Tap Start</li><li>Share your phone number</li></ol>
+        <a class="btn botc-btn" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span>Connect the bot</span></a>
+      </div>
+    </div>
+    <div class="botc-chat" aria-hidden="true">
+      <div class="botc-chat-h"><span class="botc-av">${BOT_SVG}</span><b>MG Bot</b><small>bot</small></div>
+      <div class="botc-msgs">
+        <span class="botc-typing"><i></i><i></i><i></i></span>
+        ${bub.map(([i,t],k)=>`<span class="botc-msg" style="--k:${k}">${ic(i,15)}<span>${t}</span></span>`).join('')}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* The bot card's chat: "typing…", then each message slides in; after a pause it clears and plays again. */
+let BOT_CHAT = 0;
+function botChatStart(){
+  const box = document.querySelector('.botc-msgs'); if(!box) return;
+  const id = ++BOT_CHAT, msgs = [...box.querySelectorAll('.botc-msg')], typing = box.querySelector('.botc-typing');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ msgs.forEach(m=>m.classList.add('on')); typing?.remove(); return }
+  const alive = () => id===BOT_CHAT && box.isConnected, later = (f, ms) => setTimeout(()=>{ if(alive()) f() }, ms);
+  let k = 0;
+  const next = () => {
+    if(k===msgs.length) return later(()=>{ box.classList.add('fade'); later(()=>{ msgs.forEach(m=>m.classList.remove('on')); box.classList.remove('fade'); k = 0; next() }, 500) }, 4200);
+    box.insertBefore(typing, msgs[k]); typing.classList.add('on');
+    later(()=>{ typing.classList.remove('on'); msgs[k].classList.add('on'); k++; later(next, 1000) }, 1100);
+  };
+  later(next, 700);
+}
+
+/* ---- Dashboard: Hall of Fame, MG and national achievements together, champions stand out ---- */
+function hofDashHTML(){
+  const all = hofAll();
+  const mg = all.filter(h=>hofSideOf(h)==='ours'), nat = all.filter(h=>hofSideOf(h)==='other');
+  const titles = l => l.filter(h=>h.type==='champion').length;
+  const pick = [...mg.slice(0,3), ...nat.slice(0,3)].sort(hofSort);
+  const place = {champion:['gold','Champion'], runner_up:['silver','Runner-up'], third:['bronze','3rd place']};
+  const row = h => {
+    const p = hofPlayer(h), [cls, lab] = place[h.type] || ['award', hofTitle(h)], nat = hofSideOf(h)==='other';
+    const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0"` : '';
+    return `<li class="hfd ${cls}" ${id}>
+      <span class="hfd-av">${hofAvatar(h, cls==='gold' ? 44 : 36)}${cls==='gold' ? `<i>${ic('trophy',12)}</i>` : ''}</span>
+      <span class="hfd-m"><b>${esc(p.name)}</b><span>${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${nat ? 'National' : 'MG'}</i>${esc(hofDate(h) || '')}</small></span>
+      <em class="hfd-place ${cls}">${esc(lab)}</em>
+    </li>`;
+  };
+  return `<div class="card-head hfd-head"><h2 class="card-title">Hall of Fame</h2><button type="button" class="btn-link" onclick="navigate('halloffame')">View all</button></div>
+    <div class="hfd-sum" aria-label="Titles won"><span>${ic('trophy',15)}<b>${titles(mg)}</b>MG titles</span><span class="nat">${ic('award',15)}<b>${titles(nat)}</b>National titles</span></div>
+    ${pick.length ? `<ul class="hfd-list">${pick.map(row).join('')}</ul>` : `<div class="empty" style="padding:24px 10px"><div class="empty-title" style="font-size:20px">No achievements yet</div><div class="text-sm">${isAdmin()?'Add titles and awards from the Hall of Fame page.':'Titles and awards will be listed here.'}</div></div>`}`;
+}
+
+/* Winner block on a finished tournament card. */
+function dtWinnerHTML(t, w, name){
+  const pic = w ? (w.idx>=0 ? frCrest(t, w.idx, '34px') : `<span class="dtw-cup">${ic('trophy',18)}</span>`)
+    : renderAvatar(STORE.players.find(p=>p.id===t.champion) || {name}, 34);
+  return `<span class="dtw"><span class="dtw-pic">${pic}<i>${ic('trophy',10)}</i></span><span class="dtw-m"><small>${w ? (w.idx>=0 ? 'Winner' : 'Result') : 'Champion'}</small><b>${esc(name)}</b></span></span>`;
 }
 
 /* ---- Dashboard slideshow ---- */
@@ -3211,20 +3290,23 @@ function formStripHTML(form, all){
   };
   const older = (all||[]).slice(form.length);
   return `<div class="pp-form3">
-    <div class="pf3-head"><span class="pf3-title">Last ${form.length} matches</span><span class="pf3-tally">${tally.map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></div>
+    <div class="pf3-head">
+      <span class="pf3-ht"><span class="pf3-title">Previous matches</span><span class="pf3-sub">Last ${form.length}<span class="pf3-tally">${tally.map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></span></span>
+      ${older.length ? `<button type="button" class="pf3-toggle" aria-expanded="false" aria-controls="pf3Older" onclick="pf3Toggle(this)"><span>Show all</span><em>${(all||[]).length}</em>${ic('chevron-down',16)}</button>` : ''}
+    </div>
     <ol class="pf3-list">${form.map(row).join('')}</ol>
-    ${older.length ? `<ol class="pf3-list pf3-older" id="pf3Older" hidden>${older.map((x,i)=>row(x, i+1)).join('')}</ol>
-    <button type="button" class="pf3-toggle" aria-expanded="false" aria-controls="pf3Older" onclick="pf3Toggle(this)"><span>View all previous matches</span><em>${older.length}</em>${ic('chevron-down',18)}</button>` : ''}
+    ${older.length ? `<div class="pf3-more" id="pf3Older" hidden><div class="pf3-more-in"><div class="pf3-div"><span>Earlier matches</span><em>${older.length}</em></div><ol class="pf3-list">${older.map((x,i)=>row(x, i+1)).join('')}</ol></div></div>` : ''}
   </div>`;
 }
 function pf3Toggle(btn){
-  const list = document.getElementById('pf3Older'); if(!list) return;
-  const open = list.hidden;
-  list.hidden = !open;
+  const box = document.getElementById('pf3Older'); if(!box) return;
+  const open = box.hidden || box.classList.contains('closing');
   btn.setAttribute('aria-expanded', open);
   btn.classList.toggle('open', open);
-  btn.querySelector('span').textContent = open ? 'Hide previous matches' : 'View all previous matches';
-  if(open) softIn(list); else btn.scrollIntoView({block:'nearest', behavior:'smooth'});
+  btn.querySelector('span').textContent = open ? 'Hide' : 'Show all';
+  clearTimeout(box._t);
+  if(open){ box.classList.remove('closing'); box.hidden = false; void box.offsetHeight; box.classList.add('shown') }
+  else { box.classList.remove('shown'); box.classList.add('closing'); box._t = setTimeout(()=>{ box.hidden = true; box.classList.remove('closing') }, 380) }
 }
 const TG_LINKED = {ids:null, at:0};
 async function loadTgLinked(force){
@@ -3550,7 +3632,8 @@ function liveBoxHTML(t){
   return `<div class="champ-box live-box">
     <div class="lb-row"><span><b>${lp.done}</b> of ${lp.total} ${lp.inKo ? 'ties decided' : 'matches played'}</span><em>${lp.pct}%</em></div>
     <span class="lb-bar"><i style="width:${Math.max(2, lp.pct)}%"></i></span>
-    ${lp.dl ? `<span class="lb-dl">${ic('clock',14)}<span>Deadline ${esc(fmtShort(lp.dl))}</span>${cdInline(lp.dl)}</span>` : ''}
+    ${lp.dl ? (()=>{ const ms = deadlineMsOf(lp.dl), left = ms - Date.now(), urgent = left > 0 && left < 864e5;
+      return `<span class="lb-dlx${urgent?' urgent':''}"><span class="lb-dlx-h">${ic('alarm-clock',15)}<b>${urgent ? 'Ends soon' : 'Deadline'}</b><em>${esc(fmtShort(lp.dl))}</em></span>${cdBig(lp.dl, 'Deadline passed')}</span>` })() : ''}
   </div>`;
 }
 function currentKoRoundName(t){ const r = (t.knockoutBracket||[]).find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)); return r?.[0]?.round || '' }
@@ -7208,9 +7291,10 @@ function renderLeaderboard(){
   const podium = [1,2,3].map(r=>enriched.filter(x=>x.rank===r && x.s.pts>0)).filter(g=>g.length);
   const newest = latestBatchCutoff()?.newest;
   setHeader('Community', 'Leaderboard');
+  const again = !!document.querySelector('#main .lb3');   // a live refresh of the same page: no entrance
   document.getElementById('main').innerHTML = `
     ${statStrip([['users','Players', STORE.players.length], ['circle-dot','Matches', totalMatches], ['goal','Goals', totalGoals], ['trophy','Finished', STORE.tournaments.filter(t=>t.status==='completed').length]])}
-    ${podium.length ? `<section class="lb3" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
+    ${podium.length ? `<section class="lb3 ${again?'':'enter'}" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
     <section id="leaderboardExport" class="card lb-card" aria-label="Community leaderboard">
       <div class="lb-card-head">
         <div><h2 class="card-title">Standings</h2>${newest ? `<div class="lb-upd">${ic('clock',14)}Updated ${whenText(newest)}</div>` : ''}</div>
@@ -7218,6 +7302,7 @@ function renderLeaderboard(){
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
+  if(!again) lbPodEnter();
 }
 /* A slim row of community numbers: icon, value, label. */
 function statStrip(items){
@@ -7235,10 +7320,25 @@ function lbPodCard(group){
     ${av}
     <span class="lb3-name">${name}</span>
     ${n>1 ? `<span class="lb3-shared">Shared ${ORDINAL[r]}</span>` : `<span class="lb3-rec">${lead.s.wins}W ${lead.s.draws}D ${lead.s.losses}L</span>`}
-    <span class="lb3-pts"><b>${lead.s.pts}</b>pts</span>
+    <span class="lb3-pts"><b data-to="${lead.s.pts}">${lead.s.pts}</b>pts</span>
+    <span class="lb3-step" aria-hidden="true"><b>${r}</b></span>
   </button>`;
 }
 function lbLegend(){ return '' }
+/* Podium entrance: the steps rise (3rd, 2nd, then 1st), players drop in and the points count up. */
+function lbPodEnter(){
+  const box = document.querySelector('#main .lb3.enter'); if(!box) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.remove('enter'); return }
+  const delay = {p3:300, p2:520, p1:760};
+  box.querySelectorAll('.lb3-slot').forEach(slot=>{
+    const b = slot.querySelector('.lb3-pts b'), to = +b.dataset.to || 0, d = delay[[...slot.classList].find(c=>/^p\d$/.test(c))] || 300;
+    b.textContent = '0';
+    setTimeout(()=>{ const t0 = performance.now(), dur = 900;
+      const step = now => { const k = Math.min(1, (now - t0)/dur), e = 1 - Math.pow(1-k, 3); b.textContent = Math.round(to*e); if(k<1 && b.isConnected) requestAnimationFrame(step) };
+      requestAnimationFrame(step) }, d + 250);
+  });
+  setTimeout(()=>box.classList.remove('enter'), 2600);
+}
 
 /* The leaderboard table: used on the page and, 10 players per page, in the export. */
 function lbTable(rows, offset){
