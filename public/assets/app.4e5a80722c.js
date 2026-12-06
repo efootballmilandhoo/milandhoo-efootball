@@ -1992,6 +1992,47 @@ function openModal(html, size='md'){
   m.classList.add('show');
   m.onclick = e=>{ if(e.target===m) closeModal() };
 }
+/* Every search box gets a clear (×) button once something is typed. */
+function addSearchClear(inp){
+  if(!inp || inp.dataset.clr) return;
+  inp.dataset.clr = '1';
+  const wrap = document.createElement('span'); wrap.className = 'sx-wrap';
+  inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sx-clear'; b.setAttribute('aria-label', 'Clear search'); b.tabIndex = -1; b.innerHTML = ic('x', 16);
+  b.addEventListener('pointerdown', e=>e.preventDefault());   // keeps the keyboard open
+  b.addEventListener('click', ()=>{ inp.value = ''; inp.dispatchEvent(new Event('input', {bubbles:true})); sync(); inp.focus() });
+  wrap.appendChild(b);
+  const sync = () => wrap.classList.toggle('filled', !!inp.value);
+  inp.addEventListener('input', sync); sync();
+}
+function scanSearchClear(root=document){ root.querySelectorAll?.('input[type="search"]').forEach(addSearchClear) }
+new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.nodeType===1){ if(n.matches?.('input[type="search"]')) addSearchClear(n); else scanSearchClear(n) } })
+  .observe(document.documentElement, {childList:true, subtree:true});
+document.addEventListener('DOMContentLoaded', ()=>scanSearchClear());
+
+/* A confirm window with formatted content (escape anything typed by users before passing it in). */
+function confirmHTML(title, bodyHTML, okLabel='Confirm', danger=false){
+  return new Promise(res=>{
+    if(_confirmResolve){ const r=_confirmResolve; _confirmResolve=null; r(false) }
+    openModal(`
+      <div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="btn btn-ghost btn-icon" onclick="resolveConfirm(false)" aria-label="Close">${ICON_X}</button></div>
+      <div class="modal-body">${bodyHTML}</div>
+      <div class="modal-foot"><button class="btn btn-secondary" onclick="resolveConfirm(false)">Cancel</button><button class="btn ${danger?'btn-danger-solid':'btn-primary'}" onclick="resolveConfirm(true)">${esc(okLabel)}</button></div>`);
+    _confirmResolve = res;
+  });
+}
+/* "Change this result?": both players with the old score crossed out and the new one. */
+function scoreChangeHTML(rows){
+  return `<div class="chg">${rows.map(r=>`<div class="chg-row">
+      ${r.label ? `<span class="chg-l">${esc(r.label)}</span>` : ''}
+      <span class="chg-p">${esc(r.p1)}</span>
+      <span class="chg-s"><s>${esc(r.from)}</s>${ic('arrow-right',16)}<b>${esc(r.to)}</b></span>
+      <span class="chg-p r">${esc(r.p2)}</span>
+    </div>`).join('')}</div>
+    <p class="text-sm text-muted" style="margin:12px 0 0">Standings update straight away and the players are told about the new score.</p>`;
+}
+
 let _confirmResolve = null;
 function closeModal(){
   if(AUTO.fn) flushAutoSave();
@@ -3051,7 +3092,7 @@ function filterPlayers(){
   const nA = STORE.players.filter(isRoleAdmin).length, nAll = STORE.players.length;
   const roles = document.getElementById('plRoles');
   if(roles) roles.innerHTML = `<div class="seg-group" role="group" aria-label="Role">${[['all','All',nAll],['admin','Admins',nA],['member','Members',nAll-nA]].map(([k,l,n])=>`<button type="button" class="seg ${playerRole===k?'active':''}" aria-pressed="${playerRole===k}" onclick="playerRole='${k}'; filterPlayers(); softIn(document.getElementById('playersGrid'))">${l} <span class="seg-n">${n}</span></button>`).join('')}</div>
-    <span class="page-sub">${q ? `${players.length} match “${esc(playerQuery.trim())}”` : 'Tap a player to see their profile'}</span>`;
+    <span class="page-sub">${q ? `${players.length ? players.length+(players.length===1?' player matches':' players match') : 'No players match'} “${esc(playerQuery.trim())}”` : 'Tap a player to see their profile'}</span>`;
   const sec = (title, icon, list, cls) => list.length ? `<section class="pl-sec ${cls}"><h2 class="pl-sec-h">${ic(icon,16)}${title}<span>${list.length}</span></h2><div class="pl-grid">${renderPlayerCards(list, stats, rankOf)}</div></section>` : '';
   if(!players.length){ grid.innerHTML = `<div class="pl-grid">${renderPlayerCards([], stats, rankOf)}</div>`; return }
   grid.innerHTML = playerRole==='admin' ? (admins.length ? sec('Admins','shield-check',admins,'admins') : `<div class="pl-grid">${renderPlayerCards([], stats, rankOf)}</div>`)
@@ -3170,6 +3211,24 @@ function formStripHTML(form){
     </li>` }).join('')}</ol>
   </div>`;
 }
+/* Every match a player has played, newest first, grouped by tournament (opened from the profile). */
+function allMatchesHTML(pid){
+  const all = playerForm(pid, Infinity);
+  if(all.length <= 5) return '';
+  const groups = [];
+  all.forEach(x=>{ let g = groups.find(y=>y.t.id===x.t.id); if(!g){ g = {t:x.t, rows:[]}; groups.push(g) } g.rows.push(x) });
+  const tally = rows => ['W','D','L'].map(k=>[k, rows.filter(x=>x.r===k).length]);
+  return `<details class="pf-all">
+    <summary><span>${ic('list',18)}<b>All matches</b><em>${all.length}</em></span><span class="pf-all-t">${tally(all).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span>${ic('chevron-down',18)}</summary>
+    <div class="pf-all-body">${groups.map(g=>`<section class="pf-all-sec">
+        <header class="pf-all-h">${tournamentLogo(g.t, 28)}<b>${esc(g.t.name)}</b><span>${tally(g.rows).filter(x=>x[1]).map(([k,n])=>`${n}${k}`).join(' · ')}</span></header>
+        <ol class="pf-all-list">${g.rows.map(x=>{
+          const stage = x.ko ? x.ko : x.t.format==='league' ? 'League' : x.grp ? 'Group '+x.grp : '';
+          return `<li class="pf-all-row ${x.r}"><span class="frm ${x.r}">${x.r}</span><span class="pf-all-m"><b>vs ${esc(playerName(x.opp))}</b>${stage ? `<small>${esc(stage)}</small>` : ''}</span><b class="pf-all-s">${esc(x.s)}</b></li>`;
+        }).join('')}</ol>
+      </section>`).join('')}</div>
+  </details>`;
+}
 const TG_LINKED = {ids:null, at:0};
 async function loadTgLinked(force){
   if(!AUTH.sb || (!force && Date.now()-TG_LINKED.at < 60000)) return TG_LINKED.ids;
@@ -3222,6 +3281,7 @@ function renderPlayerProfile(pid){
         ${stat(Math.round(parseFloat(s.winPct))+'%','Win rate')}${stat(s.gf,'Scored')}${stat(s.ga,'Conceded')}${stat((gd>0?'+':'')+gd,'Goal diff')}${stat(titles.length,'Titles')}
       </div>
       ${form.length ? formStripHTML(form) : ''}
+      ${form.length ? allMatchesHTML(pid) : ''}
     </section>
 
     <div class="pp-cols">
@@ -3468,8 +3528,40 @@ function filterTournaments(status){
   tourneyFilter = status;
   document.querySelectorAll('[data-filter]').forEach(b=>{ const on = b.dataset.filter===status; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on) });
   const all = visibleTournaments();
-  document.getElementById('tourneyGrid').innerHTML = renderTournamentCards(status==='all' ? all : all.filter(t=>t.status===status));
+  const grid = document.getElementById('tourneyGrid');
+  const live = all.filter(t=>t.status==='active');
+  const sec = (title, icon, list, cls='') => list.length ? `<h2 class="t-sec ${cls}">${ic(icon,16)}${title}<span>${list.length}</span></h2>${renderTournamentCards(list)}` : '';
+  // All: what is being played now comes first, as wide cards; then open, then finished.
+  if(status==='all') grid.innerHTML = all.length ? (live.length ? `<h2 class="t-sec live"><i class="t-sec-dot"></i>Live now<span>${live.length}</span></h2>${live.map(liveCardHTML).join('')}` : '')
+      + sec('Open for registration', 'user-plus', all.filter(t=>t.status==='open'))
+      + sec('Finished', 'circle-check', all.filter(t=>t.status==='completed'))
+      + (isAdmin() ? sec('Drafts', 'lock', all.filter(t=>t.status==='draft')) : '')
+    : renderTournamentCards([]);
+  else if(status==='active') grid.innerHTML = live.length ? live.map(liveCardHTML).join('') : renderTournamentCards([]);
+  else grid.innerHTML = renderTournamentCards(all.filter(t=>t.status===status));
 }
+/* A live tournament: full-width card with stage, progress and the next deadline counting down. */
+function liveCardHTML(t){
+  const fx = t.fixtures||[], ko = (t.knockoutBracket||[]).flat().filter(m=>m && !m.isBye && m.team1 && m.team2);
+  const inKo = t.format==='single_elimination' || (t.knockoutDrawn && (!fx.length || fx.every(fxDone) || groupLocked(t)));
+  const [done, total] = inKo ? [ko.filter(m=>m.winner).length, ko.length] : [fx.filter(fxDone).length, fx.length];
+  const pct = total ? Math.round(done/total*100) : 0;
+  const stage = inKo ? (currentKoRoundName(t) || 'Knockout stage') : t.format==='league' ? 'League' : 'Group stage';
+  const dl = inKo ? t.rules?.roundDeadlines?.[currentKoRoundName(t)] : t.groupDeadline;
+  const n = (t.registrations||[]).length;
+  return `<button type="button" class="t-livecard" onclick="navigate('tournament-detail','${t.id}')">
+    <span class="tl-logo">${t.logo ? tournamentLogo(t, 64) : `<span class="tl-code">${esc(tCode(t))}</span>`}</span>
+    <span class="tl-main">
+      <span class="tl-top"><span class="t-live"><i></i>Live</span><span class="tl-stage">${esc(stage)}</span></span>
+      <b class="tl-name">${esc(t.name)}</b>
+      <span class="tl-meta">${esc(tFormat(t))} · ${n} player${n===1?'':'s'}</span>
+      ${total ? `<span class="tl-prog"><i style="width:${Math.max(2,pct)}%"></i></span>
+      <span class="tl-foot"><span><b>${done}</b> of ${total} ${inKo ? 'ties decided' : 'matches played'}</span>${dl ? `<span class="tl-dl">${ic('clock',14)}${esc(fmtShort(dl))} · ${cdInline(dl)}</span>` : ''}</span>` : ''}
+    </span>
+    <span class="tl-go" aria-hidden="true">${ic('chevron-right',22)}</span>
+  </button>`;
+}
+function currentKoRoundName(t){ const r = (t.knockoutBracket||[]).find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)); return r?.[0]?.round || '' }
 
 /* =========================
    UNFINISHED FORMS
@@ -5126,6 +5218,7 @@ function kqSave(tid, ri, mid){
   const legs = koReadInputs(koFmt(t, m), 'kq_'+mid).legs;
   if(!legs.some(l=>hasScore(l[0]) || hasScore(l[1]))){ toast('Enter the score first', true); return }
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(koChanges(t, m, koReadInputs(koFmt(t, m), 'kq_'+mid)).length){ confirmKoSave(tid, ri, mid, 'kq_'+mid); return }
   saveKnockoutMatch(tid, ri, mid, false, false, 'kq_'+mid);
   const m2 = STORE.tournaments.find(x=>x.id===tid)?.knockoutBracket?.[ri]?.find(x=>x.id===mid);
   if(m2 && m2.scoredAt) qsRecent = [{tid, fid:mid, ko:true}, ...qsRecent.filter(r=>r.fid!==mid)].slice(0, 8);
@@ -5144,16 +5237,19 @@ function qsCard(t, f, locked){
   const win = n => done && (n===1 ? f.score1>f.score2 : f.score2>f.score1);
   const side = (p, n, v) => `<div class="qs-side ${win(n)?'win':''}">
       <span class="qs-who">${renderAvatar(p,34)}<b>${esc(p.name)}</b></span>
-      ${fixed ? `<span class="qs-fixed">${hasScore(v)?v:'–'}</span>` : `<input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" oninput="qsDirty('${t.id}','${f.id}')" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">`}
+      ${fixed ? `<span class="qs-fixed">${hasScore(v)?v:'–'}</span>` : `<input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" ${done && !f.autoDraw ? 'readonly tabindex="-1"' : ''} oninput="qsDirty('${t.id}','${f.id}')" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">`}
     </div>`;
   const tag = f.forfeit ? '<span class="badge badge-ff">Forfeit</span>' : f.autoDraw ? '<span class="badge badge-np">Not played · 0 pts</span>' : done && f.scoredAt ? `<span class="qs-when">${esc(whenText(f.scoredAt))}</span>` : '';
   return `<article class="qs-card ${done?'is-done':''}" id="qsc_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
       <header class="qs-head"><span>${t.format==='league' ? `Matchday ${f.matchday||'–'}` : `Group ${esc(f.group)} · Matchday ${f.matchday||'–'}`}</span>${tag}</header>
       <div class="qs-sides">${side(p1,1,f.score1)}${side(p2,2,f.score2)}</div>
-      ${fixed ? (f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : '') : `<footer class="qs-foot">
+      ${fixed ? (f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : '') : done && !f.autoDraw ? `<footer class="qs-foot">
         <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
-        ${done ? `<button type="button" class="btn btn-ghost btn-sm" onclick="clearFixtureResult('${t.id}','${f.id}')">Clear</button>` : ''}
-        <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>${done ? 'Update' : 'Save result'}</span></button>
+        <span class="qs-view"><button type="button" class="btn btn-ghost btn-sm" onclick="clearFixtureResult('${t.id}','${f.id}')">Clear</button><button type="button" class="btn btn-secondary btn-sm" onclick="qsEdit('${f.id}', true)">${ic('square-pen',15)}<span>Edit score</span></button></span>
+        <span class="qs-editing"><button type="button" class="btn btn-ghost btn-sm" onclick="qsEdit('${f.id}', false)">Cancel</button><button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save change</span></button></span>
+      </footer>` : `<footer class="qs-foot">
+        <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
+        <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save result</span></button>
       </footer>`}
     </article>`;
 }
@@ -5248,6 +5344,16 @@ function renderKoScores(t){
     <div id="qsList">${kqListHTML(t)}</div>
   </section>`;
 }
+/* A saved result is read-only until Edit score; Cancel puts the saved score back. */
+function qsEdit(fid, on){
+  const card = document.getElementById('qsc_'+fid); if(!card) return;
+  card.classList.toggle('editing', on);
+  const t = STORE.tournaments.find(x=>(x.fixtures||[]).some(y=>y.id===fid)), f = t?.fixtures.find(y=>y.id===fid);
+  [1,2].forEach(n=>{ const i = document.getElementById(`qs${n}_${fid}`); if(!i) return;
+    if(on){ i.removeAttribute('readonly'); i.removeAttribute('tabindex') } else { i.setAttribute('readonly',''); i.setAttribute('tabindex','-1'); if(f) i.value = n===1 ? f.score1 : f.score2 } });
+  const b = document.getElementById('qsb_'+fid); if(b) b.disabled = true;
+  if(on){ const a = document.getElementById('qs1_'+fid); a?.focus(); a?.select() }
+}
 function qsRead(fid){ return [readScore('qs1_'+fid), readScore('qs2_'+fid)] }
 function qsDirty(tid, fid){
   const [a, b] = qsRead(fid), btn = document.getElementById('qsb_'+fid), msg = document.getElementById('qsm_'+fid);
@@ -5271,6 +5377,12 @@ function qsSave(tid, fid){
   if(groupLocked(t)){ toast('Group stage results are locked (30 minutes after the deadline)', true); rerender(); return }
   const f = t.fixtures.find(x=>x.id===fid); if(!f) return;
   if(f.forfeit){ toast('This match is a forfeit. Undo the forfeit in the Players tab to change it.', true); return }
+  if(fxDone(f) && !f.autoDraw){
+    if(f.score1===s1 && f.score2===s2){ qsEdit(fid, false); return }
+    confirmHTML('Change this result?', scoreChangeHTML([{p1:playerName(f.team1), p2:playerName(f.team2), from:`${f.score1}–${f.score2}`, to:`${s1}–${s2}`}]), 'Yes, change it')
+      .then(ok=>{ if(ok){ setFixtureScore(tid, fid, s1, s2, `Changed: ${playerName(f.team1)} ${s1}–${s2} ${playerName(f.team2)}`); qsRecent = [{tid, fid}, ...qsRecent.filter(r=>r.fid!==fid)].slice(0, 8) } });
+    return;
+  }
   // The next match in the list gets the cursor, so results can be typed one after another.
   const list = qsMatches(t), at = list.findIndex(x=>x.id===fid);
   qsFocus = qsFilter==='todo' ? (list[at+1]?.id || null) : null;
@@ -5506,7 +5618,7 @@ function exportStatsSheet(tid){
   return renderSheets([page], X54.w, `${slug(t.name)}_stats`);
 }
 
-function editFixtureScore(tid, fid){
+function editFixtureScore(tid, fid, pre){
   if(completedLocked(STORE.tournaments.find(x=>x.id===tid))){ unlockCompleted(tid, ()=>{ rerender(); setTimeout(()=>editFixtureScore(tid, fid), 260) }); return }
   if(!isAdmin()){ toast('Admin access required', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
@@ -5514,21 +5626,28 @@ function editFixtureScore(tid, fid){
   const f = (t.fixtures||[]).find(x=>x.id===fid);
   if(!f) return;
   const p1 = STORE.players.find(x=>x.id===f.team1)||{name:'Unknown player'}, p2 = STORE.players.find(x=>x.id===f.team2)||{name:'Unknown player'};
+  const saved = fxDone(f) && !f.autoDraw;
   openModal(`
-    <div class="modal-head"><div class="modal-title">${fixtureStage(t,f)}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-head"><div class="modal-title">${saved ? 'Edit result · ' : ''}${fixtureStage(t,f)}</div><button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
     <div class="modal-body">
       <div class="score-entry">
-        <div class="score-side">${renderAvatar(p1, 48)}<div class="score-name">${esc(p1.name)}</div><input class="form-input score-input" type="number" inputmode="numeric" id="fs_score1" value="${hasScore(f.score1)?f.score1:''}" min="0" max="99" aria-label="${esc(p1.name)} goals"></div>
+        <div class="score-side">${renderAvatar(p1, 48)}<div class="score-name">${esc(p1.name)}</div><input class="form-input score-input" type="number" inputmode="numeric" id="fs_score1" value="${pre ? pre[0] ?? '' : hasScore(f.score1)?f.score1:''}" min="0" max="99" aria-label="${esc(p1.name)} goals"></div>
         <div class="score-vs">VS</div>
-        <div class="score-side">${renderAvatar(p2, 48)}<div class="score-name">${esc(p2.name)}</div><input class="form-input score-input" type="number" inputmode="numeric" id="fs_score2" value="${hasScore(f.score2)?f.score2:''}" min="0" max="99" aria-label="${esc(p2.name)} goals"></div>
+        <div class="score-side">${renderAvatar(p2, 48)}<div class="score-name">${esc(p2.name)}</div><input class="form-input score-input" type="number" inputmode="numeric" id="fs_score2" value="${pre ? pre[1] ?? '' : hasScore(f.score2)?f.score2:''}" min="0" max="99" aria-label="${esc(p2.name)} goals"></div>
       </div>
+      ${saved ? `<p class="edit-note">${ic('square-pen',16)}<span>Saved result: <b>${f.score1}–${f.score2}</b>. Type the correct score and tap Save change.</span></p>` : ''}
     </div>
     <div class="modal-foot">
-      ${hasScore(f.score1) ? `<button class="btn btn-ghost" style="margin-right:auto;color:var(--danger)" onclick="clearFixtureResult('${tid}','${fid}')">Clear result</button>`:''}
-      ${autoFootHTML()}
+      ${saved ? `<button class="btn btn-ghost" style="margin-right:auto;color:var(--danger)" onclick="clearFixtureResult('${tid}','${fid}')">Clear result</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmFixtureEdit('${tid}','${fid}')">${ic('check',16)}Save change</button>` : autoFootHTML()}
     </div>`);
-  autoSave(()=>saveFixtureScore(tid, fid, false, true), 'input', 900);
-  enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveFixtureScore(tid, fid) });
+  // A new score saves as you type; changing a saved score waits for Save change and a confirmation.
+  if(saved) enterSaves(()=>confirmFixtureEdit(tid, fid));
+  else {
+    autoSave(()=>saveFixtureScore(tid, fid, false, true), 'input', 900);
+    enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveFixtureScore(tid, fid) });
+  }
   setTimeout(()=>{ const a = document.getElementById('fs_score1'); a?.focus(); a?.select() }, 50);
 }
 /* ---------- Autosave in windows ----------
@@ -5572,6 +5691,30 @@ async function clearFixtureResult(tid, fid){
 
 function readScore(id){ const v = document.getElementById(id)?.value; if(v===undefined || v==='') return null; const n = parseInt(v,10); return Number.isFinite(n) && n>=0 ? n : NaN }
 
+/* Changing a saved score: check the new score, ask to confirm (old → new), then save. */
+async function confirmFixtureEdit(tid, fid){
+  const s1 = readScore('fs_score1'), s2 = readScore('fs_score2');
+  if(s1===null || s2===null || Number.isNaN(s1) || Number.isNaN(s2)){ toast('Enter both scores as whole numbers (0 or more)', true); return }
+  const t = STORE.tournaments.find(x=>x.id===tid), f = t?.fixtures?.find(x=>x.id===fid); if(!f) return;
+  if(f.score1===s1 && f.score2===s2){ closeModal(); toast('No change: the score is the same'); return }
+  const ok = await confirmHTML('Change this result?', scoreChangeHTML([{p1:playerName(f.team1), p2:playerName(f.team2), from:`${f.score1}–${f.score2}`, to:`${s1}–${s2}`}]), 'Yes, change it');
+  if(!ok){ editFixtureScore(tid, fid, [s1, s2]); return }
+  setFixtureScore(tid, fid, s1, s2, 'Result changed · Standings updated');
+}
+function setFixtureScore(tid, fid, s1, s2, msg){
+  const {all, t} = getT(tid);
+  if(groupLocked(t)){ toast('Group stage results are locked (30 minutes after the deadline)', true); rerender(); return false }
+  const f = t.fixtures.find(x=>x.id===fid); if(!f) return false;
+  if(f.forfeit){ toast('This match is a forfeit. Undo the forfeit in the Players tab to change it.', true); return false }
+  delete f.autoDraw;
+  if(f.score1!==s1 || f.score2!==s2 || !f.scoredAt) f.scoredAt = new Date().toISOString();
+  f.score1 = s1; f.score2 = s2;
+  t.resultsAt = new Date().toISOString();
+  DB.set('tournaments', all);
+  rerender();
+  if(msg) toast(msg);
+  return true;
+}
 function saveFixtureScore(tid, fid, clear=false, auto=false){
   if(auto){ const s1 = readScore('fs_score1'), s2 = readScore('fs_score2');
     if(s1===null || s2===null) return 'Enter both scores to save';
@@ -5778,6 +5921,30 @@ function koMatchBody(t, m, nameFn){
   return head + row(0) + row(1) + note;
 }
 
+/* Saved knockout scores that the typed ones would change (or clear): [{label, from, to}]. */
+function koChanges(t, m, vals){
+  const fmt = koFmt(t, m), labels = koFieldLabels(fmt), saved = koLegs(t, m), out = [];
+  const pair = x => x && hasScore(x[0]) && hasScore(x[1]) ? `${x[0]}–${x[1]}` : '';
+  saved.forEach((x, i)=>{ const was = pair(x), now = pair(vals.legs[i]); if(was && was!==now) out.push({label: fmt==='single' ? '' : labels[i], from: was, to: now || 'cleared'}) });
+  const tbWas = m.tb ? pair([m.tb.a, m.tb.b]) : '', tbNow = pair(vals.tb);
+  if(tbWas && tbWas!==tbNow) out.push({label:'Tie-breaker', from: tbWas, to: tbNow || 'cleared'});
+  const pWas = m.pens ? pair([m.pens.a, m.pens.b]) : '', pNow = pair(vals.pens);
+  if(pWas && pWas!==pNow) out.push({label:'Penalties', from: pWas, to: pNow || 'cleared'});
+  return out;
+}
+const koHasSaved = (t, m) => !!m.winner || koLegs(t, m).some(l=>hasScore(l[0]) && hasScore(l[1])) || !!m.tb || !!m.pens;
+/* Save a knockout tie; if it changes scores that were already saved, confirm first (old → new). */
+async function confirmKoSave(tid, ri, mid, px){
+  const t = STORE.tournaments.find(x=>x.id===tid), m = t?.knockoutBracket?.[ri]?.find(x=>x.id===mid);
+  if(!m){ toast('This tie is no longer in the bracket. Refresh and try again.', true); return }
+  const vals = koReadInputs(koFmt(t, m), px);
+  const ch = koChanges(t, m, vals);
+  if(ch.length){
+    const ok = await confirmHTML('Change this result?', scoreChangeHTML(ch.map(c=>({...c, p1:playerName(m.team1), p2:playerName(m.team2)}))), 'Yes, change it');
+    if(!ok){ if(px==='km') openKnockoutMatchModal(tid, ri, mid); return }
+  }
+  saveKnockoutMatch(tid, ri, mid, false, false, px, vals);
+}
 function koFieldLabels(fmt){ return fmt==='bo3' ? ['Game 1','Game 2','Game 3'] : fmt==='2leg' ? ['Leg 1','Leg 2'] : ['Score'] }
 
 function openKnockoutMatchModal(tid, roundIdx, matchId){
@@ -5785,7 +5952,7 @@ function openKnockoutMatchModal(tid, roundIdx, matchId){
   const t = STORE.tournaments.find(x=>x.id===tid);
   const m = t?.knockoutBracket?.[roundIdx]?.find(x=>x.id===matchId);
   if(!m){ toast('This match is no longer in the bracket. Refresh and try again.', true); return }
-  const fmt = koFmt(t, m), legs = koLegs(t, m);
+  const fmt = koFmt(t, m), legs = koLegs(t, m), saved = koHasSaved(t, m);
   openModal(`
     <div class="modal-head"><div class="modal-title">${esc(koCode(t, m))}${koTag(m) ? ` · ${esc(koTag(m))}` : ''}</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
@@ -5794,11 +5961,15 @@ function openKnockoutMatchModal(tid, roundIdx, matchId){
     </div>
     <div class="modal-foot">
       ${m.winner || legs.some(l=>hasScore(l[0])||hasScore(l[1])) ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--danger-ink)" onclick="clearKnockoutResult('${tid}',${roundIdx},'${matchId}')">Clear result</button>`:''}
-      ${autoFootHTML()}
+      ${saved ? `<button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-primary" onclick="confirmKoSave('${tid}',${roundIdx},'${matchId}','km')">${ic('check',16)}Save</button>` : autoFootHTML()}
     </div>`);
   koPreview(tid, roundIdx, matchId);
-  autoSave(()=>saveKnockoutMatch(tid, roundIdx, matchId, false, true), 'input', 900);
-  enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveKnockoutMatch(tid, roundIdx, matchId) });
+  // New scores save as you type; once scores are saved, changes wait for Save (and a confirmation if a saved score changes).
+  if(saved) enterSaves(()=>confirmKoSave(tid, roundIdx, matchId, 'km'));
+  else {
+    autoSave(()=>saveKnockoutMatch(tid, roundIdx, matchId, false, true), 'input', 900);
+    enterSaves(()=>{ AUTO.fn = null; clearTimeout(AUTO.timer); saveKnockoutMatch(tid, roundIdx, matchId) });
+  }
 }
 
 /* The score boxes for one knockout tie (legs or games, tie-breaker, penalties, summary).
@@ -5893,14 +6064,14 @@ async function clearKnockoutResult(tid, roundIdx, matchId){
   if(!ok){ if(!document.getElementById('kqc_'+matchId)) openKnockoutMatchModal(tid, roundIdx, matchId); return }
   saveKnockoutMatch(tid, roundIdx, matchId, true);
 }
-function saveKnockoutMatch(tid, roundIdx, matchId, clear=false, auto=false, px='km'){
+function saveKnockoutMatch(tid, roundIdx, matchId, clear=false, auto=false, px='km', vals=null){
   if(!auto) AUTO.fn = null;
   const say = msg => { if(auto) return msg; toast(msg, true) };
   const t0 = STORE.tournaments.find(x=>x.id===tid);
   const fmt = koFmt(t0, t0.knockoutBracket[roundIdx].find(x=>x.id===matchId));
   let legs = [], pens = null, tb;
   if(!clear){
-    ({legs, pens, tb} = koReadInputs(fmt, px));
+    ({legs, pens, tb} = vals || koReadInputs(fmt, px));
     if(legs.some(l=>Number.isNaN(l[0])||Number.isNaN(l[1])) || (pens && pens.some(x=>Number.isNaN(x))) || (tb && tb.some(x=>Number.isNaN(x)))) return say('Scores must be whole numbers (0 or more)');
     if(tb && hasScore(tb[0])!==hasScore(tb[1])) return say('Enter both scores for the tie-breaker match');
     const half = legs.findIndex(l=>hasScore(l[0])!==hasScore(l[1]));
