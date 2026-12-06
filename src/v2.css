@@ -553,45 +553,45 @@ input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit
 .chg-s b{color:var(--primary)}
 .chg-s svg{color:var(--muted)}
 /* ---------- Enter scores: steppers to play, scoreboard once saved ---------- */
-.app .qs-side{gap:10px}
-.app .qs-who{flex:1}
-.app .qs-step{display:inline-flex;align-items:center;gap:6px;flex:none}
-.app .qs-pm{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .15s,transform .1s}
-.app .qs-pm.plus{background:var(--primary-tint);border-color:transparent;color:var(--primary)}
-.app .qs-pm:active{transform:scale(.92)}
-.app .qs-pm:hover{border-color:var(--primary)}
-.app .qs-step .qs-in{width:52px;height:44px;font-size:24px;border-radius:12px}
-.app .qs-in.bump{animation:qsBump .18s ease-out}
+:is(.app,#modal) .qs-side{gap:10px}
+:is(.app,#modal) .qs-who{flex:1}
+:is(.app,#modal) .qs-step{display:inline-flex;align-items:center;gap:6px;flex:none}
+:is(.app,#modal) .qs-pm{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .15s,transform .1s}
+:is(.app,#modal) .qs-pm.plus{background:var(--primary-tint);border-color:transparent;color:var(--primary)}
+:is(.app,#modal) .qs-pm:active{transform:scale(.92)}
+:is(.app,#modal) .qs-pm:hover{border-color:var(--primary)}
+:is(.app,#modal) .qs-step .qs-in{width:52px;height:44px;font-size:24px;border-radius:12px}
+:is(.app,#modal) .qs-in.bump{animation:qsBump .18s ease-out}
 @keyframes qsBump{50%{transform:scale(1.12)}}
-.app .qs-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;flex:1;min-width:0}
-.app .qs-bp{display:flex;align-items:center;gap:8px;min-width:0}
-.app .qs-bp.r{justify-content:flex-end;text-align:right}
-.app .qs-bp b{font-size:14.5px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.app .qs-bp.win b{color:var(--ink);font-weight:800}
-.app .qs-bs{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:var(--surface-2);font-family:var(--font-display);font-size:24px;font-weight:800;line-height:1;color:var(--text-2)}
-.app .qs-bs b.win{color:var(--ink)}
-.app .qs-bs i{font-style:normal;color:var(--muted);font-size:18px}
-.app .qs-viewpart{display:flex;align-items:center;gap:10px}
-.app .qs-editbtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13.5px;font-weight:600;color:var(--primary);cursor:pointer}
-.app .qs-editbtn:hover{border-color:var(--primary)}
-.app .qs-editpart{display:none;flex-direction:column;gap:12px}
-.app .qs-card.editing .qs-viewpart{display:none}
-.app .qs-card.editing .qs-editpart{display:flex}
-.app .qs-card.editing{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-tint)}
-.app .qs-card.is-done:not(.editing){gap:10px;padding:12px 14px}
-.app .qs-was{margin:0;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--text-2)}
-.app .qs-was b{color:var(--ink)}
-.app .qs-foot{flex-wrap:wrap}
-.app .qs-clear{color:var(--danger);margin-right:auto;padding-left:6px;padding-right:8px}
-.app .qs-clear + .qs-msg{margin-right:0}
-.app .qs-foot .qs-save{min-width:0}
+:is(.app,#modal) .qs-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;flex:1;min-width:0}
+:is(.app,#modal) .qs-bp{display:flex;align-items:center;gap:8px;min-width:0}
+:is(.app,#modal) .qs-bp.r{justify-content:flex-end;text-align:right}
+:is(.app,#modal) .qs-bp b{font-size:14.5px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.app,#modal) .qs-bp.win b{color:var(--ink);font-weight:800}
+:is(.app,#modal) .qs-bs{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:var(--surface-2);font-family:var(--font-display);font-size:24px;font-weight:800;line-height:1;color:var(--text-2)}
+:is(.app,#modal) .qs-bs b.win{color:var(--ink)}
+:is(.app,#modal) .qs-bs i{font-style:normal;color:var(--muted);font-size:18px}
+:is(.app,#modal) .qs-viewpart{display:flex;align-items:center;gap:10px}
+:is(.app,#modal) .qs-editbtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13.5px;font-weight:600;color:var(--primary);cursor:pointer}
+:is(.app,#modal) .qs-editbtn:hover{border-color:var(--primary)}
+:is(.app,#modal) .qs-editpart{display:none;flex-direction:column;gap:12px}
+:is(.app,#modal) .qs-card.editing .qs-viewpart{display:none}
+:is(.app,#modal) .qs-card.editing .qs-editpart{display:flex}
+:is(.app,#modal) .qs-card.editing{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-tint)}
+:is(.app,#modal) .qs-card.is-done:not(.editing){gap:10px;padding:12px 14px}
+:is(.app,#modal) .qs-was{margin:0;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--text-2)}
+:is(.app,#modal) .qs-was b{color:var(--ink)}
+:is(.app,#modal) .qs-foot{flex-wrap:wrap}
+:is(.app,#modal) .qs-clear{color:var(--danger);margin-right:auto;padding-left:6px;padding-right:8px}
+:is(.app,#modal) .qs-clear + .qs-msg{margin-right:0}
+:is(.app,#modal) .qs-foot .qs-save{min-width:0}
 @media(max-width:420px){
-  .app .qs-who > :first-child{display:none}
-  .app .qs-pm{width:42px;height:42px}
-  .app .qs-step .qs-in{width:46px}
-  .app .qs-bp .player-avatar{display:none}
-  .app .qs-editbtn span{display:none}
-  .app .qs-editbtn{width:40px;padding:0;justify-content:center}
+  :is(.app,#modal) .qs-who > :first-child{display:none}
+  :is(.app,#modal) .qs-pm{width:42px;height:42px}
+  :is(.app,#modal) .qs-step .qs-in{width:46px}
+  :is(.app,#modal) .qs-bp .player-avatar{display:none}
+  :is(.app,#modal) .qs-editbtn span{display:none}
+  :is(.app,#modal) .qs-editbtn{width:40px;padding:0;justify-content:center}
 }
 
 /* ---------- Player profile: all matches ---------- */
@@ -653,3 +653,29 @@ input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit
 .live-box .lb-dl .cd-in{margin-left:auto;font-weight:700;color:var(--success,#16A34A)}
 :root[data-theme="dark"] .live-box .lb-dl .cd-in{color:#4ADE80}
 .t-card.st-active{border-color:color-mix(in srgb,var(--primary) 35%,var(--border))}
+
+/* ---------- Standings → player window: organisers enter results here ---------- */
+#pmWrap{display:contents}
+#modal #pmWrap > .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pm-enter{display:flex;flex-direction:column;gap:12px}
+.pm-mates{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px 4px}
+.pm-mates::-webkit-scrollbar{display:none}
+.pm-mate{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 10px 0 6px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13.5px;font-weight:600;color:var(--text-2);cursor:pointer;max-width:190px}
+.pm-mate span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-mate .player-avatar{flex:none;font-size:9px}
+.pm-mate em{font-style:normal;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--primary-tint);color:var(--primary);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.pm-mate i{flex:none;display:inline-flex;color:var(--success,#16A34A)}
+.pm-mate.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.pm-mate.active em{background:rgba(255,255,255,.18);color:#fff}
+.pm-mate.active i{color:#86EFAC}
+:root[data-theme="dark"] .pm-mate.active{background:var(--primary);border-color:var(--primary)}
+.pm-h{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.pm-h em{font-style:normal;font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface-3);padding:2px 8px;border-radius:999px}
+.pm-cards{display:flex;flex-direction:column;gap:10px}
+.pm-cards .qs-card{box-shadow:none}
+.pm-none{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;border-radius:12px;background:var(--surface-2);font-size:13.5px;color:var(--text-2)}
+.pm-none svg{color:var(--success,#16A34A)}
+.st-enter-hint{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--primary-tint);font-size:13.5px;color:var(--ink)}
+.st-enter-hint svg{flex:none;color:var(--primary)}
+:is(.app,#modal) .qs-pick{display:flex;flex-direction:column;gap:6px;min-width:0}
+:is(.app,#modal) .qs-pick-h{font-size:12.5px;font-weight:700;color:var(--muted)}

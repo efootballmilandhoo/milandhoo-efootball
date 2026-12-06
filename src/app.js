@@ -1650,6 +1650,7 @@ function rerender(){
   const keep = key===lastRenderKey ? captureUI() : null;
   lastRenderKey = key;
   try{ renderView() }finally{ if(keep) restoreUI(keep) }
+  if(PM_OPEN && document.getElementById('pmWrap')) pmRefresh();
 }
 function renderView(){
   const view = currentView;
@@ -4822,6 +4823,7 @@ function renderStandingsTab(t, admin, canEditScores){
   const q = isLeague ? 1 : t.qualifyPerGroup;
   const content = groups.map(g=>`<div class="group-block">${groups.length>1 || !isLeague && t.groupData.length>1 ? `<div class="group-title">Group ${esc(g.name)}</div>`:''}${standingsTable(t, g, q)}</div>`).join('');
   return `
+    ${pmCanEnter(t) ? `<p class="st-enter-hint no-export">${ic('square-pen',18)}<span><b>Tap a player</b> to enter or change their results. The table updates as you save.</span></p>` : ''}
     <div class="tabs-wrap">
       <span class="page-sub">${t.groupDeadline?`Deadline ${fmtDateTime(t.groupDeadline)}`:'3 pts win · 1 pt draw'}${updatedAtOf(t) ? `<br><span class="upd-inline">${ICON_CLOCK_SM} Standings updated ${whenText(updatedAtOf(t))}</span>` : ''}</span>
       ${isLeague ? '' : groupSwitcher(t, 'pickGroup')}
@@ -4838,7 +4840,7 @@ function renderStandingsTab(t, admin, canEditScores){
 
       </div>
     </section>
-    ${admin && scoreTabAvailable(t) ? `<div class="config-helper">Enter results in the <strong>Enter scores</strong> tab; the table updates instantly.</div>`:''}`;
+    ${admin && scoreTabAvailable(t) && !pmCanEnter(t) ? `<div class="config-helper">Enter results in the <strong>Enter scores</strong> tab; the table updates instantly.</div>`:''}`;
 }
 
 function fixtureStage(t, f){ return t.format==='league' ? `MD ${f.matchday||'—'}` : `${esc(f.group)} · MD ${f.matchday||'—'}` }
@@ -4880,7 +4882,7 @@ function fixtureRows(t, admin, canEdit){
 }
 
 /* ---- Enter scores (organisers): one card per match, typed straight in ---- */
-let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null;
+let qsQuery = '', qsGroup = '*', qsFilter = 'todo', qsLimit = 40, qsRecent = [], qsFocus = null, qsPlayer = null;
 function scoreTabAvailable(t){ return !!t && !isFriendly(t) && t.status==='active' && ((t.fixtures||[]).length > 0 || !!t.knockoutDrawn) }
 let qsStage = null;   // 'group' | 'ko'; null = pick by what is being played
 function qsStageOf(t){
@@ -4953,19 +4955,20 @@ const fxDone = f => hasScore(f.score1) && hasScore(f.score2);
 function qsMatches(t){
   const q = qsQuery.trim().toLowerCase();
   return (t.fixtures||[]).map((f,i)=>({f,i}))
-    .filter(({f})=> (qsGroup==='*' || f.group===qsGroup) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f)) && (!q || playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q)))
+    .filter(({f})=> (qsGroup==='*' || f.group===qsGroup) && (!qsPlayer || f.team1===qsPlayer || f.team2===qsPlayer) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f)) && (!q || playerName(f.team1).toLowerCase().includes(q) || playerName(f.team2).toLowerCase().includes(q)))
     .sort((a,b)=> qsFilter==='done' ? String(b.f.scoredAt||'').localeCompare(String(a.f.scoredAt||'')) || a.i-b.i : a.i-b.i)
     .map(x=>x.f);
 }
 /* One match. To play: − / + steppers (the number can also be typed). Played: a scoreboard; Edit opens the steppers. */
-function qsStepper(t, f, n, p, v, done){
+function qsStepper(t, f, n, p, v, done, px='qs'){
   return `<span class="qs-step">
-      <button type="button" class="qs-pm" tabindex="-1" aria-label="One goal less for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},-1)">${ic('minus',20)}</button>
-      <input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" oninput="qsDirty('${t.id}','${f.id}')" onfocus="this.select()" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">
-      <button type="button" class="qs-pm plus" tabindex="-1" aria-label="One goal more for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},1)">${ic('plus',20)}</button>
+      <button type="button" class="qs-pm" tabindex="-1" aria-label="One goal less for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},-1,'${px}')">${ic('minus',20)}</button>
+      <input class="qs-in" id="${px}${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" oninput="qsDirty('${t.id}','${f.id}','${px}')" onfocus="this.select()" onkeydown="qsKey(event,'${t.id}','${f.id}',${n},'${px}')">
+      <button type="button" class="qs-pm plus" tabindex="-1" aria-label="One goal more for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},1,'${px}')">${ic('plus',20)}</button>
     </span>`;
 }
-function qsCard(t, f, locked){
+function qsCard(t, f, locked, px='qs'){
+  const inPm = px!=='qs';
   const p1 = STORE.players.find(p=>p.id===f.team1)||{name:'Unknown player'}, p2 = STORE.players.find(p=>p.id===f.team2)||{name:'Unknown player'};
   const done = fxDone(f), fixed = locked || !!f.forfeit, real = done && !f.autoDraw;
   const win = n => done && (n===1 ? f.score1>f.score2 : f.score2>f.score1);
@@ -4979,50 +4982,50 @@ function qsCard(t, f, locked){
       <span class="qs-bp r ${win(2)?'win':''}"><b>${esc(p2.name)}</b>${renderAvatar(p2,32)}</span>
     </div>`;
   const editor = `<div class="qs-sides">
-      <div class="qs-side ${win(1)?'win':''}">${who(p1,1)}${qsStepper(t, f, 1, p1, f.score1, done)}</div>
-      <div class="qs-side ${win(2)?'win':''}">${who(p2,2)}${qsStepper(t, f, 2, p2, f.score2, done)}</div>
+      <div class="qs-side ${win(1)?'win':''}">${who(p1,1)}${qsStepper(t, f, 1, p1, f.score1, done, px)}</div>
+      <div class="qs-side ${win(2)?'win':''}">${who(p2,2)}${qsStepper(t, f, 2, p2, f.score2, done, px)}</div>
     </div>`;
-  if(fixed) return `<article class="qs-card is-done" id="qsc_${f.id}">
+  if(fixed) return `<article class="qs-card is-done" id="${px}c_${f.id}">
       <header class="qs-head"><span>${where}</span>${tag}</header>
       ${board}
       ${f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : ''}
     </article>`;
-  if(real) return `<article class="qs-card is-done" id="qsc_${f.id}" aria-label="${esc(p1.name)} ${f.score1}–${f.score2} ${esc(p2.name)}">
+  if(real) return `<article class="qs-card is-done" id="${px}c_${f.id}" aria-label="${esc(p1.name)} ${f.score1}–${f.score2} ${esc(p2.name)}">
       <header class="qs-head"><span>${where}</span>${tag}</header>
       <div class="qs-viewpart">
         ${board}
-        <button type="button" class="qs-editbtn" onclick="qsEdit('${f.id}', true)">${ic('square-pen',16)}<span>Edit</span></button>
+        <button type="button" class="qs-editbtn" onclick="qsEdit('${f.id}', true, '${px}')">${ic('square-pen',16)}<span>Edit</span></button>
       </div>
       <div class="qs-editpart">
         <p class="qs-was">Saved result <b>${f.score1}–${f.score2}</b>. Change it with − and +, then Save change.</p>
         ${editor}
         <footer class="qs-foot">
-          <button type="button" class="btn btn-ghost btn-sm qs-clear" onclick="clearFixtureResult('${t.id}','${f.id}')">${ic('trash-2',15)}<span>Clear result</span></button>
-          <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="qsEdit('${f.id}', false)">Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save change</span></button>
+          <button type="button" class="btn btn-ghost btn-sm qs-clear" onclick="${inPm ? `pmClear('${t.id}','${f.id}')` : `clearFixtureResult('${t.id}','${f.id}')`}">${ic('trash-2',15)}<span>Clear result</span></button>
+          <span class="qs-msg" id="${px}m_${f.id}" role="status"></span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="qsEdit('${f.id}', false, '${px}')">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm qs-save" id="${px}b_${f.id}" onclick="qsSave('${t.id}','${f.id}','${px}')" disabled>${ic('check',16)}<span>Save change</span></button>
         </footer>
       </div>
     </article>`;
-  return `<article class="qs-card" id="qsc_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
+  return `<article class="qs-card" id="${px}c_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
       <header class="qs-head"><span>${where}</span>${tag}</header>
       ${editor}
       <footer class="qs-foot">
-        <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
-        <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save result</span></button>
+        <span class="qs-msg" id="${px}m_${f.id}" role="status"></span>
+        <button type="button" class="btn btn-primary btn-sm qs-save" id="${px}b_${f.id}" onclick="qsSave('${t.id}','${f.id}','${px}')" disabled>${ic('check',16)}<span>Save result</span></button>
       </footer>
     </article>`;
 }
 /* − / +: the first tap on an empty match sets both sides to 0, so 1–0 is a single tap. */
-function qsBump(tid, fid, n, d){
-  const a = document.getElementById('qs1_'+fid), b = document.getElementById('qs2_'+fid); if(!a || !b) return;
+function qsBump(tid, fid, n, d, px='qs'){
+  const a = document.getElementById(px+'1_'+fid), b = document.getElementById(px+'2_'+fid); if(!a || !b) return;
   if(a.value==='' && b.value===''){ a.value = 0; b.value = 0 }
   const el = n===1 ? a : b, other = n===1 ? b : a;
   if(other.value==='') other.value = 0;
   const cur = parseInt(el.value, 10);
   el.value = Math.max(0, Math.min(99, (Number.isFinite(cur) ? cur : 0) + d));
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-  qsDirty(tid, fid);
+  qsDirty(tid, fid, px);
 }
 function qsListHTML(t){
   const locked = groupLocked(t), list = qsMatches(t), shown = list.slice(0, qsLimit);
@@ -5040,7 +5043,17 @@ function renderScoresTab(t){
   const fx = t.fixtures||[], locked = groupLocked(t);
   if(locked) qsFilter = 'done';
   if(qsGroup!=='*' && !(t.groupData||[]).some(g=>g.name===qsGroup)) qsGroup = '*';
-  const inG = f => qsGroup==='*' || f.group===qsGroup;
+  const inG0 = f => qsGroup==='*' || f.group===qsGroup;
+  // Players to pick from: the chosen group (or everyone), each with how many matches are left in the current list.
+  const pool = (t.groupData||[]).filter(g=>qsGroup==='*' || g.name===qsGroup).flatMap(g=>(g.players||[]).map(x=>x.playerId));
+  if(qsPlayer && !pool.includes(qsPlayer)) qsPlayer = null;
+  const inG = f => inG0(f) && (!qsPlayer || f.team1===qsPlayer || f.team2===qsPlayer);
+  const pCount = id => fx.filter(f=>(f.team1===id || f.team2===id) && (qsFilter==='todo' ? !fxDone(f) : fxDone(f))).length;
+  const pickRow = pool.length > 1 ? `<div class="qs-pick" role="group" aria-label="Pick a player">
+      <span class="qs-pick-h">Pick a player</span>
+      <div class="pm-mates">${pool.map(id=>{ const q = STORE.players.find(x=>x.id===id) || {name:'?'}, n = pCount(id);
+        return `<button type="button" class="pm-mate ${qsPlayer===id?'active':''}" aria-pressed="${qsPlayer===id}" onclick="qsPlayer=${qsPlayer===id ? 'null' : `'${id}'`}; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${renderAvatar(q, 26)}<span>${esc(q.name)}</span>${n ? `<em>${n}</em>` : (qsFilter==='todo' ? `<i>${ic('check',13)}</i>` : '')}</button>` }).join('')}</div>
+    </div>` : '';
   const todo = fx.filter(f=>inG(f) && !fxDone(f)).length, played = fx.filter(f=>inG(f) && fxDone(f)).length;
   const all = fx.filter(fxDone).length, pct = fx.length ? Math.round(all/fx.length*100) : 0;
   const groups = (t.groupData||[]).map(g=>g.name);
@@ -5062,6 +5075,7 @@ function renderScoresTab(t){
         </div>`}
         ${groups.length ? `<div class="qs-groups" role="group" aria-label="Group">${['*', ...groups].map(g=>`<button type="button" class="qs-chip ${qsGroup===g?'active':''}" aria-pressed="${qsGroup===g}" onclick="qsGroup='${esc(g)}'; qsLimit=40; rerender(); softIn(document.getElementById('qsList'))">${g==='*' ? 'All groups' : 'Group '+esc(g)}</button>`).join('')}</div>` : ''}
       </div>
+      ${pickRow}
     </div>
     ${recent.length ? `<div class="qs-recent" aria-label="Just saved"><span class="qs-recent-h">${ic('circle-check',16)}Just saved</span>${recent.map(({f})=>`<button type="button" class="qs-rchip" onclick="editFixtureScore('${t.id}','${f.id}')" title="Change this result">${esc(playerName(f.team1))} <b>${f.score1}–${f.score2}</b> ${esc(playerName(f.team2))}</button>`).join('')}</div>` : ''}
     <div id="qsList">${qsListHTML(t)}</div>
@@ -5116,47 +5130,47 @@ function renderKoScores(t){
   </section>`;
 }
 /* A saved result shows as a scoreboard until Edit; Cancel puts the saved score back. */
-function qsEdit(fid, on){
-  const card = document.getElementById('qsc_'+fid); if(!card) return;
+function qsEdit(fid, on, px='qs'){
+  const card = document.getElementById(px+'c_'+fid); if(!card) return;
   card.classList.toggle('editing', on);
   const t = STORE.tournaments.find(x=>(x.fixtures||[]).some(y=>y.id===fid)), f = t?.fixtures.find(y=>y.id===fid);
-  if(f) [1,2].forEach(n=>{ const i = document.getElementById(`qs${n}_${fid}`); if(i) i.value = n===1 ? f.score1 : f.score2 });
-  const b = document.getElementById('qsb_'+fid); if(b) b.disabled = true;
-  const m = document.getElementById('qsm_'+fid); if(m) m.textContent = '';
+  if(f) [1,2].forEach(n=>{ const i = document.getElementById(`${px}${n}_${fid}`); if(i) i.value = n===1 ? f.score1 : f.score2 });
+  const b = document.getElementById(px+'b_'+fid); if(b) b.disabled = true;
+  const m = document.getElementById(px+'m_'+fid); if(m) m.textContent = '';
   if(on) card.scrollIntoView({block:'nearest', behavior:'smooth'});
 }
-function qsRead(fid){ return [readScore('qs1_'+fid), readScore('qs2_'+fid)] }
-function qsDirty(tid, fid){
-  const [a, b] = qsRead(fid), btn = document.getElementById('qsb_'+fid), msg = document.getElementById('qsm_'+fid);
+function qsRead(fid, px='qs'){ return [readScore(px+'1_'+fid), readScore(px+'2_'+fid)] }
+function qsDirty(tid, fid, px='qs'){
+  const [a, b] = qsRead(fid, px), btn = document.getElementById(px+'b_'+fid), msg = document.getElementById(px+'m_'+fid);
   const f = STORE.tournaments.find(x=>x.id===tid)?.fixtures?.find(x=>x.id===fid);
   const ok = a!==null && b!==null && !Number.isNaN(a) && !Number.isNaN(b) && a<=99 && b<=99;
   const same = f && fxDone(f) && f.score1===a && f.score2===b && !f.autoDraw;
   if(btn) btn.disabled = !ok || same;
   if(msg) msg.textContent = (Number.isNaN(a) || Number.isNaN(b)) ? 'Whole numbers only' : '';
 }
-function qsKey(e, tid, fid, n){
+function qsKey(e, tid, fid, n, px='qs'){
   if(e.key!=='Enter' || e.isComposing) return;
   e.preventDefault();
-  if(n===1){ const b = document.getElementById('qs2_'+fid); b?.focus(); b?.select(); return }
-  qsSave(tid, fid);
+  if(n===1){ const b = document.getElementById(px+'2_'+fid); b?.focus(); b?.select(); return }
+  qsSave(tid, fid, px);
 }
-function qsSave(tid, fid){
+function qsSave(tid, fid, px='qs'){
   if(!isAdmin()){ toast('Admin access required', true); return }
-  const [s1, s2] = qsRead(fid);
+  const [s1, s2] = qsRead(fid, px);
   if(s1===null || s2===null || Number.isNaN(s1) || Number.isNaN(s2) || s1>99 || s2>99){ toast('Enter both scores as whole numbers', true); return }
   const {all, t} = getT(tid);
   if(groupLocked(t)){ toast('Group stage results are locked (30 minutes after the deadline)', true); rerender(); return }
   const f = t.fixtures.find(x=>x.id===fid); if(!f) return;
   if(f.forfeit){ toast('This match is a forfeit. Undo the forfeit in the Players tab to change it.', true); return }
   if(fxDone(f) && !f.autoDraw){
-    if(f.score1===s1 && f.score2===s2){ qsEdit(fid, false); return }
+    if(f.score1===s1 && f.score2===s2){ qsEdit(fid, false, px); return }
     confirmHTML('Change this result?', scoreChangeHTML([{p1:playerName(f.team1), p2:playerName(f.team2), from:`${f.score1}–${f.score2}`, to:`${s1}–${s2}`}]), 'Yes, change it')
-      .then(ok=>{ if(ok){ setFixtureScore(tid, fid, s1, s2, `Changed: ${playerName(f.team1)} ${s1}–${s2} ${playerName(f.team2)}`); qsRecent = [{tid, fid}, ...qsRecent.filter(r=>r.fid!==fid)].slice(0, 8) } });
+      .then(ok=>{ if(ok){ setFixtureScore(tid, fid, s1, s2, `Changed: ${playerName(f.team1)} ${s1}–${s2} ${playerName(f.team2)}`); qsRecent = [{tid, fid}, ...qsRecent.filter(r=>r.fid!==fid)].slice(0, 8) } if(px!=='qs') pmReopen() });
     return;
   }
   // The next match in the list gets the cursor, so results can be typed one after another.
   const list = qsMatches(t), at = list.findIndex(x=>x.id===fid);
-  qsFocus = qsFilter==='todo' ? (list[at+1]?.id || null) : null;
+  qsFocus = px==='qs' && qsFilter==='todo' ? (list[at+1]?.id || null) : null;
   delete f.autoDraw;
   if(f.score1!==s1 || f.score2!==s2 || !f.scoredAt) f.scoredAt = new Date().toISOString();
   f.score1 = s1; f.score2 = s2;
@@ -6067,11 +6081,81 @@ function saveTournamentEdit(tid){
   toast('Tournament updated');
 }
 
-/* A player's matches in this tournament, opened by tapping them in the standings. */
+/* A player's matches in this tournament, opened by tapping them in the standings.
+   Organisers can enter and change group results right here: − / + steppers, no searching. */
+let PM_OPEN = null;
+function pmCanEnter(t){ return isAdmin() && scoreTabAvailable(t) && (t.fixtures||[]).length > 0 && !groupLocked(t) }
 function openPlayerMatches(tid, pid){
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
+  PM_OPEN = {tid, pid};
+  openModal(`<div id="pmWrap">${pmInnerHTML(t, pid)}</div>`);
+  document.getElementById('modal').onclick = e=>{ if(e.target.id==='modal') pmClose() };
+  pmCenterActive();
+}
+/* Keeps the chosen player visible in the player strip. */
+function pmCenterActive(){
+  const strip = document.querySelector('#pmWrap .pm-mates'), a = strip?.querySelector('.pm-mate.active');
+  if(strip && a) strip.scrollLeft = a.offsetLeft - strip.offsetLeft - (strip.clientWidth - a.offsetWidth)/2;
+}
+function pmClose(){ PM_OPEN = null; closeModal() }
+function pmInnerHTML(t, pid){
   const p = STORE.players.find(x=>x.id===pid) || {name:'Unknown player'};
-  const list = getPlayerFixtures(t, pid).map((f,i)=>({...f, _i:i}))
+  const ro = pmReadOnlyHTML(t.id, pid, false);
+  const sum = (v,l) => `<span><b>${v}</b>${l}</span>`;
+  const head = `<div class="modal-head"><div class="pm-head">${renderAvatar(p, 40)}<div style="min-width:0"><div class="modal-title">${esc(p.name)}</div><div class="text-sm text-muted">${esc(t.name)}</div></div></div><button type="button" class="btn btn-ghost btn-icon" onclick="pmClose()" aria-label="Close">${ICON_X}</button></div>`;
+  const summary = `<div class="pm-sum">${sum(ro.done.length,'Played')}${sum(ro.W,'W')}${sum(ro.D,'D')}${sum(ro.L,'L')}${sum(`${ro.gf}–${ro.ga}`,'Goals')}</div>`;
+  const toView = `<button type="button" class="btn btn-white" onclick="pmClose(); selectedPlayerFilter='${pid}'; switchTab('tab-player')">Open in Player View ${ICON.arrow}</button>`;
+  if(!pmCanEnter(t)) return `${head}<div class="modal-body" style="display:flex;flex-direction:column;gap:14px">${summary}
+      ${ro.list.length ? `<ul class="pm-list">${ro.rowsHTML}</ul>` : `<div class="empty"><div class="empty-title">No matches yet</div><div class="text-sm">Matches appear when the tournament starts.</div></div>`}
+      ${toView}</div>`;
+  // Organiser: the player's group matches as score cards, to play first.
+  const mine = (t.fixtures||[]).filter(f=>f.team1===pid || f.team2===pid);
+  const todo = mine.filter(f=>!fxDone(f)).sort((a,b)=>(+a.matchday||0)-(+b.matchday||0));
+  const played = mine.filter(fxDone).sort((a,b)=>String(b.scoredAt||'').localeCompare(String(a.scoredAt||'')));
+  const g = (t.groupData||[]).find(g=>(g.players||[]).some(x=>x.playerId===pid));
+  const mates = g ? computeStandings(t, g).map(r=>r.playerId) : [];
+  const left = id => (t.fixtures||[]).filter(f=>(f.team1===id || f.team2===id) && !fxDone(f)).length;
+  const ko = pmReadOnlyHTML(t.id, pid, true);
+  return `${head}
+    <div class="modal-body pm-enter">
+      ${mates.length > 1 ? `<div class="pm-mates" role="group" aria-label="${t.format==='league'?'Players':'Group '+esc(g.name)}">${mates.map(id=>{ const q = STORE.players.find(x=>x.id===id) || {name:'?'}, n = left(id);
+        return `<button type="button" class="pm-mate ${id===pid?'active':''}" aria-pressed="${id===pid}" onclick="pmSwitch('${id}')">${renderAvatar(q, 26)}<span>${esc(q.name)}</span>${n ? `<em>${n}</em>` : `<i>${ic('check',13)}</i>`}</button>` }).join('')}</div>` : ''}
+      ${summary}
+      <h4 class="pm-h">To play<em>${todo.length}</em></h4>
+      ${todo.length ? `<div class="pm-cards">${todo.map(f=>qsCard(t, f, false, 'pq')).join('')}</div>` : `<p class="pm-none">${ic('circle-check',18)}All ${t.format==='league'?'league':'group'} matches have a result.</p>`}
+      ${played.length ? `<h4 class="pm-h">Played<em>${played.length}</em></h4><div class="pm-cards">${played.map(f=>qsCard(t, f, false, 'pq')).join('')}</div>` : ''}
+      ${ko.list.length ? `<h4 class="pm-h">Knockout</h4><ul class="pm-list">${ko.rowsHTML}</ul>` : ''}
+      ${toView}
+    </div>`;
+}
+function pmSwitch(pid){
+  if(!PM_OPEN) return;
+  PM_OPEN.pid = pid;
+  const w = document.getElementById('pmWrap'), t = STORE.tournaments.find(x=>x.id===PM_OPEN.tid);
+  if(!w || !t) return;
+  w.innerHTML = pmInnerHTML(t, pid);
+  const body = w.querySelector('.modal-body'); if(body) body.scrollTop = 0;
+  pmCenterActive();
+}
+/* After a save: redraw the open window, keeping its scroll; after a confirm window, open it again. */
+function pmRefresh(){
+  if(!PM_OPEN) return;
+  const w = document.getElementById('pmWrap'), t = STORE.tournaments.find(x=>x.id===PM_OPEN.tid);
+  if(!w || !t) return;
+  const y = w.querySelector('.modal-body')?.scrollTop || 0;
+  const strip = w.querySelector('.pm-mates'), sx = strip ? strip.scrollLeft : 0;
+  w.innerHTML = pmInnerHTML(t, PM_OPEN.pid);
+  const body = w.querySelector('.modal-body'); if(body) body.scrollTop = y;
+  const s2 = w.querySelector('.pm-mates'); if(s2) s2.scrollLeft = sx;
+}
+function pmReopen(){ if(PM_OPEN) setTimeout(()=>{ if(PM_OPEN && !_confirmResolve && !document.getElementById('pmWrap')) openPlayerMatches(PM_OPEN.tid, PM_OPEN.pid) }, 280) }
+async function pmClear(tid, fid){ await clearFixtureResult(tid, fid); pmReopen() }
+
+/* A player's matches as a read-only list (everyone; organisers see knockout ties here). */
+function pmReadOnlyHTML(tid, pid, onlyKo){
+  const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
+  const p = STORE.players.find(x=>x.id===pid) || {name:'Unknown player'};
+  const list = getPlayerFixtures(t, pid).filter(f=>!onlyKo || f.ko).map((f,i)=>({...f, _i:i}))
     .sort((a,b)=> (!!b.result - !!a.result) || (a.result ? String(b.at||'').localeCompare(String(a.at||'')) : 0) || a._i-b._i);
   const done = list.filter(f=>f.result && f.result!=='np');
   const n = r => done.filter(f=>f.result===r).length;
@@ -6088,15 +6172,8 @@ function openPlayerMatches(tid, pid){
       <span class="pm-score ${cls}">${f.score ? esc(f.score.replace(/ (agg|games)$/,'')).replace(' - ','–') : 'vs'}</span>
     </li>`;
   }).join('');
-  openModal(`
-    <div class="modal-head"><div class="pm-head">${renderAvatar(p, 40)}<div style="min-width:0"><div class="modal-title">${esc(p.name)}</div><div class="text-sm text-muted">${esc(t.name)}</div></div></div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
-    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
-      <div class="pm-sum">${sum(done.length,'Played')}${sum(W,'W')}${sum(D,'D')}${sum(L,'L')}${sum(`${gf}–${ga}`,'Goals')}</div>
-      ${list.length ? `<ul class="pm-list">${rows}</ul>` : `<div class="empty"><div class="empty-title">No matches yet</div><div class="text-sm">Matches appear when the tournament starts.</div></div>`}
-      <button type="button" class="btn btn-white" onclick="closeModal(); selectedPlayerFilter='${pid}'; switchTab('tab-player')">Open in Player View ${ICON.arrow}</button>
-    </div>`);
+  return {list, done, W, D, L, gf, ga, rowsHTML: rows};
 }
-
 /* =========================
    PLAYER VIEW TAB
    ========================= */
@@ -6124,7 +6201,7 @@ function getPlayerFixtures(t, pid){
     let detail = fmt!=='single' && !r.legacy ? legs.map((l,i)=>`${names[i]} ${l[me]}–${l[1-me]}`).join(' · ') : '';
     if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b) && (r.byTb || r.byPens)){ const tt = [m.tb.a, m.tb.b]; detail = (detail ? detail+' · ' : '') + `Tie-breaker ${tt[me]}–${tt[1-me]}` }
     if(r.byPens && m.pens){ const pp = [m.pens.a, m.pens.b]; detail = (detail ? detail+' · ' : '') + `Pens ${pp[me]}–${pp[1-me]}` }
-    list.push({stage: m.round, opponent: me===0?m.team2:m.team1, score: r.played && r.total ? `${r.total[me]} - ${r.total[1-me]}${fmt==='2leg'?' agg':fmt==='bo3'?' games':''}` : null, goals: r.goals ? [r.goals[me], r.goals[1-me]] : null, detail, result: m.winner ? (m.winner===pid?'win':'loss') : null});
+    list.push({stage: m.round, opponent: me===0?m.team2:m.team1, score: r.played && r.total ? `${r.total[me]} - ${r.total[1-me]}${fmt==='2leg'?' agg':fmt==='bo3'?' games':''}` : null, goals: r.goals ? [r.goals[me], r.goals[1-me]] : null, detail, result: m.winner ? (m.winner===pid?'win':'loss') : null, ko:true});
   }));
   return list;
 }
