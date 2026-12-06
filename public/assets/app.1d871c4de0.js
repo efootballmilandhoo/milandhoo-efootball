@@ -3211,23 +3211,60 @@ function formStripHTML(form){
     </li>` }).join('')}</ol>
   </div>`;
 }
-/* Every match a player has played, newest first, grouped by tournament (opened from the profile). */
+/* Every match a player has played, newest first. Chips pick a tournament; with All, matches are grouped by tournament. */
+const PF_ALL = {pid:null, t:'*', more:false};
+const tShort = t => { const m = String(t.name||'').match(/(?:season\s*|\bS)(\d+)\b/i); return m ? 'S'+m[1] : String(t.name||'') };
 function allMatchesHTML(pid){
   const all = playerForm(pid, Infinity);
   if(all.length <= 5) return '';
+  if(PF_ALL.pid!==pid){ PF_ALL.pid = pid; PF_ALL.t = '*'; PF_ALL.more = false }
   const groups = [];
   all.forEach(x=>{ let g = groups.find(y=>y.t.id===x.t.id); if(!g){ g = {t:x.t, rows:[]}; groups.push(g) } g.rows.push(x) });
-  const tally = rows => ['W','D','L'].map(k=>[k, rows.filter(x=>x.r===k).length]);
-  return `<details class="pf-all">
-    <summary><span>${ic('list',18)}<b>All matches</b><em>${all.length}</em></span><span class="pf-all-t">${tally(all).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span>${ic('chevron-down',18)}</summary>
-    <div class="pf-all-body">${groups.map(g=>`<section class="pf-all-sec">
-        <header class="pf-all-h">${tournamentLogo(g.t, 28)}<b>${esc(g.t.name)}</b><span>${tally(g.rows).filter(x=>x[1]).map(([k,n])=>`${n}${k}`).join(' · ')}</span></header>
-        <ol class="pf-all-list">${g.rows.map(x=>{
-          const stage = x.ko ? x.ko : x.t.format==='league' ? 'League' : x.grp ? 'Group '+x.grp : '';
-          return `<li class="pf-all-row ${x.r}"><span class="frm ${x.r}">${x.r}</span><span class="pf-all-m"><b>vs ${esc(playerName(x.opp))}</b>${stage ? `<small>${esc(stage)}</small>` : ''}</span><b class="pf-all-s">${esc(x.s)}</b></li>`;
-        }).join('')}</ol>
-      </section>`).join('')}</div>
-  </details>`;
+  if(PF_ALL.t!=='*' && !groups.some(g=>g.t.id===PF_ALL.t)) PF_ALL.t = '*';
+  const rec = rows => { const n = k => rows.filter(x=>x.r===k).length; return `${n('W')}W · ${n('D')}D · ${n('L')}L` };
+  const goals = rows => rows.reduce((a,x)=>{ const [f,g] = String(x.s).split('–').map(Number); return [a[0]+(f||0), a[1]+(g||0)] }, [0,0]);
+  const shown = PF_ALL.t==='*' ? groups : groups.filter(g=>g.t.id===PF_ALL.t);
+  const rows = shown.flatMap(g=>g.rows), limit = PF_ALL.more ? Infinity : 8;
+  let left = limit;
+  const row = x => {
+    const stage = x.ko ? x.ko : x.t.format==='league' ? 'League' : x.grp ? 'Group '+x.grp : '';
+    return `<li class="pfm-row"><span class="frm ${x.r}">${x.r}</span><span class="pfm-m"><b>vs ${esc(playerName(x.opp))}</b>${stage ? `<small>${esc(stage)}</small>` : ''}</span><b class="pfm-s ${x.r}">${esc(x.s)}</b></li>`;
+  };
+  const body = shown.map(g=>{
+    if(left<=0) return '';
+    const part = g.rows.slice(0, left); left -= part.length;
+    return `<section class="pfm-sec">
+      ${PF_ALL.t==='*' ? `<header class="pfm-h">${tournamentLogo(g.t, 30)}<span class="pfm-ht"><b>${esc(g.t.name)}</b><small>${g.rows.length} match${g.rows.length===1?'':'es'} · ${rec(g.rows)}</small></span></header>` : ''}
+      <ol class="pfm-list">${part.map(row).join('')}</ol>
+    </section>`;
+  }).join('');
+  const [gf, ga] = goals(rows);
+  return `<div class="pfm" id="pfAll">
+    <div class="pfm-top"><h4>${ic('list',18)}All matches<em>${all.length}</em></h4></div>
+    ${groups.length > 1 ? `<div class="pfm-chips" role="group" aria-label="Tournament">
+      <button type="button" class="pfm-chip ${PF_ALL.t==='*'?'active':''}" aria-pressed="${PF_ALL.t==='*'}" onclick="pfAllSet('${pid}','*')">All<em>${all.length}</em></button>
+      ${groups.map(g=>`<button type="button" class="pfm-chip ${PF_ALL.t===g.t.id?'active':''}" aria-pressed="${PF_ALL.t===g.t.id}" title="${esc(g.t.name)}" onclick="pfAllSet('${pid}','${g.t.id}')"><span>${esc(tShort(g.t))}</span><em>${g.rows.length}</em></button>`).join('')}
+    </div>` : ''}
+    <div class="pfm-sum">
+      <span><b>${rows.length}</b>Played</span>
+      <span class="W"><b>${rows.filter(x=>x.r==='W').length}</b>Won</span>
+      <span class="D"><b>${rows.filter(x=>x.r==='D').length}</b>Drawn</span>
+      <span class="L"><b>${rows.filter(x=>x.r==='L').length}</b>Lost</span>
+      <span><b>${gf}–${ga}</b>Goals</span>
+    </div>
+    ${PF_ALL.t!=='*' ? `<div class="pfm-one">${tournamentLogo(shown[0].t, 30)}<b>${esc(shown[0].t.name)}</b></div>` : ''}
+    <div class="pfm-body">${body}</div>
+    ${rows.length > 8 ? `<button type="button" class="btn btn-secondary pfm-more ${PF_ALL.more?'open':''}" onclick="PF_ALL.more=${!PF_ALL.more}; pfAllRefresh('${pid}')">${PF_ALL.more ? 'Show fewer' : `Show all ${rows.length} matches`}${ic('chevron-down',16)}</button>` : ''}
+  </div>`;
+}
+function pfAllSet(pid, tid){ PF_ALL.t = tid; PF_ALL.more = false; pfAllRefresh(pid) }
+function pfAllRefresh(pid){
+  const el = document.getElementById('pfAll'); if(!el) return;
+  const y = el.getBoundingClientRect().top;
+  el.outerHTML = allMatchesHTML(pid);
+  const n = document.getElementById('pfAll'); if(!n) return;
+  softIn(n.querySelector('.pfm-body'));
+  if(y < 0) n.scrollIntoView({block:'start', behavior:'smooth'});
 }
 const TG_LINKED = {ids:null, at:0};
 async function loadTgLinked(force){
@@ -3493,34 +3530,32 @@ function renderTournamentCards(list){
   return list.map(t=>{
     const n = (t.registrations||[]).length;
     const fw = frWinner(t);
-    const champ = fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'Winner' : 'Result'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
+    const champ = t.status==='active' ? liveBoxHTML(t)
+      : fw ? `<div class="champ-box">${fw.idx>=0 ? frCrest(t, fw.idx, '36px') : ICON.cup.replace('width="36" height="36"','width="26" height="26"')}<div style="min-width:0"><small>${fw.idx>=0 ? 'Winner' : 'Result'}</small><b>${fw.idx>=0 ? esc(fw.name) : 'Level'} <span class="champ-score">${fw.score}</span></b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
       : t.champion ? `<div class="champ-box has-pic"><span class="champ-pic">${renderAvatar(STORE.players.find(p=>p.id===t.champion) || {name:playerName(t.champion)}, 44)}<i class="champ-pic-cup">${ic('trophy',12)}</i></span><div style="min-width:0"><small>Champion</small><b>${esc(playerName(t.champion))}</b>${t.completedAt?`<span class="champ-ended">Ended on ${fmtDate(t.completedAt)}</span>`:''}</div></div>`
       : `<div class="champ-box" style="background:var(--surface-2)"><span class="stat-icon tint-blue" style="width:36px;height:36px;border-radius:10px">${ICON.calendar}</span><div style="min-width:0"><small style="color:var(--muted)">${tDateInfo(t).label}</small><b style="font-size:18px">${tDateText(t)}</b></div></div>`;
     return `
-    <button type="button" class="t-card" onclick="navigate('tournament-detail','${t.id}')">
+    <button type="button" class="t-card st-${esc(t.status)}" onclick="navigate('tournament-detail','${t.id}')">
       ${tCardHead(t)}
       <div class="t-card-body">
         <div><div class="t-card-name">${esc(t.name)}</div><div class="t-card-meta">${tFormat(t)}${t.prize?.champion?` · Prize ${esc(t.prize.champion)}`:''}</div></div>
         ${champ}
-        <div class="t-card-foot"><span>${n} player${n===1?'':'s'}</span><b>View ${t.status==='completed'?'results':'tournament'}</b></div>
+        <div class="t-card-foot"><span>${n} player${n===1?'':'s'}</span><b>${t.status==='completed'?'View results':t.status==='active'?'Open tournament':'View tournament'}</b></div>
       </div>
     </button>`}).join('');
 }
 
 /* Card header: navy with a soft glow in the status colour and faint pitch lines; live tournaments show progress. */
 function tCardHead(t){
-  const fx = t.fixtures||[], ko = (t.knockoutBracket||[]).flat().filter(m=>m && !m.isBye && m.team1 && m.team2);
-  const total = fx.length + ko.length, played = fx.filter(f=>hasScore(f.score1)&&hasScore(f.score2)).length + ko.filter(m=>m.winner).length;
-  const stage = t.status==='active' ? (t.format==='single_elimination' || t.knockoutDrawn ? 'Knockout stage' : t.format==='league' ? 'League' : 'Group stage') : t.status==='open' ? 'Registration open' : t.status==='completed' ? 'Finished' : 'Draft';
+  const stage = t.status==='active' ? liveProgress(t).stage : '';
   return `<div class="t-card-head st-${esc(t.status)}">
     ${MC_OUTLINE('t-card-pitch tc-mc')}
     ${t.status==='active' ? '<i class="tc-beam l" aria-hidden="true"></i><i class="tc-beam r" aria-hidden="true"></i>' : ''}
     ${t.logo ? `<span class="tc-logo">${tournamentLogo(t, 76, 'on-color')}</span>` : `<span class="t-card-code">${esc(tCode(t))}</span>`}
     <div class="t-card-side">
       ${t.status==='active' ? `<span class="t-live"><i></i>Live</span>` : t.status==='completed' ? `<span class="badge badge-completed tc-done">${ic('circle-check',13)}Completed</span>` : statusBadge(t.status)}
-      ${t.status==='active' ? `<span class="t-card-stage">${stage}</span>` : ''}
+      ${t.status==='active' ? `<span class="t-card-stage">${esc(stage)}</span>` : ''}
     </div>
-    ${t.status==='active' && total ? `<div class="t-card-prog" title="${played} of ${total} matches played"><i style="width:${Math.round(played/total*100)}%"></i></div>` : ''}
   </div>`;
 }
 
@@ -3532,34 +3567,32 @@ function filterTournaments(status){
   const live = all.filter(t=>t.status==='active');
   const sec = (title, icon, list, cls='') => list.length ? `<h2 class="t-sec ${cls}">${ic(icon,16)}${title}<span>${list.length}</span></h2>${renderTournamentCards(list)}` : '';
   // All: what is being played now comes first, as wide cards; then open, then finished.
-  if(status==='all') grid.innerHTML = all.length ? (live.length ? `<h2 class="t-sec live"><i class="t-sec-dot"></i>Live now<span>${live.length}</span></h2>${live.map(liveCardHTML).join('')}` : '')
+  if(status==='all') grid.innerHTML = all.length ? (live.length ? `<h2 class="t-sec live"><i class="t-sec-dot"></i>Live now<span>${live.length}</span></h2>${renderTournamentCards(live)}` : '')
       + sec('Open for registration', 'user-plus', all.filter(t=>t.status==='open'))
       + sec('Finished', 'circle-check', all.filter(t=>t.status==='completed'))
       + (isAdmin() ? sec('Drafts', 'lock', all.filter(t=>t.status==='draft')) : '')
     : renderTournamentCards([]);
-  else if(status==='active') grid.innerHTML = live.length ? live.map(liveCardHTML).join('') : renderTournamentCards([]);
+  else if(status==='active') grid.innerHTML = renderTournamentCards(live);
   else grid.innerHTML = renderTournamentCards(all.filter(t=>t.status===status));
 }
-/* A live tournament: full-width card with stage, progress and the next deadline counting down. */
-function liveCardHTML(t){
+/* Progress of a live tournament: the stage being played, matches (or ties) done and the next deadline. */
+function liveProgress(t){
   const fx = t.fixtures||[], ko = (t.knockoutBracket||[]).flat().filter(m=>m && !m.isBye && m.team1 && m.team2);
   const inKo = t.format==='single_elimination' || (t.knockoutDrawn && (!fx.length || fx.every(fxDone) || groupLocked(t)));
   const [done, total] = inKo ? [ko.filter(m=>m.winner).length, ko.length] : [fx.filter(fxDone).length, fx.length];
-  const pct = total ? Math.round(done/total*100) : 0;
   const stage = inKo ? (currentKoRoundName(t) || 'Knockout stage') : t.format==='league' ? 'League' : 'Group stage';
   const dl = inKo ? t.rules?.roundDeadlines?.[currentKoRoundName(t)] : t.groupDeadline;
-  const n = (t.registrations||[]).length;
-  return `<button type="button" class="t-livecard" onclick="navigate('tournament-detail','${t.id}')">
-    <span class="tl-logo">${t.logo ? tournamentLogo(t, 64) : `<span class="tl-code">${esc(tCode(t))}</span>`}</span>
-    <span class="tl-main">
-      <span class="tl-top"><span class="t-live"><i></i>Live</span><span class="tl-stage">${esc(stage)}</span></span>
-      <b class="tl-name">${esc(t.name)}</b>
-      <span class="tl-meta">${esc(tFormat(t))} · ${n} player${n===1?'':'s'}</span>
-      ${total ? `<span class="tl-prog"><i style="width:${Math.max(2,pct)}%"></i></span>
-      <span class="tl-foot"><span><b>${done}</b> of ${total} ${inKo ? 'ties decided' : 'matches played'}</span>${dl ? `<span class="tl-dl">${ic('clock',14)}${esc(fmtShort(dl))} · ${cdInline(dl)}</span>` : ''}</span>` : ''}
-    </span>
-    <span class="tl-go" aria-hidden="true">${ic('chevron-right',22)}</span>
-  </button>`;
+  return {inKo, done, total, pct: total ? Math.round(done/total*100) : 0, stage, dl};
+}
+/* The body box of a live card: same place and shape as the champion box on finished cards. */
+function liveBoxHTML(t){
+  const lp = liveProgress(t);
+  if(!lp.total) return `<div class="champ-box live-box"><div class="lb-row"><b>${esc(lp.stage)}</b></div></div>`;
+  return `<div class="champ-box live-box">
+    <div class="lb-row"><span><b>${lp.done}</b> of ${lp.total} ${lp.inKo ? 'ties decided' : 'matches played'}</span><em>${lp.pct}%</em></div>
+    <span class="lb-bar"><i style="width:${Math.max(2, lp.pct)}%"></i></span>
+    ${lp.dl ? `<span class="lb-dl">${ic('clock',14)}<span>Deadline ${esc(fmtShort(lp.dl))}</span>${cdInline(lp.dl)}</span>` : ''}
+  </div>`;
 }
 function currentKoRoundName(t){ const r = (t.knockoutBracket||[]).find(r=>r.some(m=>m && !m.isBye && m.team1 && m.team2 && !m.winner)); return r?.[0]?.round || '' }
 
@@ -5231,27 +5264,72 @@ function qsMatches(t){
     .sort((a,b)=> qsFilter==='done' ? String(b.f.scoredAt||'').localeCompare(String(a.f.scoredAt||'')) || a.i-b.i : a.i-b.i)
     .map(x=>x.f);
 }
+/* One match. To play: − / + steppers (the number can also be typed). Played: a scoreboard; Edit opens the steppers. */
+function qsStepper(t, f, n, p, v, done){
+  return `<span class="qs-step">
+      <button type="button" class="qs-pm" tabindex="-1" aria-label="One goal less for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},-1)">${ic('minus',20)}</button>
+      <input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" oninput="qsDirty('${t.id}','${f.id}')" onfocus="this.select()" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">
+      <button type="button" class="qs-pm plus" tabindex="-1" aria-label="One goal more for ${esc(p.name)}" onclick="qsBump('${t.id}','${f.id}',${n},1)">${ic('plus',20)}</button>
+    </span>`;
+}
 function qsCard(t, f, locked){
   const p1 = STORE.players.find(p=>p.id===f.team1)||{name:'Unknown player'}, p2 = STORE.players.find(p=>p.id===f.team2)||{name:'Unknown player'};
-  const done = fxDone(f), fixed = locked || !!f.forfeit;
+  const done = fxDone(f), fixed = locked || !!f.forfeit, real = done && !f.autoDraw;
   const win = n => done && (n===1 ? f.score1>f.score2 : f.score2>f.score1);
-  const side = (p, n, v) => `<div class="qs-side ${win(n)?'win':''}">
-      <span class="qs-who">${renderAvatar(p,34)}<b>${esc(p.name)}</b></span>
-      ${fixed ? `<span class="qs-fixed">${hasScore(v)?v:'–'}</span>` : `<input class="qs-in" id="qs${n}_${f.id}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" enterkeyhint="${n===1?'next':'done'}" value="${done?v:''}" placeholder="–" aria-label="${esc(p.name)} goals" ${done && !f.autoDraw ? 'readonly tabindex="-1"' : ''} oninput="qsDirty('${t.id}','${f.id}')" onkeydown="qsKey(event,'${t.id}','${f.id}',${n})">`}
-    </div>`;
+  const where = t.format==='league' ? `Matchday ${f.matchday||'–'}` : `Group ${esc(f.group)} · Matchday ${f.matchday||'–'}`;
   const tag = f.forfeit ? '<span class="badge badge-ff">Forfeit</span>' : f.autoDraw ? '<span class="badge badge-np">Not played · 0 pts</span>' : done && f.scoredAt ? `<span class="qs-when">${esc(whenText(f.scoredAt))}</span>` : '';
-  return `<article class="qs-card ${done?'is-done':''}" id="qsc_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
-      <header class="qs-head"><span>${t.format==='league' ? `Matchday ${f.matchday||'–'}` : `Group ${esc(f.group)} · Matchday ${f.matchday||'–'}`}</span>${tag}</header>
-      <div class="qs-sides">${side(p1,1,f.score1)}${side(p2,2,f.score2)}</div>
-      ${fixed ? (f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : '') : done && !f.autoDraw ? `<footer class="qs-foot">
-        <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
-        <span class="qs-view"><button type="button" class="btn btn-ghost btn-sm" onclick="clearFixtureResult('${t.id}','${f.id}')">Clear</button><button type="button" class="btn btn-secondary btn-sm" onclick="qsEdit('${f.id}', true)">${ic('square-pen',15)}<span>Edit score</span></button></span>
-        <span class="qs-editing"><button type="button" class="btn btn-ghost btn-sm" onclick="qsEdit('${f.id}', false)">Cancel</button><button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save change</span></button></span>
-      </footer>` : `<footer class="qs-foot">
+  const who = (p, n) => `<span class="qs-who">${renderAvatar(p,34)}<b>${esc(p.name)}</b></span>`;
+  // Saved result: scoreboard, read-only until Edit.
+  const board = `<div class="qs-board">
+      <span class="qs-bp ${win(1)?'win':''}">${renderAvatar(p1,32)}<b>${esc(p1.name)}</b></span>
+      <span class="qs-bs"><b class="${win(1)?'win':''}">${hasScore(f.score1)?f.score1:'–'}</b><i>–</i><b class="${win(2)?'win':''}">${hasScore(f.score2)?f.score2:'–'}</b></span>
+      <span class="qs-bp r ${win(2)?'win':''}"><b>${esc(p2.name)}</b>${renderAvatar(p2,32)}</span>
+    </div>`;
+  const editor = `<div class="qs-sides">
+      <div class="qs-side ${win(1)?'win':''}">${who(p1,1)}${qsStepper(t, f, 1, p1, f.score1, done)}</div>
+      <div class="qs-side ${win(2)?'win':''}">${who(p2,2)}${qsStepper(t, f, 2, p2, f.score2, done)}</div>
+    </div>`;
+  if(fixed) return `<article class="qs-card is-done" id="qsc_${f.id}">
+      <header class="qs-head"><span>${where}</span>${tag}</header>
+      ${board}
+      ${f.forfeit ? '<p class="qs-note">Undo the forfeit in the Players tab to change it.</p>' : ''}
+    </article>`;
+  if(real) return `<article class="qs-card is-done" id="qsc_${f.id}" aria-label="${esc(p1.name)} ${f.score1}–${f.score2} ${esc(p2.name)}">
+      <header class="qs-head"><span>${where}</span>${tag}</header>
+      <div class="qs-viewpart">
+        ${board}
+        <button type="button" class="qs-editbtn" onclick="qsEdit('${f.id}', true)">${ic('square-pen',16)}<span>Edit</span></button>
+      </div>
+      <div class="qs-editpart">
+        <p class="qs-was">Saved result <b>${f.score1}–${f.score2}</b>. Change it with − and +, then Save change.</p>
+        ${editor}
+        <footer class="qs-foot">
+          <button type="button" class="btn btn-ghost btn-sm qs-clear" onclick="clearFixtureResult('${t.id}','${f.id}')">${ic('trash-2',15)}<span>Clear result</span></button>
+          <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="qsEdit('${f.id}', false)">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save change</span></button>
+        </footer>
+      </div>
+    </article>`;
+  return `<article class="qs-card" id="qsc_${f.id}" aria-label="${esc(p1.name)} against ${esc(p2.name)}">
+      <header class="qs-head"><span>${where}</span>${tag}</header>
+      ${editor}
+      <footer class="qs-foot">
         <span class="qs-msg" id="qsm_${f.id}" role="status"></span>
         <button type="button" class="btn btn-primary btn-sm qs-save" id="qsb_${f.id}" onclick="qsSave('${t.id}','${f.id}')" disabled>${ic('check',16)}<span>Save result</span></button>
-      </footer>`}
+      </footer>
     </article>`;
+}
+/* − / +: the first tap on an empty match sets both sides to 0, so 1–0 is a single tap. */
+function qsBump(tid, fid, n, d){
+  const a = document.getElementById('qs1_'+fid), b = document.getElementById('qs2_'+fid); if(!a || !b) return;
+  if(a.value==='' && b.value===''){ a.value = 0; b.value = 0 }
+  const el = n===1 ? a : b, other = n===1 ? b : a;
+  if(other.value==='') other.value = 0;
+  const cur = parseInt(el.value, 10);
+  el.value = Math.max(0, Math.min(99, (Number.isFinite(cur) ? cur : 0) + d));
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  qsDirty(tid, fid);
 }
 function qsListHTML(t){
   const locked = groupLocked(t), list = qsMatches(t), shown = list.slice(0, qsLimit);
@@ -5344,15 +5422,15 @@ function renderKoScores(t){
     <div id="qsList">${kqListHTML(t)}</div>
   </section>`;
 }
-/* A saved result is read-only until Edit score; Cancel puts the saved score back. */
+/* A saved result shows as a scoreboard until Edit; Cancel puts the saved score back. */
 function qsEdit(fid, on){
   const card = document.getElementById('qsc_'+fid); if(!card) return;
   card.classList.toggle('editing', on);
   const t = STORE.tournaments.find(x=>(x.fixtures||[]).some(y=>y.id===fid)), f = t?.fixtures.find(y=>y.id===fid);
-  [1,2].forEach(n=>{ const i = document.getElementById(`qs${n}_${fid}`); if(!i) return;
-    if(on){ i.removeAttribute('readonly'); i.removeAttribute('tabindex') } else { i.setAttribute('readonly',''); i.setAttribute('tabindex','-1'); if(f) i.value = n===1 ? f.score1 : f.score2 } });
+  if(f) [1,2].forEach(n=>{ const i = document.getElementById(`qs${n}_${fid}`); if(i) i.value = n===1 ? f.score1 : f.score2 });
   const b = document.getElementById('qsb_'+fid); if(b) b.disabled = true;
-  if(on){ const a = document.getElementById('qs1_'+fid); a?.focus(); a?.select() }
+  const m = document.getElementById('qsm_'+fid); if(m) m.textContent = '';
+  if(on) card.scrollIntoView({block:'nearest', behavior:'smooth'});
 }
 function qsRead(fid){ return [readScore('qs1_'+fid), readScore('qs2_'+fid)] }
 function qsDirty(tid, fid){
