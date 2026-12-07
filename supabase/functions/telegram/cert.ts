@@ -70,8 +70,12 @@ export async function certificatePdf(o: { player: string; tournament: string; da
   page.drawRectangle({ x: M, y: H - M - bandH - 4, width: W - 2 * M, height: 4, color: BLUE });
   const icon = await embedImage(doc, o.appIconUrl);
   const bandMid = H - M - bandH / 2;
-  if (icon) page.drawImage(icon, { x: M + 26, y: bandMid - 24, width: 48, height: 48 });
-  const tx = M + (icon ? 90 : 26);
+  // MG logo, with a thin light edge so it stands out on the navy band.
+  if (icon) {
+    page.drawRectangle({ x: M + 25, y: bandMid - 27, width: 54, height: 54, borderColor: SOFT, borderWidth: 1, borderOpacity: 0.5 });
+    page.drawImage(icon, { x: M + 28, y: bandMid - 24, width: 48, height: 48 });
+  }
+  const tx = M + (icon ? 96 : 26);
   page.drawText("MG EFOOTBALL", { x: tx, y: bandMid + 2, size: 22, font: fDisplay, color: WHITE });
   spaced(page, "MILANDHOO COMMUNITY", fBold, 9, tx, bandMid - 16, SOFT, 2);
 
@@ -124,8 +128,13 @@ export async function certificatePdf(o: { player: string; tournament: string; da
     centered(page, o.detail, fBody, 11.5, y, MUTED);
   }
 
-  // footer: issued (left), Team MG (right)
+  // footer: issued (left), MG logo seal (centre), Team MG (right)
   const fy = M + 46;
+  if (icon) {
+    const sz = 46;
+    page.drawRectangle({ x: W / 2 - sz / 2 - 4, y: fy - 26, width: sz + 8, height: sz + 8, color: WHITE, borderColor: LINE, borderWidth: 1 });
+    page.drawImage(icon, { x: W / 2 - sz / 2, y: fy - 22, width: sz, height: sz });
+  }
   page.drawRectangle({ x: M + 60, y: fy + 16, width: 170, height: 0.8, color: LINE });
   page.drawText(o.issued, { x: M + 60, y: fy, size: 12, font: fBold, color: INK });
   spaced(page, "DATE ISSUED", fBold, 8, M + 60, fy - 16, MUTED, 1.5);

@@ -634,7 +634,7 @@ Deno.serve(async (req) => {
           dates: [startD, short(new Date().toISOString())].filter(Boolean).join(" – ") + (t.game ? ` · ${t.game}` : ""),
           detail: "", issued: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TZ }),
           logoUrl: typeof t.logo === "string" && t.logo.startsWith("http") ? t.logo : undefined,
-          appIconUrl: `${URL_}/functions/v1/app-icon?s=192`,
+          appIconUrl: `${URL_}/functions/v1/app-icon?s=512`,
           reached: stage,
           stats: [
             { label: "Played", value: String(r.p) }, { label: "Won", value: String(r.w) }, { label: "Drawn", value: String(r.d) },
@@ -688,7 +688,7 @@ Deno.serve(async (req) => {
         detail: `Group stage${nGroups ? ` · ${nGroups} groups` : ""} · ${(t.registrations || []).length} players`,
         issued: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TZ }),
         logoUrl: typeof t.logo === "string" && t.logo.startsWith("http") ? t.logo : undefined,
-        appIconUrl: `${URL_}/functions/v1/app-icon?s=192`,
+        appIconUrl: `${URL_}/functions/v1/app-icon?s=512`,
       });
       const fileName = (pid: string) => `Certificate_${String(nm[pid] || "Player").replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
       const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
