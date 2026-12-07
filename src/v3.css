@@ -741,12 +741,28 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .tp-side{display:flex;flex-direction:column;align-items:flex-end;min-width:44px;line-height:1}
 .app .tp-side b{font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--ink)}
 .app .tp-side small{font-size:11px;font-weight:600;color:var(--muted);margin-top:3px}
-/* League table on phones and tablets: MG titles won as a gold badge under the name */
+/* League table: MG titles as a small gold trophy and number right after the name */
+@media(min-width:761px){ #main .lb-table td.l .who .who-t{display:none !important} }
+@media(max-width:760px){ #main .lb-table td.l .who .who-t{display:inline-flex !important;flex:none;align-items:center;gap:2px;height:20px;padding:0 6px 0 5px;border-radius:6px;font-size:12px;font-weight:800;line-height:1;
+  background:var(--gold-tint);color:var(--gold-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent)} }
+#main .lb-table td.l .who .who-n{flex:0 1 auto}
+.app .lb-note{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--gold-ink)}
+.app .lb-note svg{flex:none;margin-top:1px}
+@media(max-width:760px){ #main .lb-table td.l .who .who-n{max-width:100%} }
+#main .lb-table td.l .who{display:flex !important;align-items:center;gap:8px;flex-wrap:nowrap}
+#main .lb-table td.l .who .who-n{white-space:nowrap !important;overflow-wrap:normal !important;word-break:normal !important;flex:0 1 auto;min-width:0}
+@media(max-width:400px){ #main .lb-table td.l .who .who-n{white-space:normal !important} #main .lb-table td.l .who{gap:6px} }
+/* Phones: the titles sit as a small gold badge on the photo, so names keep one line */
 @media(max-width:760px){
-  #main .lb-table td.l .who{display:grid !important;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:3px;align-items:center}
-  #main .lb-table td.l .who > .player-avatar{grid-row:1 / 3}
-  #main .lb-table td.l .who .who-n{grid-column:2}
-  #main .lb-table td.l .who .who-t{display:inline-flex !important;grid-column:2;justify-self:start;height:20px;padding:0 8px 0 6px;gap:3px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;
-    background:linear-gradient(180deg,#FFE38A,#F5C542);color:#3A2E0C;box-shadow:inset 0 0 0 1px rgba(180,130,0,.3)}
-  #main .lb-table td.l .who:not(:has(.who-t)) > .player-avatar{grid-row:1}
+  #main .lb-table td.l .who{position:relative}
+  #main .lb-table td.l .who .who-t{position:absolute;left:14px;bottom:-7px;height:17px;padding:0 4px 0 3px;gap:1px;border-radius:999px;font-size:10.5px;
+    background:linear-gradient(180deg,#FFE38A,#F5C542);color:#3A2E0C;box-shadow:0 0 0 2px var(--surface)}
+  #main .lb-table td.l .who .who-t svg{width:10px;height:10px}
+  #main .lb-table td.l .who .who-n{white-space:nowrap !important}
+  #main .lb-table tbody tr.top td.l .who .who-t{box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-tint) 45%,var(--surface))}
+}
+@media(max-width:760px){
+  #main .lb-table td.l{padding-right:8px !important}
+  #main .lb-table td.l .who .who-n{white-space:normal !important;overflow-wrap:normal !important;line-height:1.2}
+  #main .lb-table th:nth-child(3), #main .lb-table td:nth-child(3){padding-left:2px}
 }
