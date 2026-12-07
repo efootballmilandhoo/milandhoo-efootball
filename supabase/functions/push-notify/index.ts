@@ -153,7 +153,15 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   if (n.status === "active" && !n.friendly) {
     const drew = (!o.groupsDrawn && n.groupsDrawn) || (!o.knockoutDrawn && n.knockoutDrawn) || (o.status !== "active" && (n.groupsDrawn || n.knockoutDrawn));
     if (drew) telegramLater({ action: "auto", tid: id });
-    else if (n.knockoutDrawn && o.knockoutDrawn) {
+    // Knockout draw made after a group stage: everyone not through gets a certificate of participation,
+    // one call per player (each PDF is CPU-heavy), one after another.
+    if (!o.knockoutDrawn && n.knockoutDrawn && (n.groupData || []).length) {
+      const q = new Set<string>();
+      ((n.knockoutBracket || [])[0] || []).forEach((m: Obj) => { if (m?.team1) q.add(m.team1); if (m?.team2) q.add(m.team2); });
+      const out = (n.registrations || []).map((r: Obj) => r.playerId).filter((p: string) => p && !q.has(p) && !String(p).startsWith("gx-"));
+      if (q.size && out.length) EdgeRuntime.waitUntil((async () => { for (const pid of out) await telegram({ action: "eliminated", tid: id, pids: [pid] }); })());
+    }
+    if (!drew && n.knockoutDrawn && o.knockoutDrawn) {
       const before = new Map(((o.knockoutBracket || []).flat()).map((m: Obj) => [m.id, m]));
       const pids: string[] = [];
       ((n.knockoutBracket || []).flat()).forEach((m: Obj) => {

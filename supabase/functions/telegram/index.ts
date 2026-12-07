@@ -612,10 +612,15 @@ Deno.serve(async (req) => {
       return json(await sendTournament(t, (pid) => (map.has(pid) ? koRemindText(t, map.get(pid)!, pid, nm) : null), [...map.keys()]));
     }
     if (body.action === "eliminated") {
-      // Certificate of participation with tournament stats for players knocked out of the knockout stage.
-      // body.pids: who to send to; without it, everyone already eliminated. cert_log makes it once per player.
+      // Certificate of participation with tournament stats for every player who is out: knocked out in any
+      // knockout round, or (once the knockout draw is made) not through from the group stage.
+      // body.pids: who to send to; without it, everyone already out. cert_log makes it once per player.
       const nm = await names();
       const losers = new Set<string>(knockedOut(t));
+      if (t.knockoutDrawn && koFirstRound(t).length && (t.groupData || []).length) {
+        const q = koQualifiers(t);
+        (t.registrations || []).forEach((r: Obj) => { if (!q.has(r.playerId)) losers.add(r.playerId); });
+      }
       const targets: string[] = (Array.isArray(body.pids) ? body.pids : [...losers]).filter((p: string) => losers.has(p));
       const { data: done } = await sb.from("cert_log").select("pid").eq("tid", t.id);
       const already = new Set((done || []).map((r: Obj) => r.pid));
@@ -630,8 +635,9 @@ Deno.serve(async (req) => {
           detail: "", issued: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TZ }),
           logoUrl: typeof t.logo === "string" && t.logo.startsWith("http") ? t.logo : undefined,
           appIconUrl: `${URL_}/functions/v1/app-icon?s=192`,
+          reached: stage,
           stats: [
-            { label: "Reached", value: stage }, { label: "Played", value: String(r.p) }, { label: "Won", value: String(r.w) }, { label: "Drawn", value: String(r.d) },
+            { label: "Played", value: String(r.p) }, { label: "Won", value: String(r.w) }, { label: "Drawn", value: String(r.d) },
             { label: "Lost", value: String(r.l) }, { label: "Goals for", value: String(r.gf) }, { label: "Goals against", value: String(r.ga) },
           ],
         }); };
@@ -644,16 +650,18 @@ Deno.serve(async (req) => {
       }
       let sent = 0, failed = 0;
       // One certificate per call keeps within the server's CPU budget; callers send one pid at a time.
-      for (const pid of todo.slice(0, 1)) {
+      for (const pid of todo.filter((p) => links.has(p)).slice(0, 1)) {
         const chat = links.get(pid); if (!chat) continue;
         const r = playerRecord(t, pid), stage = stageReached(t, pid);
         const pdf = await make(pid);
         const fd = new FormData();
         fd.append("chat_id", String(chat));
         fd.append("caption", [
-          `🎖️ <b>Thanks for playing, ${esc(nm[pid] || "player")}!</b>`, esc(t.name), "",
-          `${/place$/.test(stage) ? "Finished" : "Reached"}: <b>${esc(stage)}</b>`,
+          `🎖️ <b>Thank you for participating, ${esc(nm[pid] || "player")}!</b>`, esc(t.name), "",
+          `${/place$/.test(stage) ? "Finished" : "Stage reached"}: <b>${esc(stage)}</b>`,
           `Record: ${r.w}W ${r.d}D ${r.l}L`, "",
+          "Here is your certificate of participation.",
+          "Good luck in the next tournament!", "",
           "— Team MG", "", MORE,
         ].join("\n"));
         fd.append("parse_mode", "HTML");
@@ -702,7 +710,7 @@ Deno.serve(async (req) => {
         if (already.has(pid)) { skipped++; continue; }
         const fd = new FormData();
         fd.append("chat_id", String(chat));
-        fd.append("caption", `🎖️ <b>Thanks for playing, ${esc(nm[pid] || "player")}!</b>\n${esc(t.name)}\n\nSee you in the next one.\n— Team MG\n\n${MORE}`);
+        fd.append("caption", `🎖️ <b>Thank you for participating, ${esc(nm[pid] || "player")}!</b>\n${esc(t.name)}\n\nHere is your certificate of participation.\nGood luck in the next tournament!\n\n— Team MG\n\n${MORE}`);
         fd.append("parse_mode", "HTML");
         fd.append("document", new Blob([await make(pid)], { type: "application/pdf" }), fileName(pid));
         const r = await fetch(`https://api.telegram.org/bot${s.telegram_token}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => ({ ok: false }));

@@ -48,7 +48,7 @@ function centered(page: PDFPage, text: string, font: PDFFont, size: number, y: n
 // Largest size (<= max) at which the text fits the width.
 const fit = (font: PDFFont, text: string, max: number, width: number) => { let s = max; while (s > 10 && font.widthOfTextAtSize(text, s) > width) s -= 1; return s; };
 
-export async function certificatePdf(o: { player: string; tournament: string; dates: string; detail: string; issued: string; logoUrl?: string; appIconUrl: string; stats?: { label: string; value: string }[] }): Promise<Uint8Array> {
+export async function certificatePdf(o: { player: string; tournament: string; dates: string; detail: string; issued: string; logoUrl?: string; appIconUrl: string; reached?: string; stats?: { label: string; value: string }[] }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const [displayB, bodyR, bodyB] = await Promise.all([FONT.display, FONT.body, FONT.bold].map((u) => fetchBytes(u)));
@@ -97,6 +97,15 @@ export async function certificatePdf(o: { player: string; tournament: string; da
   centered(page, o.tournament, fBold, tSize, y, INK);
   y -= st ? 20 : 24;
   centered(page, o.dates, fBody, 11.5, y, MUTED);
+  if (o.reached) {
+    // The stage the player reached, in the accent colour, between the dates and the stats.
+    y -= 28;
+    const lab = "STAGE REACHED", val = o.reached.toUpperCase(), ls = 9.5, vs = 15, gap = 10;
+    const lw = spacedWidth(lab, fBold, ls, 1.6), vw = spacedWidth(val, fBold, vs, 1);
+    const x0 = (W - (lw + gap + vw)) / 2;
+    spaced(page, lab, fBold, ls, x0, y + 2, MUTED, 1.6);
+    spaced(page, val, fBold, vs, x0 + lw + gap, y, BLUE, 1);
+  }
   if (st) {
     // tournament stats: a row of equal boxes
     const n = st.length, gap = 8, bw = Math.min(96, (W - 2 * M - 120 - gap * (n - 1)) / n), bh = 46;
