@@ -6,16 +6,16 @@
 // - Organisers from the app (signed-in session): {action:"texts"|"send", tid} and {action:"info"}.
 // - push-notify (header x-hook-secret): {action:"auto", tid} after a draw, {action:"remind", tid, round?, clock}.
 //   The group-stage reminder (sent automatically at 18:00 on deadline day) lists each player's unplayed matches
-//   and the deadline rules. Players can also send /deadline; organisers can send it from the app.
+//   in a list that copies with one tap. Players can also send /matchesleft; organisers can send it from the app.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { certificatePdf } from "./cert.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const APP = "https://milandhoo-efootball.vercel.app";
 const TZ = "Indian/Maldives";
 const LOCAL_OFFSET = "+05:00";
 const BOT = "MGefootballbot";
+const MORE = "ℹ️ More details in the MG app.";
 
 type Obj = Record<string, any>;
 const has = (v: unknown) => v !== null && v !== undefined && v !== "";
@@ -64,28 +64,8 @@ function when(v: unknown): string {
 /* Local calendar helpers (Maldives time). */
 const localDay = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ }); // YYYY-MM-DD
 const localAt = (day: string, hhmm: string) => Date.parse(`${day}T${hhmm}:00${LOCAL_OFFSET}`);
-const dayName = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
-/* Players must report an opponent who won't play before 23:30 on deadline day (or by the deadline, if that is earlier). */
-function reportCutoff(dl: number): number { const c = localAt(localDay(dl), "23:30"); return Math.min(c, dl); }
 
-/* The group-stage deadline rules, written the same way in every reminder. */
-function deadlineRules(t: Obj, html = true, now = Date.now()): string[] {
-  const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
-  const dl = deadlineMs(t.groupDeadline);
-  if (!Number.isFinite(dl)) return [];
-  const cut = reportCutoff(dl);
-  const cutText = cut < dl ? `before 23:30 on ${dayName(dl)}` : `before the deadline (${when(t.groupDeadline)})`;
-  return [
-    html ? "📌 <b>Rules</b>" : "📌 Rules",
-    `• Any match not played by the deadline is counted as ${b("0–0 with no points")} for either player.`,
-    now < cut
-      ? `• If your opponent doesn't play your match, ${b("inform an admin " + cutText)}. ${b("Reports after that won't be accepted.")}`
-      : `• ${b("Reports of an opponent not playing are closed")} since ${b(new Date(cut).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ }))}.`,
-    `• A player who avoids a match on purpose gets a ${b("3–0 loss")}: ${b("the win goes to their opponent")}.`,
-  ];
-}
-
-/* Group-stage deadline reminder for one player: their unplayed matches and the rules. */
+/* Matches left before the group deadline: short, with every unplayed match in one block that copies with a tap. */
 function deadlineText(t: Obj, pid: string, nm: Record<string, string>, kind: string, html = true): string | null {
   if (t.status !== "active" || t.format === "single_elimination" || t.deadlineProcessed) return null;
   const dl = deadlineMs(t.groupDeadline), now = Date.now();
@@ -95,59 +75,21 @@ function deadlineText(t: Obj, pid: string, nm: Record<string, string>, kind: str
     .sort((a: Obj, c: Obj) => (a.matchday || 0) - (c.matchday || 0));
   if (!left.length) return null;
   const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
-  const e = (s: unknown) => (html ? esc(s) : String(s ?? ""));
-  const stage = isLeague ? "League" : "Group stage";
-  const lines = [`⏰ ${b("Reminder!")}`, "", `🏆 ${b(t.name || "Tournament")}`, `📅 ${e(stage)} deadline: ${b(when(t.groupDeadline))}`, ""];
-  lines.push(`${nm[pid] ? b(nm[pid]) + ", you" : "You"} have ${b(`${left.length} match${left.length > 1 ? "es" : ""} left to play`)}:`);
-  left.forEach((f: Obj, i: number) => {
-    const opp = f.team1 === pid ? f.team2 : f.team1;
-    lines.push(`${i + 1}. vs ${b(nm[opp] || "TBD")}${!isLeague && f.group ? `  (Group ${e(f.group)})` : ""}`);
-  });
-  lines.push("", ...deadlineRules(t, html, now), "", `Table and results: ${APP}/#t=${t.id}`);
-  return lines.join("\n");
+  const me = nm[pid] || "You";
+  const list = left.map((f: Obj) => `${me} vs ${nm[f.team1 === pid ? f.team2 : f.team1] || "TBD"}`).join("\n");
+  return [
+    `⏰ ${b(t.name || "Tournament")}`,
+    `Deadline: ${b(when(t.groupDeadline))}`,
+    "",
+    `${b(`${left.length} match${left.length > 1 ? "es" : ""} left`)} (tap to copy):`,
+    html ? `<pre>${esc(list)}</pre>` : list,
+    "Unplayed matches count as 0–0 with no points.",
+    "",
+    MORE,
+  ].join("\n");
 }
 
-/* ---- Knockout briefing: rules + match settings for qualifiers, a thank-you for everyone else ---- */
-const MATCH_LABELS: [string, string, (v: string) => string][] = [
-  ["time", "Match time", (v) => `${v} minutes`],
-  ["extra", "Extra time", (v) => v],
-  ["pens", "Penalties", (v) => v],
-  ["subs", "Substitutions", (v) => v],
-  ["windows", "Sub pauses", (v) => v],
-  ["condition", "Player condition", (v) => v],
-  ["injuries", "Injuries", (v) => v],
-  ["tiebreak", "When level on aggregate", (v) => (v === "PENS" ? "Straight to penalties" : "Tie-breaker match")],
-];
-function settingsLines(m: Obj | undefined, html: boolean): string[] {
-  const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
-  if (!m) return [];
-  return MATCH_LABELS.filter(([k]) => has(m[k])).map(([k, l, f]) => `• ${l}: ${b(f(String(m[k])))}`);
-}
-/* Rules are stored with {placeholders} that follow the tournament's settings (same wording as the app). */
-function fmtDT(v: unknown): string {
-  const ms = deadlineMs(v);
-  if (!Number.isFinite(ms)) return "the deadline";
-  const d = new Date(ms);
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: TZ }) + " · " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-}
-function koPairingText(q: unknown): string {
-  return q === 4 ? "1st vs 4th and 2nd vs 3rd" : q === 2 ? "group winners vs runners-up" : q === 1 ? "group winners against each other" : "higher-placed players face lower-placed players";
-}
-function fillRules(t: Obj, text: unknown): string {
-  const set = t.groupsSetAtStart || t.groupsDrawn;
-  const fin = t.rules?.roundDeadlines?.Final;
-  return String(text || "").split("\n").map((line) => {
-    if (/\{(groups|qualify)\}/.test(line) && !set) return "The number of groups and the players who qualify from each group will be announced when registration closes.";
-    return line.replace(/\{groups\}/g, String(t.groups ?? "")).replace(/\{qualify\}/g, String(t.qualifyPerGroup ?? ""))
-      .replace(/\{groupDeadline\}/g, has(t.groupDeadline) ? fmtDT(t.groupDeadline) : "the deadline")
-      .replace(/\{finalDeadline\}/g, has(fin) ? fmtDT(fin) : "the deadline")
-      .replace(/\{koPairing\}/g, set ? koPairingText(t.qualifyPerGroup) : "set when the groups are drawn")
-      .replace(/\{\w+\}/g, "");
-  }).join("\n");
-}
-function ruleLines(txt: unknown): string[] {
-  return String(txt || "").split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => `• ${esc(x)}`);
-}
+/* ---- Knockout briefing for qualifiers, a thank-you for everyone else ---- */
 function koFirstRound(t: Obj): Obj[] { return ((t.knockoutBracket || [])[0] || []).filter((m: Obj) => m && !m.isBye); }
 function koQualifiers(t: Obj): Set<string> {
   const s = new Set<string>();
@@ -156,39 +98,23 @@ function koQualifiers(t: Obj): Set<string> {
 }
 function koBriefText(t: Obj, pid: string, nm: Record<string, string>, html = true): string | null {
   const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
-  const r = t.rules || {};
   const first = koFirstRound(t);
   const tie = first.find((m: Obj) => m.team1 === pid || m.team2 === pid);
   const round = first[0]?.round || "Knockout stage";
-  const lines = [`🏆 ${b(t.name || "Tournament")}`, `🎉 ${b("Congratulations, " + (nm[pid] || "you're through") + "!")} You're in the ${b(round)}.`, ""];
+  const lines = [`🎉 ${b("You're through to the " + round + "!")}`, b(t.name || "Tournament"), ""];
   if (tie) {
     const opp = tie.team1 === pid ? tie.team2 : tie.team1;
-    lines.push(`Your opponent: ${b(nm[opp] || "TBD")}`);
-    const dl = r.roundDeadlines?.[round];
-    if (dl) lines.push(`⏰ ${esc(round)} deadline: ${b(when(dl))}`);
+    lines.push(`Opponent: ${b(nm[opp] || "TBD")}`);
+    const dl = t.rules?.roundDeadlines?.[round];
+    if (dl) lines.push(`Deadline: ${b(when(dl))}`);
     lines.push("");
   }
-  const ko = ruleLines(fillRules(t, r.koRules)), kos = settingsLines(r.koMatch, html);
-  if (ko.length) lines.push(html ? "📋 <b>Knockout stage rules</b>" : "📋 Knockout stage rules", ...ko, "");
-  if (kos.length) lines.push(html ? "⚙️ <b>Knockout match settings</b>" : "⚙️ Knockout match settings", ...kos, "");
-  const tb = ruleLines(fillRules(t, r.tbRules)), tbs = settingsLines(r.tbMatch, html);
-  if (tb.length) lines.push(html ? "⚖️ <b>Tie-breaker rules</b>" : "⚖️ Tie-breaker rules", ...tb, "");
-  if (tbs.length) lines.push(html ? "⚙️ <b>Tie-breaker match settings</b>" : "⚙️ Tie-breaker match settings", ...tbs, "");
-  lines.push(`Good luck! Bracket and results: ${APP}/#t=${t.id}`);
+  lines.push("Good luck!", "", "ℹ️ Rules and match settings are in the MG app.");
   return lines.join("\n");
 }
 function thanksText(t: Obj, pid: string, nm: Record<string, string>, html = true): string {
   const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
-  const round = koFirstRound(t)[0]?.round || "knockout stage";
-  return [
-    `🙏 ${b("Thank you for taking part, " + (nm[pid] || "player") + "!")}`,
-    "",
-    `You didn't make it to the ${esc(round)} of ${b(t.name || "the tournament")} this time, but thank you for playing and being part of it.`,
-    "",
-    "We hope to see you in the next tournament as well. More great news and opportunities are coming!",
-    "",
-    b("— From Team MG"),
-  ].join("\n");
+  return [`🙏 ${b("Thanks for playing, " + (nm[pid] || "player") + "!")}`, "", `You didn't make the knockouts of ${b(t.name || "the tournament")} this time. See you in the next one!`, "", "— Team MG"].join("\n");
 }
 
 /* ---- Knockout helpers ---- */
@@ -261,32 +187,29 @@ function koRemindText(t: Obj, m: Obj, pid: string, nm: Record<string, string>): 
   const raw = kf === "2leg" ? [[m.score1, m.score2], [m.leg2Score1, m.leg2Score2]] : kf === "bo3" ? (m.games || [{}, {}, {}]).map((g: Obj) => [g?.a, g?.b]) : [[m.score1, m.score2]];
   const legs = labels.map((l, i) => { const x = raw[i] || []; return has(x[0]) && has(x[1]) ? `• ${l}: ${b(`${me1 ? x[0] : x[1]}–${me1 ? x[1] : x[0]}`)} ✅` : `• ${l}: ${b("not played yet")}`; });
   return [
-    `⏰ ${b("Reminder!")}`, "",
-    `🏆 ${b(t.name || "Tournament")}`,
-    `${esc(round)} · your tie vs ${b(nm[opp] || "TBD")}`,
-    dl ? `📅 Deadline: ${b((today ? "TONIGHT · " : "") + when(dl))}` : "", "",
+    `⏰ ${b(t.name || "Tournament")}`,
+    `${esc(round)} vs ${b(nm[opp] || "TBD")}`,
+    dl ? `Deadline: ${b((today ? "Tonight, " : "") + when(dl))}` : "", "",
     ...legs, "",
-    `Please finish your tie ${b("before the deadline")} and post the full-time screenshots in the knockout screenshots topic.`,
-    "", `Bracket: ${APP}/#t=${t.id}`,
+    "Finish your tie before the deadline.",
+    "", MORE,
   ].filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n");
 }
 
 const COMMANDS = [
   { command: "fixtures", description: "My fixtures" },
+  { command: "matchesleft", description: "Matches left before the deadline" },
   { command: "results", description: "My results" },
   { command: "standings", description: "My group table" },
   { command: "deadlines", description: "Every deadline" },
-  { command: "deadline", description: "Matches left before the group deadline" },
   { command: "stop", description: "Unlink this Telegram" },
 ];
-const KO_FMT: Obj = { bo3: "best of 3 games", "2leg": "two legs, aggregate score", single: "one match" };
 
 /* ---- A player's fixtures as a message. html=false gives plain text for WhatsApp / SMS. ---- */
 function fixturesText(t: Obj, pid: string, nm: Record<string, string>, html = true): string | null {
   const b = (s: string) => (html ? `<b>${esc(s)}</b>` : s);
   const e = (s: unknown) => (html ? esc(s) : String(s ?? ""));
   const P = (id: string) => nm[id] || "TBD";
-  const link = `${APP}/#t=${t.id}`;
   const lines: string[] = [];
   const isLeague = t.format === "league";
 
@@ -302,10 +225,9 @@ function fixturesText(t: Obj, pid: string, nm: Record<string, string>, html = tr
   if (koTie) {
     const opp = koTie.team1 === pid ? koTie.team2 : koTie.team1;
     const dl = t.rules?.roundDeadlines?.[dlRound(koRound)];
-    lines.push(`🏆 ${b(t.name || "Tournament")}`, `${e(koRound)} · ${KO_FMT[fmtOf(t, koTie)] || KO_FMT.single}`, "");
-    lines.push(`Your opponent: ${b(P(opp))}`);
-    if (dl) lines.push(`⏰ Play by: ${b(when(dl))}`);
-    lines.push("", `Good luck, ${e(P(pid))}!`, `See the bracket: ${link}`);
+    lines.push(`🏆 ${b(t.name || "Tournament")}`, `${e(koRound)} vs ${b(P(opp))}`);
+    if (dl) lines.push(`Deadline: ${b(when(dl))}`);
+    lines.push("", "Good luck!", "", MORE);
     return lines.join("\n");
   }
 
@@ -317,25 +239,24 @@ function fixturesText(t: Obj, pid: string, nm: Record<string, string>, html = tr
   // Once the knockout is drawn, players without a tie to play only hear about unfinished group matches.
   if (t.knockoutDrawn && !left.length) return null;
   lines.push(`🏆 ${b(t.name || "Tournament")}`);
-  lines.push(isLeague ? `League · ${fx.length} matches` : `Group ${e(group)} · ${fx.length} matches`);
-  if (t.groupDeadline) lines.push(`⏰ Deadline: ${b(when(t.groupDeadline))}`);
-  lines.push("", `Your fixtures, ${e(P(pid))}:`);
+  lines.push(isLeague ? "League" : `Group ${e(group)}`);
+  if (t.groupDeadline) lines.push(`Deadline: ${b(when(t.groupDeadline))}`);
+  lines.push("");
   fx.sort((a: Obj, c: Obj) => (a.matchday || 0) - (c.matchday || 0)).forEach((f: Obj, i: number) => {
     const home = f.team1 === pid, opp = home ? f.team2 : f.team1;
     const done = has(f.score1) && has(f.score2);
     const res = done ? (f.autoDraw ? "  ⛔ not played (0–0, no points)" : (() => { const me = home ? f.score1 : f.score2, them = home ? f.score2 : f.score1; return `  ${me > them ? "✅" : me < them ? "❌" : "➖"} ${me}–${them}`; })()) : "";
     lines.push(`${i + 1}. vs ${done ? e(P(opp)) : b(P(opp))}${res}`);
   });
-  lines.push("", left.length ? `${left.length} match${left.length > 1 ? "es" : ""} to play.` : "All your matches are played.");
-  lines.push("");
-  lines.push(`Table and results: ${link}`);
+  lines.push("", left.length ? `${b(String(left.length))} to play` : "All played ✅", "");
+  lines.push(MORE);
   return lines.join("\n");
 }
 
 /* ---- Player menu: Fixtures, Results, Standings, Deadlines ---- */
-const MENU = { fixtures: "📅 Fixtures", results: "✅ Results", standings: "📊 Standings", deadlines: "⏰ Deadlines" };
+const MENU = { fixtures: "📅 Fixtures", left: "⏳ Matches left", results: "✅ Results", standings: "📊 Standings", deadlines: "⏰ Deadlines" };
 function menuKeyboard() {
-  return { reply_markup: { keyboard: [[{ text: MENU.fixtures }, { text: MENU.results }], [{ text: MENU.standings }, { text: MENU.deadlines }]], resize_keyboard: true, is_persistent: true } };
+  return { reply_markup: { keyboard: [[{ text: MENU.fixtures }, { text: MENU.left }], [{ text: MENU.results }, { text: MENU.standings }], [{ text: MENU.deadlines }]], resize_keyboard: true, is_persistent: true } };
 }
 async function allTournaments(): Promise<Obj[]> {
   const { data } = await sb.from("docs").select("id,data").eq("coll", "tournaments");
@@ -378,12 +299,12 @@ function standingsText(t: Obj, pid: string, nm: Record<string, string>): string 
   if (!t.groupsDrawn || !(t.groupData || []).length) {
     if (t.knockoutDrawn) lines.push("", "This tournament has no group table.");
     else lines.push("", "The groups haven't been drawn yet. You'll see your group table here once they are.");
-    return lines.concat(koStatusLines(t, pid, nm), ["", `Full tables: ${APP}/#t=${t.id}`]).join("\n");
+    return lines.concat(koStatusLines(t, pid, nm), ["", MORE]).join("\n");
   }
   const myGroup = (t.fixtures || []).find((f: Obj) => (f.team1 === pid || f.team2 === pid) && f.group)?.group
     ?? (t.groupData || []).find((g: Obj) => g.players.some((p: Obj) => p.playerId === pid))?.name ?? null;
   const tb = groupTable(t, myGroup);
-  if (!tb) return lines.concat(["", "You're not in a group in this tournament.", "", `Full tables: ${APP}/#t=${t.id}`]).join("\n");
+  if (!tb) return lines.concat(["", "You're not in a group in this tournament.", "", MORE]).join("\n");
   const isLeague = t.format === "league";
   const q = isLeague ? 0 : Number(t.qualifyPerGroup) || 0;
   lines.push(isLeague ? "League table" : `Group ${esc(tb.name)}${q ? ` · top ${q} go through` : ""}`);
@@ -397,7 +318,7 @@ function standingsText(t: Obj, pid: string, nm: Record<string, string>): string 
   lines.push(`<pre>${esc([head, ...body].join("\n"))}</pre>`);
   const me = tb.list.findIndex((r: Obj) => r.pid === pid);
   if (me >= 0) lines.push(`You're <b>${ordinal(me + 1)}</b> with <b>${tb.list[me].pts} pts</b>.`);
-  return lines.concat(koStatusLines(t, pid, nm), ["", `All groups: ${APP}/#t=${t.id}`]).join("\n");
+  return lines.concat(koStatusLines(t, pid, nm), ["", MORE]).join("\n");
 }
 const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 /* Where the player stands in the knockout stage. */
@@ -433,9 +354,9 @@ function resultsText(t: Obj, pid: string, nm: Record<string, string>): string {
     const res = m.winner ? (m.winner === pid ? "🟢 through" : "🔴 out") : "⏳ in progress";
     out.push(`${res} · <b>${esc(m.round || "Knockout")}</b> vs ${esc(nm[opp] || "TBD")}: ${sc}`);
   });
-  if (!out.length) return lines.concat(["", "No results yet. Your scores appear here once your matches are played.", "", `Fixtures: ${APP}/#t=${t.id}`]).join("\n");
+  if (!out.length) return lines.concat(["", "No results yet. Your scores appear here once your matches are played.", "", MORE]).join("\n");
   const r = playerRecord(t, pid);
-  lines.push("", ...out, "", `Record: <b>${r.p}</b> played · <b>${r.w}</b>W <b>${r.d}</b>D <b>${r.l}</b>L · goals <b>${r.gf}–${r.ga}</b>`, "", `All results: ${APP}/#t=${t.id}`);
+  lines.push("", ...out, "", `Record: <b>${r.p}</b> played · <b>${r.w}</b>W <b>${r.d}</b>D <b>${r.l}</b>L · goals <b>${r.gf}–${r.ga}</b>`, "", MORE);
   return lines.join("\n");
 }
 
@@ -461,7 +382,7 @@ function deadlinesText(t: Obj, pid: string): string {
   }
   const tie = currentKoRound(t).find((m: Obj) => m.team1 === pid || m.team2 === pid);
   if (tie) { const dl = t.rules?.roundDeadlines?.[dlRound(tie.round)]; if (dl) lines.push("", `Your <b>${esc(tie.round)}</b> tie must be finished by <b>${esc(when(dl))}</b>.`); }
-  lines.push("", `${APP}/#t=${t.id}`);
+  lines.push("", MORE);
   return lines.join("\n");
 }
 
@@ -484,7 +405,7 @@ async function linkByPhone(msg: Obj) {
   const nm = await names();
   await sb.from("telegram_links").delete().eq("chat_id", chat).neq("player_id", match.id);
   await sb.from("telegram_links").upsert({ player_id: match.id, chat_id: chat, tg_name: [msg.from?.first_name, msg.from?.username ? "@" + msg.from.username : ""].filter(Boolean).join(" "), linked_at: new Date().toISOString() });
-  await say(chat, `✅ Linked to <b>${esc(nm[match.id] || "your player profile")}</b>.\nYou'll get your groups, fixtures and deadline reminders here.\n\nUse the buttons below to see your <b>fixtures, results, standings and deadlines</b> any time. Send /stop to unlink.`, menuKeyboard());
+  await say(chat, `✅ Linked to <b>${esc(nm[match.id] || "your profile")}</b>.\n\nYour fixtures and reminders will come here. Use the buttons below any time.`, menuKeyboard());
   await sendCurrent(chat, match.id, nm);
 }
 function contactKeyboard() {
@@ -552,7 +473,7 @@ async function onUpdate(u: Obj) {
   if (link && is("results", MENU.results)) return sendView(chat, link.player_id, "results");
   if (link && is("standings", MENU.standings)) return sendView(chat, link.player_id, "standings");
   if (link && (is("deadlines", MENU.deadlines) || /^\/schedule\b/.test(text))) return sendView(chat, link.player_id, "deadlines");
-  if (/^\/deadline\b/.test(text) && link) {
+  if ((/^\/(matchesleft|deadline)\b/i.test(text) || text === MENU.left) && link) {
     const nm = await names();
     const texts = (await activeTournaments()).map((t) => deadlineText(t, link.player_id, nm, "now")).filter(Boolean) as string[];
     if (!texts.length) return say(chat, "✅ You have no group-stage matches left to play before a deadline right now.");
@@ -561,9 +482,9 @@ async function onUpdate(u: Obj) {
   }
   if (link) {
     const nm = await names();
-    return say(chat, `You're linked as <b>${esc(nm[link.player_id] || "a player")}</b>.\n\nTap a button below, or send:\n/fixtures – your fixtures\n/results – your results\n/standings – your group table\n/deadlines – every deadline\n/deadline – matches left before the group deadline\n/stop – unlink this Telegram`, menuKeyboard());
+    return say(chat, `You're linked as <b>${esc(nm[link.player_id] || "a player")}</b>.\n\nTap a button below, or send:\n/fixtures – your fixtures\n/matchesleft – matches left\n/results – your results\n/standings – your group table\n/deadlines – every deadline\n/stop – unlink`, menuKeyboard());
   }
-  return say(chat, "👋 Welcome to <b>MG eFootball</b>.\n\nTap the button below to share your phone number. It's matched with the number the organisers have for you, so your groups, fixtures and deadline reminders come straight here.", contactKeyboard());
+  return say(chat, "👋 Welcome to <b>MG eFootball</b>.\n\nTap the button below to share your phone number and link your profile.", contactKeyboard());
 }
 
 /* ---- Sending to a tournament's players ---- */
@@ -722,11 +643,10 @@ Deno.serve(async (req) => {
         const fd = new FormData();
         fd.append("chat_id", String(chat));
         fd.append("caption", [
-          `🎖️ <b>Certificate of Participation</b>`, `🏆 ${esc(t.name)}`, "",
-          `Thank you for taking part, <b>${esc(nm[pid] || "player")}</b>! ${/place$/.test(stage) ? `You finished in <b>${esc(stage)}</b>` : `You reached the <b>${esc(stage)}</b>`} — well played.`,
-          `Your record: ${r.p} played · ${r.w}W ${r.d}D ${r.l}L · ${r.gf}–${r.ga} goals.`, "",
-          `We hope to see you in the next tournament too. More great news and opportunities are coming!`, "",
-          `<b>— From Team MG</b>`,
+          `🎖️ <b>Thanks for playing, ${esc(nm[pid] || "player")}!</b>`, esc(t.name), "",
+          `${/place$/.test(stage) ? "Finished" : "Reached"}: <b>${esc(stage)}</b>`,
+          `Record: ${r.w}W ${r.d}D ${r.l}L`, "",
+          "— Team MG",
         ].join("\n"));
         fd.append("parse_mode", "HTML");
         fd.append("document", new Blob([pdf], { type: "application/pdf" }), `Certificate_${String(nm[pid] || "Player").replace(/[^A-Za-z0-9]+/g, "_")}.pdf`);
@@ -774,7 +694,7 @@ Deno.serve(async (req) => {
         if (already.has(pid)) { skipped++; continue; }
         const fd = new FormData();
         fd.append("chat_id", String(chat));
-        fd.append("caption", `🎖️ <b>Certificate of Participation</b>\n${esc(t.name)}\n\nThank you for taking part, ${esc(nm[pid] || "player")}! We hope to see you in the next tournament.\n<b>— From Team MG</b>`);
+        fd.append("caption", `🎖️ <b>Thanks for playing, ${esc(nm[pid] || "player")}!</b>\n${esc(t.name)}\n\nSee you in the next one.\n— Team MG`);
         fd.append("parse_mode", "HTML");
         fd.append("document", new Blob([await make(pid)], { type: "application/pdf" }), fileName(pid));
         const r = await fetch(`https://api.telegram.org/bot${s.telegram_token}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => ({ ok: false }));
@@ -790,7 +710,7 @@ Deno.serve(async (req) => {
       if (!body.round) { const nm = await names(); return json(await sendTournament(t, (pid) => deadlineText(t, pid, nm, "auto"))); }
       const left: Obj = body.left || {};
       const label = body.round ? `${body.round}` : t.format === "league" ? "League" : "Group stage";
-      return json(await sendTournament(t, (pid) => left[pid] ? `⏰ <b>2 hours left</b> · ${esc(t.name)}\n${esc(label)} deadline is <b>${esc(body.clock || "")}</b>.\nYou still have <b>${left[pid]}</b> match${left[pid] > 1 ? "es" : ""} to play.${body.round ? "" : " Unplayed matches count as 0-0 draws."}\n${APP}/#t=${t.id}` : null));
+      return json(await sendTournament(t, (pid) => left[pid] ? `⏰ <b>2 hours left</b> · ${esc(t.name)}\n${esc(label)} deadline is <b>${esc(body.clock || "")}</b>.\nYou still have <b>${left[pid]}</b> match${left[pid] > 1 ? "es" : ""} to play.${body.round ? "" : " Unplayed matches count as 0–0."}\n\n${MORE}` : null));
     }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {

@@ -72,7 +72,6 @@ async function telegram(body: Obj) {
   } catch (e) { console.error("telegram call failed", e); }
 }
 
-const APP = "https://milandhoo-efootball.vercel.app";
 const escH = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /* Private Telegram message straight from the bot to players who linked it (no group or broadcast). */
 async function telegramDirect(msgs: { pid: string; text: string }[]) {
@@ -241,7 +240,7 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   personal.forEach((r) => { if (r.pid && !String(r.pid).startsWith("gx-")) out.push({ ...r, to: r.pid }); });
   // Telegram: the same result goes privately to each player who linked the bot.
   const tgMsgs = personal.filter((r) => r.pid && !String(r.pid).startsWith("gx-"));
-  if (tgMsgs.length) EdgeRuntime.waitUntil(telegramDirect(tgMsgs.map((r) => ({ pid: r.pid, text: `⚽ <b>${escH(r.title)}</b>\n${escH(r.body)}\n${APP}${r.url}` }))));
+  if (tgMsgs.length) EdgeRuntime.waitUntil(telegramDirect(tgMsgs.map((r) => ({ pid: r.pid, text: `⚽ <b>${escH(r.title)}</b>\n${escH(r.body)}` }))));
 
   if (o.status !== "completed" && n.status === "completed" && n.friendly?.mode === "vs") {
     const tm = n.friendly.teams || [], r = n.friendly.result || [0, 0];
@@ -279,7 +278,7 @@ async function dueReminders(): Promise<Obj[]> {
     if (t.format !== "single_elimination" && soon(gd) && !t.deadlineProcessed) {
       const left = (t.fixtures || []).filter((f: Obj) => (isLeague || f.group) && !(has(f.score1) && has(f.score2))).length;
       if (left) out.push({
-        grp: `⏰ <b>2 hours left</b>\n<b>${escH(tn)}</b>\n${isLeague ? "League" : "Group stage"} deadline is <b>${clock(gd)}</b>.\n${left} match${left > 1 ? "es are" : " is"} still to play. Unplayed matches count as 0–0 with no points.\n\nPost your results before the deadline.\n${APP}${url}`,
+        grp: `⏰ <b>2 hours left</b> · ${escH(tn)}\n${isLeague ? "League" : "Group stage"} deadline: <b>${clock(gd)}</b>\n${left} match${left > 1 ? "es" : ""} still to play.\n\nUnplayed matches count as 0–0 with no points.`,
         key: `g:${row.id}:${t.groupDeadline}`,
         title: `⏰ 2 hours left: ${tn}`,
         body: `${isLeague ? "League" : "Group stage"} deadline is ${clock(gd)}. ${left} match${left > 1 ? "es" : ""} still to play; unplayed matches count as 0-0 with no points.`,
@@ -304,7 +303,7 @@ async function dueReminders(): Promise<Obj[]> {
       const left = matches.filter((m: Obj) => !m.isBye && m.team1 && m.team2 && !m.winner).length;
       if (!left) continue;
       out.push({
-        grp: `⏰ <b>2 hours left</b>\n<b>${escH(tn)}</b> · ${escH(round)}\nDeadline is <b>${clock(ms)}</b>.\n${left} tie${left > 1 ? "s are" : " is"} still to be finished.\n${APP}${url}`,
+        grp: `⏰ <b>2 hours left</b> · ${escH(tn)}\n${escH(round)} deadline: <b>${clock(ms)}</b>\n${left} tie${left > 1 ? "s" : ""} still to finish.`,
         tg: t.friendly ? undefined : { action: "remind", tid: row.id, round, clock: clock(ms), left: Object.fromEntries(matches.filter((m: Obj) => !m.isBye && m.team1 && m.team2 && !m.winner).flatMap((m: Obj) => [[m.team1, 1], [m.team2, 1]])) },
         key: `k:${row.id}:${round}:${val}`,
         title: `⏰ 2 hours left: ${tn} · ${round}`,
