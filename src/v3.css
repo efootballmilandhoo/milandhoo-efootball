@@ -766,3 +766,14 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   #main .lb-table td.l .who .who-n{white-space:normal !important;overflow-wrap:normal !important;line-height:1.2}
   #main .lb-table th:nth-child(3), #main .lb-table td:nth-child(3){padding-left:2px}
 }
+/* Phones: the Titles column replaces GD; no badge on the photo */
+.app .th-tr .th-ic{display:none}
+@media(max-width:760px){
+  #main .lb-table th:nth-child(9), #main .lb-table td:nth-child(9){display:none !important}
+  #main .lb-table th:nth-child(11), #main .lb-table td:nth-child(11){display:table-cell !important}
+  #main .lb-table td.l .who .who-t{display:none !important}
+  #main .lb-table .th-tr .th-full{display:none}
+  #main .lb-table .th-tr .th-ic{display:inline-flex;color:var(--gold-ink);vertical-align:middle}
+  #main .lb-table td:nth-child(11) .lbx-title{min-width:24px;height:22px;padding:0 7px;align-items:center;font-size:12.5px;font-weight:800;background:linear-gradient(180deg,#FFE38A,#F5C542);color:#3A2E0C}
+  #main .lb-table td:nth-child(11) .dec-0{color:var(--muted);opacity:.6}
+}

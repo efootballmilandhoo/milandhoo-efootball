@@ -7214,7 +7214,7 @@ function pageExtras(){
 function lbTable(rows, offset){
   return `
         <table class="lbx lb-table">
-          <thead><tr><th scope="col">#</th><th scope="col" class="l">Player</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Win %</th><th scope="col">Trophies</th><th scope="col" class="pts">PTS</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col" class="l">Player</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Win %</th><th scope="col" class="th-tr" title="MG titles won"><span class="th-full">Trophies</span><span class="th-ic" aria-label="Titles">${ic('trophy',14)}</span></th><th scope="col" class="pts">PTS</th></tr></thead>
           <tbody>
             ${rows.length===0 ? `<tr><td colspan="12" class="t-center text-muted" style="padding:40px">No players yet</td></tr>` :
               rows.map((x,j)=>{ const i = offset + j; const gd = x.s.gf-x.s.ga; const top = x.rank<=3 && x.s.pts>0; return `
