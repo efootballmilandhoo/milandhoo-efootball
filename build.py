@@ -63,7 +63,7 @@ def build():
     assert app.rstrip().endswith("setInterval(()=>{ if(isAdmin()) STORE.tournaments.filter(t=>t.status==='active').forEach(t=>processDeadline(t.id)) }, 30000);")
     app = app.replace('\n/* Init */\nboot();\n', '\n')
     assert '\nboot();\n' not in app
-    js = '\n'.join([src('icons.js'), src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), src('trophy3d.js'), '/* Init */\nboot();\n'])
+    js = '\n'.join([src('icons.js'), src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), src('trophy3d.js'), src('swords3d.js'), '/* Init */\nboot();\n'])
     css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css') + src('polish.css') + src('redesign.css') + src('poster.css') + src('v2.css') + src('v3.css'))
 
     os.makedirs(ASSETS, exist_ok=True)
@@ -113,7 +113,7 @@ def build():
 '''
     open(os.path.join(PUB, 'index.html'), 'w', encoding='utf-8').write(html)
 
-    precache = ['/', f'/assets/{css_name}', f'/assets/{js_name}'] + ICONS + ['/vendor/three/three.module.min.js', '/vendor/three/GLTFLoader.js', '/vendor/three/BufferGeometryUtils.js', '/vendor/three/RoomEnvironment.js', '/models/trophy.glb']
+    precache = ['/', f'/assets/{css_name}', f'/assets/{js_name}'] + ICONS + ['/vendor/three/three.module.min.js', '/vendor/three/GLTFLoader.js', '/vendor/three/BufferGeometryUtils.js', '/vendor/three/RoomEnvironment.js', '/models/trophy.glb', '/models/sword.glb']
     version = short_hash(html + js_name + css_name + src('sw.js'))
     sw = src('sw.js').replace("'__VERSION__'", repr(version)).replace('__PRECACHE__', json.dumps(precache))
     open(os.path.join(PUB, 'sw.js'), 'w', encoding='utf-8').write(sw)

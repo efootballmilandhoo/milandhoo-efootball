@@ -1853,6 +1853,7 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ navInd
 document.fonts?.ready?.then(()=>{ navIndAt = null; moveNavInd() });
 
 function renderChrome(){
+  document.documentElement.classList.toggle('can-export', isAdmin());   // exports are for organisers only
   renderSiteFoot();
   document.querySelectorAll('[data-mark]').forEach(el=>setHTML(el, communityMark(+el.dataset.mark)));
   try{ const lg = STORE.settings?.logo; if(lg && /^https:/.test(lg) && lg.length<600) localStorage.setItem('mg-logo', lg) }catch{}
@@ -2425,6 +2426,7 @@ function exportBracketSheet(t){
 }
 
 function exportRoundAsJPEG(tid, roundIndex, only){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
   const full = t?.knockoutBracket?.[roundIndex];
   if(!full){ toast('Round not found', true); return }
@@ -2451,6 +2453,7 @@ function exportGenericSheet(el, t, title, subtitle, filename){
 }
 
 function exportAsJPEG(elementId, filename){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = currentView==='tournament-detail' ? STORE.tournaments.find(x=>x.id===currentTournamentId) : null;
   if(t && elementId==='standingsExport') return exportStandingsSheet(t);
   if(t && elementId==='fixturesExport') return exportFixturesSheet(t);
@@ -2804,8 +2807,12 @@ function renderDashboard(){
       </div>
     </section>
     ${liveNowHTML()}
+    ${tgCta}
     ${installBannerHTML()}
-    ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live', live.length], ['circle-dot','Matches', totalMatches]])}
+    <section class="ss-sec" aria-labelledby="ss-h">
+      <div class="dt-sec-h"><h2 id="ss-h" class="card-title">Community in numbers</h2><span class="ss-note"><i aria-hidden="true"></i>Updates live</span></div>
+      ${statStrip([['users','Registered players', STORE.players.length], ['trophy','Tournaments held', tourneys.length], ['circle-play','Running now', live.length], ['circle-dot','Matches played', totalMatches]])}
+    </section>
 
     <section class="dt-sec" aria-labelledby="dt-h">
       <div class="dt-sec-h"><h2 id="dt-h" class="card-title">Tournaments</h2><button type="button" class="btn-link" onclick="navigate('tournaments')">View all</button></div>
@@ -2820,15 +2827,14 @@ function renderDashboard(){
       <section class="card" style="display:flex;flex-direction:column;gap:6px">
         ${hofDashHTML()}
       </section>
-    </div>
-    ${tgCta}`;
+    </div>`;
   mountHero();
   botChatStart();
 }
 /* Entrance for any page: list items, rows and cards in view rise in one after another,
    and plain numbers in view count up. */
 const REVEAL_SEL = 'ul > li, ol > li, tbody > tr, .grid > *, .card, [class*="list"] > *, [class*="-grid"] > *, .row, .dt-card';
-const REVEAL_SKIP = '.bottom-nav, .app-header, .botc-msgs, .hfd-tabs, .hcd, .pg-ghost, .modal, .lb3, .dh, .stat-strip';
+const REVEAL_SKIP = '[role="tablist"], .tabs, .tab-bar, .seg, .bottom-nav, .app-header, .botc-msgs, .hfd-tabs, .hcd, .pg-ghost, .modal, .lb3, .dh, .stat-strip';
 let REVEAL_IO = null;
 function revealOne(el, delay){
   const row = el.tagName==='TR';
@@ -2980,7 +2986,7 @@ function hofDashList(){
     const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlayer('${h.playerId}')"` : '';
     return `<li class="hfd ${cls}" style="--k:${k}" ${id}>
       <span class="hfd-av">${hofAvatar(h, 40)}<i>${mark}</i></span>
-      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${nat ? 'National' : 'MG'}</i>${esc(hofDate(h) || '')}</small></span>
+      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${esc(nat ? niceName(h.organizerName || 'Other organiser') : 'MG')}</i>${esc(hofDate(h) || '')}</small></span>
     </li>`;
   };
   return list.length ? `<ul class="hfd-list">${list.map(row).join('')}</ul>`
@@ -4384,6 +4390,7 @@ async function completeFriendlyVs(tid){
 /* ---- Team lists (one 1080 × 1350 page). Up to 16 a side the teams sit side by side; bigger teams are stacked,
    each roster split into columns. The text size grows until the page is full. ---- */
 function exportFriendlyTeams(tid){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
   const n = Math.max(...frTeams(t).map(tm=>(tm.players||[]).length), 1);
   // Layout by team size: small teams stacked in 2 columns, 7–16 side by side, bigger teams stacked in 2 or 3 columns.
@@ -4400,6 +4407,7 @@ function exportFriendlyTeams(tid){
 
 /* ---- Result poster (1080 × 1350) ---- */
 function exportFriendlyPoster(tid){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
   const s = frScore(t), vs = frMode(t)==='vs';
   let body;
@@ -5019,7 +5027,7 @@ function renderRegistrationTab(t, admin){
   return `
     <section class="card" style="display:flex;flex-direction:column;gap:14px">
       <div class="flex-between">
-        <div><h2 class="card-title">Registered Players</h2><div class="page-sub">${admin?'Choose who plays. Groups are split as evenly as possible.':'Players taking part in this tournament.'}</div></div>
+        <div><h2 class="card-title">Players <span class="tp-count">${regs.length}</span></h2><div class="page-sub">${admin?'Choose who plays. Groups are split as evenly as possible. Tap a name to see their matches.':'Tap a player to see their fixtures and results.'}</div></div>
         <div class="toolbar-actions">
           ${(t.registrations||[]).length ? `<button type="button" class="btn-icon-square" onclick="exportParticipantsSheet('${t.id}')" aria-label="Export players (image or PDF)" title="Export players (image or PDF)">${ICON_DL}</button>` : ''}
           ${admin && t.status!=='completed' ? `${drawn ? `<button type="button" class="btn btn-secondary" onclick="redraw('${t.id}')">Redraw</button>`:''}
@@ -5028,32 +5036,81 @@ function renderRegistrationTab(t, admin){
       </div>
       ${admin ? regAdminBarHTML(t) : ''}
       ${admin && outOfSync ? `<div class="locked-notice">The player list changed after the draw. Use Redraw to include the changes (this clears scores).</div>`:''}
-      <div class="table-wrap">
-        <table class="reg-table">
-          <thead><tr><th style="width:40px">#</th><th>Player</th>${admin?'<th>Phone</th>':''}${admin && sqCol(t)?'<th>Squad</th>':'<th>Achievements</th>'}<th>Registered</th>${admin && t.status!=='completed'?'<th></th>':''}</tr></thead>
-          <tbody>
-            ${regs.length===0 ? `<tr><td colspan="5" class="t-center text-muted" style="padding:40px">No players registered yet</td></tr>` :
-              regs.map((r,i)=>{
-                const p = STORE.players.find(x=>x.id===r.playerId) || {name:'Unknown player'};
-                return `<tr>
-                  <td class="rg-n" style="font-weight:700">${i+1}</td>
-                  <td class="rg-p"><span class="who">${renderAvatar(p, 32)}${hasForfeited(t, r.playerId) ? `<span class="rg-nm2"><span class="rg-name">${esc(p.name)}</span><span class="badge badge-ff">Forfeited</span></span>` : `<span class="rg-name">${esc(p.name)}</span>`}</span></td>
-                  ${admin?`<td class="rg-ph text-sm${STORE.phones[r.playerId]?'':' rg-empty'}" style="white-space:nowrap">${STORE.phones[r.playerId] ? telegramLink(STORE.phones[r.playerId]) : '<span class="text-muted">—</span>'}</td>`:''}
-                  ${admin && sqCol(t) ? `<td class="rg-sq">${squadCellHTML(t, r)}</td>` : `<td class="rg-a text-muted text-sm">${esc(p.achievements||'—')}</td>`}
-                  <td class="rg-d text-muted text-sm${r.date?'':' rg-empty'}">${fmtDate(r.date)}${admin && r.self ? '<span class="sq-via">Self-registered</span>' : ''}</td>
-                  ${admin && t.status!=='completed'?`<td class="rg-x t-right"><span class="rg-acts">${t.groupsDrawn && t.status==='active' && (t.fixtures||[]).some(f=>isGroupFx(t, f) && (f.team1===r.playerId || f.team2===r.playerId))
-                    ? (hasForfeited(t, r.playerId) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoForfeit('${t.id}','${r.playerId}')">Undo forfeit</button>` : `<button type="button" class="btn btn-ghost btn-sm" onclick="forfeitPlayer('${t.id}','${r.playerId}')" style="color:var(--orange-ink)">Forfeit</button>`)
-                    : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="unregisterPlayer('${t.id}','${r.playerId}')" style="color:var(--danger-ink)">Remove</button></span></td>`:''}
-                </tr>`;
-              }).join('')}
-          </tbody>
-        </table>
-      </div>
+      ${tPlayersGridHTML(t, admin)}
     </section>`;
+}
+
+/* Players of a tournament as tiles: group, record so far, and a tap opens their matches. */
+function tPlayerRecord(t, pid){
+  const r = {p:0, w:0, d:0, l:0, gf:0, ga:0};
+  (t.fixtures||[]).forEach(f=>{ if(!realResult(f) || (f.team1!==pid && f.team2!==pid)) return; const me = f.team1===pid, a = me?f.score1:f.score2, b = me?f.score2:f.score1; r.p++; r.gf+=a; r.ga+=b; if(a>b) r.w++; else if(a<b) r.l++; else r.d++ });
+  (t.knockoutBracket||[]).forEach(round=>round.forEach(m=>{ if(!m || m.isBye || !m.winner || (m.team1!==pid && m.team2!==pid)) return; r.p++; if(m.winner===pid) r.w++; else r.l++ }));
+  return r;
+}
+function tPlayersGridHTML(t, admin){
+  const regs = t.registrations||[]; if(!regs.length) return `<div class="empty" style="padding:28px 10px"><div class="empty-title" style="font-size:20px">No players yet</div><div class="text-sm">Players appear here once they register.</div></div>`;
+  const groupOf = {}; (t.groupData||[]).forEach(g=>g.players.forEach(x=>{ groupOf[x.playerId] = g.name }));
+  const byGroup = Object.keys(groupOf).length;
+  const list = regs.map(r=>({r, p:STORE.players.find(x=>x.id===r.playerId) || {name:'Unknown player'}, g:groupOf[r.playerId]}))
+    .sort((a,b)=> byGroup ? String(a.g||'~').localeCompare(String(b.g||'~')) || a.p.name.localeCompare(b.p.name) : a.p.name.localeCompare(b.p.name));
+  const live = t.status!=='completed';
+  const tile = x => { const pid = x.r.playerId, rec = tPlayerRecord(t, pid), ff = hasForfeited(t, pid);
+    const main = `<button type="button" class="tp-main" onclick="openTPlayer('${t.id}','${pid}')">
+      ${renderAvatar(x.p, 44)}
+      <span class="tp-m"><b>${esc(x.p.name)}</b><span class="tp-sub">${x.g ? `<i>Group ${esc(x.g)}</i>` : ''}${ff ? '<i class="ff">Forfeited</i>' : rec.p ? `<span class="tp-rec"><em class="W">${rec.w}W</em><em class="D">${rec.d}D</em><em class="L">${rec.l}L</em></span>` : '<span class="tp-none">No matches yet</span>'}</span></span>
+      <span class="tp-go" aria-hidden="true">${ic('chevron-right',18)}</span>
+    </button>`;
+    if(!admin) return `<div class="tp-tile${ff?' ff':''}">${main}</div>`;
+    const phone = STORE.phones[pid];
+    const canFf = live && t.groupsDrawn && t.status==='active' && (t.fixtures||[]).some(f=>isGroupFx(t, f) && (f.team1===pid || f.team2===pid));
+    return `<div class="tp-tile admin${ff?' ff':''}">${main}
+      <div class="tp-admin">
+        <span class="tp-ph">${phone ? telegramLink(phone) : '<span class="text-muted">No phone</span>'}</span>
+        ${sqCol(t) ? `<span class="tp-sq">${squadCellHTML(t, x.r)}</span>` : ''}
+        ${x.r.self ? '<span class="tp-self">Self-registered</span>' : ''}
+        ${live ? `<span class="tp-acts">${canFf ? (ff ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoForfeit('${t.id}','${pid}')">Undo forfeit</button>` : `<button type="button" class="btn btn-ghost btn-sm tp-ff" onclick="forfeitPlayer('${t.id}','${pid}')">Forfeit</button>`) : ''}<button type="button" class="btn btn-ghost btn-sm tp-rm" onclick="unregisterPlayer('${t.id}','${pid}')">Remove</button></span>` : ''}
+      </div>
+    </div>` };
+  return `<div class="tp-grid">${list.map(tile).join('')}</div>`;
+}
+/* One player's fixtures and results in one tournament, in a sheet. */
+function openTPlayer(tid, pid){
+  const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
+  const p = STORE.players.find(x=>x.id===pid) || {name:playerName(pid)};
+  const rows = [];
+  (t.fixtures||[]).filter(f=>f.team1===pid || f.team2===pid).forEach(f=>{
+    const me = f.team1===pid, opp = me ? f.team2 : f.team1, done = hasScore(f.score1) && hasScore(f.score2);
+    const a = me?f.score1:f.score2, b = me?f.score2:f.score1;
+    const res = !done ? '' : f.autoDraw ? 'NR' : f.forfeit ? (a>b?'W':'L') : a>b?'W':a<b?'L':'D';
+    rows.push({ord:+f.matchday||0, stage: t.format==='league' ? `Matchday ${f.matchday||'—'}` : f.group ? `Group ${f.group}${f.matchday?' · Matchday '+f.matchday:''}` : (f.matchday?'Matchday '+f.matchday:''), opp, res, score: done && !f.autoDraw ? `${a}–${b}` : f.autoDraw ? 'No result' : ''});
+  });
+  (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
+    if(!m || m.isBye || (m.team1!==pid && m.team2!==pid)) return;
+    const me = m.team1===pid, opp = me ? m.team2 : m.team1, r = m.winner ? koResult(t, m) : null;
+    rows.push({ord:1000+ri, stage:m.round || 'Knockout', opp, res: m.winner ? (m.winner===pid?'W':'L') : '', score: r && r.total ? `${me?r.total[0]:r.total[1]}–${me?r.total[1]:r.total[0]}${r.byPens?' (pens)':''}` : ''});
+  }));
+  rows.sort((x,y)=>x.ord-y.ord);
+  const played = rows.filter(x=>x.res), next = rows.filter(x=>!x.res), rec = tPlayerRecord(t, pid);
+  const word = {W:'Won', D:'Draw', L:'Lost', NR:'No result'};
+  const row = x => `<li class="pf3-row ${x.res||'up'}">
+      <span class="frm ${x.res||'up'}" title="${x.res ? word[x.res] : 'Not played yet'}">${x.res ? (x.res==='NR'?'–':x.res) : ic('clock',14)}</span>
+      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b><small>${esc(x.stage)}</small></span>
+      <span class="pf3-side"><b>${x.score ? esc(x.score) : '<span class="tp-tbp">To play</span>'}</b></span>
+    </li>`;
+  openModal(`
+    <div class="modal-head"><div class="modal-title">${esc(p.name)}</div><button type="button" class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Close">${ICON_X}</button></div>
+    <div class="modal-body tps">
+      <div class="tps-head">${renderAvatar(p, 56)}<div><b>${esc(t.name)}</b><span>${rec.p} played · ${rec.w} won · ${rec.d} drawn · ${rec.l} lost${rec.p && (rec.gf||rec.ga) ? ` · goals ${rec.gf}–${rec.ga}` : ''}</span></div></div>
+      ${next.length ? `<div class="pf3-div"><span>Fixtures to play</span><span class="pf3-tally"><i class="up">${next.length}</i></span></div><ol class="pf3-list">${next.map(row).join('')}</ol>` : ''}
+      <div class="pf3-div"><span>Results</span>${played.length ? `<span class="pf3-tally">${['W','D','L'].map(k=>[k, played.filter(x=>x.res===k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span>` : ''}</div>
+      ${played.length ? `<ol class="pf3-list">${played.slice().reverse().map(row).join('')}</ol>` : `<p class="text-muted text-sm" style="margin:4px 0 0">No results yet.</p>`}
+      ${p.id ? `<button type="button" class="btn btn-secondary" style="margin-top:14px;width:100%" onclick="closeModal();openPlayer('${p.id}')">Open full profile</button>` : ''}
+    </div>`, 'md');
 }
 
 const PLAYERS_PER_PAGE = 15;
 function exportParticipantsSheet(tid){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
   const regs = t.registrations || [];
   if(!regs.length){ toast('No players registered yet', true); return }
@@ -5802,6 +5859,7 @@ function renderStatsTab(t){
 }
 /* Stats export: one 5:4 page (1500 × 1200). */
 function exportStatsSheet(tid){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid); if(!t) return;
   const S = statsSummary(t); if(!S){ toast('No stats to export yet', true); return }
   const {matches, rows, goals, draws, biggestAll, highestAll, maxMargin, maxGoals, defs, unbeaten} = S;
@@ -6995,6 +7053,7 @@ function saveRules(tid, key, part, auto=false){
 /* Export pages in a 5:4 shape (1500 × 1200). */
 const X54 = {w:1500, h:1200};
 function exportRulesSheet(tid, key){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const t = STORE.tournaments.find(x=>x.id===tid);
   const secs = ruleSections(t).filter(s=>!key || s.id===key).filter(s=>key || secHasContent(t, s));
   if(!secs.length){ toast('Nothing to export yet', true); return }
@@ -7356,6 +7415,7 @@ async function importHofFromTournaments(){
 const HOF_PER_PAGE = 12;
 const hofYearOf = h => String(h.date||'').slice(0,4) || '';
 function exportHofSheet(){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   // Export choices: every year together, or one year at a time.
   EXPORT_CTX.scopes = null;   // the export follows the page: Milandhoo / National, year and player are picked there
   const list = hofFiltered();
@@ -7393,7 +7453,7 @@ function renderLeaderboard(){
 }
 /* A slim row of community numbers: icon, value, label. */
 function statStrip(items){
-  return `<div class="stat-strip">${items.map(([i,l,v],k)=>`<div class="ss-item${l==='Live' && v>0 ? ' is-live' : ''}" style="--k:${k}"><span class="ss-ic">${ic(i,18)}</span><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  return `<div class="stat-strip">${items.map(([i,l,v],k)=>`<div class="ss-item${(l==='Live' || l==='Running now') && v>0 ? ' is-live' : ''}" style="--k:${k}"><span class="ss-ic">${ic(i,18)}</span><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 }
 const ORDINAL = {1:'1st', 2:'2nd', 3:'3rd'};
 /* One place on the podium strip (2nd · 1st · 3rd side by side). Shared places show everyone on those points. */
@@ -7467,6 +7527,7 @@ function lbTable(rows, offset){
 }
 const LB_PER_PAGE = 12;
 function exportLeaderboardSheet(){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   EXPORT_CTX.scopes = [{id:'all', label:'All players'}, {id:'top10', label:'Top 10'}];
   const enriched = rankPlayers(calculateAllStats());
   const parts = chunk(enriched, LB_PER_PAGE);
@@ -7711,10 +7772,11 @@ function renderH2H(){
         ${h2hPicker('b', 'Against', pb)}
       </section>
       <section class="card h2h-start">
-        <span class="h2h-start-ic">${ic('swords',28)}</span>
+        <span class="h2h-start-ic h2h-3d">${ic('swords',28)}</span>
         <b>${pa || pb ? 'Now pick the second player' : 'Choose two players'}</b>
         <span>Type a name in each box above. You'll see their wins against each other, every match they played and a career comparison.</span>
       </section>`;
+    setTimeout(()=>{ if(typeof mountSwords3D==='function') mountSwords3D() }, 0);
     return;
   }
   const opts = sel => STORE.players.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
@@ -7772,6 +7834,7 @@ function fhxSides(pa, pb){
   return `<div class="fhx-sides"><span class="sa">${renderAvatar(pa, 44)}<b>${esc(pa.name)}</b></span><span class="vs">vs</span><span class="sb"><b>${esc(pb.name)}</b>${renderAvatar(pb, 44)}</span></div>`;
 }
 function exportH2H(){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
   const pa = STORE.players.find(p=>p.id===H2H.a), pb = STORE.players.find(p=>p.id===H2H.b);
   if(!pa || !pb) return;
   const D = h2hData(H2H.a, H2H.b), r = D.res, n = D.matches.length;
@@ -9266,6 +9329,118 @@ function tickHof3D(){
   HOF3D.key.intensity = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 3.2 * s.y * s.y;
   HOF3D.renderer.render(HOF3D.scene, HOF3D.camera);
   HOF3D.raf = requestAnimationFrame(tickHof3D);
+}
+
+/* =========================
+   HEAD TO HEAD 3D SWORDS
+   Two swords (/models/sword.glb, KayKit by Kay Lousberg, CC0) drawn with three.js.
+   They sway, pull back and clash in the middle with a flash, again and again,
+   while a light glides over the steel. The drawn icon stays until the model is
+   ready, and if 3D isn't available. One canvas is kept and moved into the page.
+   ========================= */
+const SW3D = {state:'idle', failed:false, raf:0};
+
+function mountSwords3D(){
+  const host = document.querySelector('.h2h-3d'); if(!host || SW3D.failed) return;
+  if(SW3D.state==='ready'){ attachSwords3D(host); return }
+  if(SW3D.state==='loading') return;
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))){ SW3D.failed = true; return } }catch{ SW3D.failed = true; return }
+  SW3D.state = 'loading';
+  loadSwords3D().then(()=>{ SW3D.state = 'ready'; const h = document.querySelector('.h2h-3d'); if(h) attachSwords3D(h) })
+    .catch(e=>{ console.warn('3D swords not available', e); SW3D.failed = true; SW3D.state = 'idle' });
+}
+
+async function loadSwords3D(){
+  const THREE = await import('/vendor/three/three.module.min.js');
+  const [{GLTFLoader}, {RoomEnvironment}] = await Promise.all([import('/vendor/three/GLTFLoader.js'), import('/vendor/three/RoomEnvironment.js')]);
+  const renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'});
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.9;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+  const fill = new THREE.DirectionalLight(0xdfe9ff, 1.2); fill.position.set(-3, 4, 5); scene.add(fill);
+  const key = new THREE.PointLight(0xffffff, 0, 0, 1.6); scene.add(key);
+  const flash = new THREE.PointLight(0x9cc8ff, 0, 0, 2); scene.add(flash);
+
+  const gltf = await new GLTFLoader().loadAsync('/models/sword.glb');
+  const base = gltf.scene;
+  base.traverse(o=>{ if(o.isMesh && o.material){ o.material = o.material.clone(); o.material.metalness = 0.75; o.material.roughness = 0.28 } });
+  const box = new THREE.Box3().setFromObject(base), size = box.getSize(new THREE.Vector3()), min = box.min.clone(), ctr = box.getCenter(new THREE.Vector3());
+  // Each sword turns around its handle end, like a swing.
+  const mk = () => { const m = base.clone(true); m.position.set(-ctr.x, -min.y, -ctr.z); const pivot = new THREE.Group(); pivot.add(m); return pivot };
+  const L = mk(), R = mk(), H = size.y;
+  L.position.set(-H*0.42, -H*0.48, 0); R.position.set(H*0.42, -H*0.48, 0);
+  R.scale.x = -1;    // mirror, so the two guards face each other
+  const group = new THREE.Group(); group.add(L, R); scene.add(group);
+
+  // The spark at the crossing point.
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.25,'rgba(190,220,255,.9)'); gr.addColorStop(.6,'rgba(90,150,255,.25)'); gr.addColorStop(1,'rgba(90,150,255,0)');
+  g2.fillStyle = gr; g2.fillRect(0,0,128,128);
+  const spark = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0}));
+  spark.scale.set(0.01,0.01,1); group.add(spark);
+
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 100);
+  const dist = (H*1.05) / Math.tan(THREE.MathUtils.degToRad(14)) * 0.62;
+  camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0);
+  Object.assign(SW3D, {THREE, renderer, scene, camera, group, L, R, key, flash, spark, H, dist, clock:new THREE.Clock(), canvas:renderer.domElement});
+  SW3D.canvas.className = 'sw3d-canvas';
+  SW3D.canvas.setAttribute('aria-hidden', 'true');
+}
+
+function attachSwords3D(host){
+  if(SW3D.canvas.parentElement!==host) host.appendChild(SW3D.canvas);
+  host.classList.add('has-3d');
+  const px = Math.round(host.clientWidth) || 120;
+  SW3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  SW3D.renderer.setSize(px, px, false);
+  if(!SW3D.raf) SW3D.raf = requestAnimationFrame(tickSwords3D);
+}
+
+const swEase = {
+  out: k => 1 - Math.pow(1-k, 3),
+  in: k => k*k*k,
+  inOut: k => k<.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2,
+};
+function tickSwords3D(){
+  SW3D.raf = 0;
+  const c = SW3D.canvas; if(!c || !c.isConnected) return;
+  if(document.hidden){ SW3D.raf = requestAnimationFrame(tickSwords3D); return }
+  SW3D.clock.getDelta();
+  const t = SW3D.clock.elapsedTime, P = 3.6, k = (t % P) / P, H = SW3D.H;
+  // Angles from upright: crossed at 38°, pulled back to 62°, then a quick swing in.
+  const cross = 0.66, back = 1.08;
+  let a;
+  if(k < 0.45) a = cross + (back - cross) * swEase.inOut(k / 0.45);            // pull back
+  else if(k < 0.56) a = back - (back - cross + 0.06) * swEase.in((k - 0.45) / 0.11);   // swing in
+  else if(k < 0.7) a = cross - 0.06 + 0.06 * swEase.out((k - 0.56) / 0.14);    // small recoil
+  else a = cross;
+  SW3D.L.rotation.z = -a; SW3D.R.rotation.z = a;
+  // Impact: flash, spark and a tiny shake.
+  const hit = k >= 0.56 ? Math.max(0, 1 - (k - 0.56) / 0.2) : 0;
+  const s = 0.2 + H * 0.9 * swEase.out(1 - hit) * (hit>0 ? 1 : 0);
+  SW3D.spark.material.opacity = hit * 0.95;
+  SW3D.spark.scale.set(s, s, 1);
+  SW3D.spark.position.set(0, -H*0.48 + H*0.42/Math.tan(cross), 0.2);   // where the blades meet
+  SW3D.flash.position.set(0, SW3D.spark.position.y, H*0.6);
+  SW3D.flash.intensity = hit * 6 * H * H;
+  const shake = hit * 0.025;
+  SW3D.group.position.set(Math.sin(t*90) * shake * H, 0, 0);
+  // Slow turn, so the swords read as solid.
+  SW3D.group.rotation.y = Math.sin(t * 0.7) * 0.42;
+  SW3D.group.rotation.x = Math.sin(t * 0.5) * 0.08;
+  // Shine: a light glides across every 3 seconds.
+  const q = (t % 3) / 3;
+  SW3D.key.position.set((q * 2 - 1) * H * 1.2, H * 0.3, SW3D.dist * 0.6);
+  SW3D.key.intensity = Math.sin(Math.PI * Math.min(1, q * 1.25)) * 2.6 * H * H;
+  SW3D.renderer.render(SW3D.scene, SW3D.camera);
+  SW3D.raf = requestAnimationFrame(tickSwords3D);
 }
 
 /* Init */
