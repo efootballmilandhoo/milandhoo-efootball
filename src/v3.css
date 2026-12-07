@@ -1058,3 +1058,19 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .h2h-clear{all:unset;box-sizing:border-box;position:absolute;right:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--surface-3);color:var(--text-2);transition:background .2s,color .2s}
 .app .h2h-clear:hover{background:var(--danger-tint);color:var(--danger-ink)}
 .app .h2h-clear:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* Standings header: compact */
+.app .lb-card .lb-card-head{padding-bottom:12px !important}
+.app .lb-sub{margin-top:4px;font-size:12.5px;color:var(--muted)}
+.app .lb-pts{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--text-2)}
+.app .lb-pts b{font-weight:800;color:var(--ink)}
+.app .lb-pts b.g{color:var(--gold-ink)}
+.app .lb-pts span{color:var(--muted)}
+.app .lb-title{font-size:22px}
+.app .lb-live{height:22px;padding:0 8px 0 7px;font-size:11.5px}
+@media(min-width:375px) and (max-width:760px){
+  #main .lb-table td.l .who .who-n{white-space:nowrap !important}
+  #main .lb-table .who .player-avatar{width:24px !important;height:24px !important}
+  #main .lb-table td.l .who{gap:6px}
+  #main .lb-table td:first-child{padding-left:6px}
+  #main .lb-table td:not(.l):not(:first-child), #main .lb-table th:not(.l):not(:first-child){padding-left:4px;padding-right:4px}
+}

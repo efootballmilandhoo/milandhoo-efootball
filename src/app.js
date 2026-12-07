@@ -7180,12 +7180,8 @@ function renderLeaderboard(){
     ${podium.length ? `<section class="lb3 ${again?'':'enter'}" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
     <section id="leaderboardExport" class="card lb-card" aria-label="Community leaderboard">
       <div class="lb-card-head">
-        <div><h2 class="card-title lb-title">Standings<span class="lb-live"><i aria-hidden="true"></i>Live</span></h2><div class="lb-upd">${ic('zap',14)}<span>Changes live with every result${newest ? ` · last ${whenText(newest)}` : ''}</span></div></div>
+        <div><h2 class="card-title lb-title">Standings<span class="lb-live"><i aria-hidden="true"></i>Live</span></h2><div class="lb-sub">${newest ? `Updated ${whenText(newest)}` : 'Updates with every result'}</div><div class="lb-pts">Win <b>3</b> · Draw <b>1</b> · Loss <b>0</b> · Title <b class="g">+10</b> <span>· MG tournaments only</span></div></div>
         <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL}<span>Export</span></button>
-      </div>
-      <div class="lb-rules" aria-label="How points work">
-        <span class="w">Win <b>+${PTS.win}</b></span><span class="d">Draw <b>+${PTS.draw}</b></span><span class="l">Loss <b>${PTS.loss}</b></span><span class="c">${ic('trophy',12)}Title <b>+${PTS.place.champion}</b></span>
-        <p>Only MG tournaments count for leaderboard points.</p>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
