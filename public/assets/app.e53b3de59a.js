@@ -2661,7 +2661,7 @@ function imageFieldValue(key){
 }
 
 function playerName(id){ if(!id) return 'TBD'; return STORE.players.find(p=>p.id===id)?.name || (isGuest(id) && guestName(id)) || 'Unknown player' }
-const AV_PALETTE = ['#1463FF','#0B1B3F','#7C3AED','#B45309','#0F7A4A','#BE185D','#0E7490','#4338CA'];
+const AV_PALETTE = ['#1F63FF','#1550D6','#1C3D8F','#0E1A33','#2C3852','#11864D','#47536D'];   // brand blues, navy, slate and green only
 function avColor(name){ let h=0; for(const c of String(name||'?')) h=(h*31+c.charCodeAt(0))%997; return AV_PALETTE[h%AV_PALETTE.length] }
 function initials(name){ const s = String(name||'?').replace(/[^A-Za-z0-9]/g,''); return (s || '?').slice(0,2).toUpperCase() }
 function renderAvatar(player, size=54){
@@ -2672,7 +2672,7 @@ function renderAvatar(player, size=54){
 function rankClass(i){ return i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'' }
 const STATUS_LABEL = {active:'Live', live:'Live', open:'Open', completed:'Completed', draft:'Draft'};
 function statusBadge(s){ return `<span class="badge badge-${esc(s)}">${esc(STATUS_LABEL[s]||s)}</span>` }
-const CODE_COLORS = ['#1463FF','#B45309','#0B1B3F','#7C3AED','#0F7A4A','#BE185D','#0E7490'];
+const CODE_COLORS = ['#1F63FF','#0E1A33','#1550D6','#11864D','#1C3D8F','#2C3852'];
 function tCode(t){ const words = String(t.name||'').split(/\s+/).filter(Boolean); const season = String(t.name||'').match(/season\s*(\d+)/i); if(season) return 'S'+season[1]; const c = words.filter(w=>/^[A-Za-z0-9]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase(); return c || 'MT' }
 function tColor(t){ return CODE_COLORS[[...String(t.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,0) % CODE_COLORS.length] }
 const ICON_X = ic('x',18,'i-x'), ICON_LOCK = ic('lock',15,'i-inline'), ICON_WARN = ic('triangle-alert',15,'i-inline'), ICON_CUP_TH = ic('trophy',20,'i-th');
