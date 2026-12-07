@@ -1086,3 +1086,10 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 .app .kp2-cup{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3A2E0E}
 .app .kp2-empty{visibility:hidden}
 .app .kp2 .kp-tm{font-size:11px}
+/* Order of emphasis: gold > silver > bronze. The 3rd place match is a plain card; silver tile a touch stronger than bronze */
+.app .ko-card.is-third, .app .bracket-match.is-third{border:1px solid var(--border) !important;box-shadow:none !important;background:var(--surface) !important}
+.app .kp2-runner_up{border-color:#C3CCDB;background:linear-gradient(180deg,#EDF1F7,var(--surface))}
+.app .kp2-third{border-color:var(--border)}
+:root[data-theme="dark"] .app .kp2-runner_up{border-color:#47536D;background:linear-gradient(180deg,#1A2540,var(--surface))}
+.app .ko-card.is-final, .app .bracket-match.is-final{border-color:var(--gold) !important}
+.app .kp2-champion{border-color:var(--gold)}
