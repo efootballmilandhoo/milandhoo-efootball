@@ -177,6 +177,7 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
   (n.fixtures || []).forEach((f: Obj) => {
     if (!has(f.score1) || !has(f.score2) || f.autoDraw) return;
     const p = oldFx.get(f.id) as Obj | undefined;
+    if ((f.forfeit || p?.forfeit) && f.forfeit !== p?.forfeit) return; // forfeits get their own announcement below
     if (p && p.score1 === f.score1 && p.score2 === f.score2 && !p.autoDraw) return;
     const where = n.format === "league" ? `Matchday ${f.matchday || ""}`.trim() : f.group ? `Group ${f.group}` : "";
     const fixed = p && has(p.score1) && has(p.score2) && !p.autoDraw;
@@ -195,6 +196,34 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
     });
     if (m.winner && (!p || p.winner !== m.winner)) groupLines.push(`✅ <b>${escH(F(m.winner))}</b> ${m.round === "Final" ? "wins the Final!" : m.round === "Third Place" ? "takes 3rd place" : "goes through"}${koScore(fmt, m) ? " ·" + escH(koScore(fmt, m)) : ""}`);
   });
+  // A player forfeits (or comes back): one clear post in the tournament's community group.
+  const oldF = new Set<string>(o.forfeits || []), newF = new Set<string>(n.forfeits || []);
+  const stageName = (f: Obj) => (n.format === "league" ? "League" : f.group ? `Group ${f.group}` : "");
+  for (const pid of newF) {
+    if (oldF.has(pid)) continue;
+    const fx = (n.fixtures || []).filter((f: Obj) => f.forfeit && (f.team1 === pid || f.team2 === pid));
+    if (!fx.length) continue;
+    const wins = fx.filter((f: Obj) => f.forfeit === pid), both = fx.filter((f: Obj) => f.forfeit === "both");
+    const lines = wins.map((f: Obj) => { const opp = f.team1 === pid ? f.team2 : f.team1; return `${F(opp)} 3–0 ${F(pid)}  (+3 pts)`; });
+    const where = stageName(fx[0]);
+    const msg = [
+      `🚫 <b>${escH(F(pid))} has forfeited</b>`,
+      `${escH(tn)}${where ? " · " + escH(where) : ""}`,
+      "",
+      wins.length ? `All ${wins.length} of their match${wins.length > 1 ? "es" : ""} go to the opponent as a <b>3–0 win</b> and <b>3 points</b>:` : "",
+      wins.length ? `<pre>${escH(lines.join("\n"))}</pre>` : "",
+      both.length ? `${both.length} match${both.length > 1 ? "es" : ""} against another player who forfeited count${both.length > 1 ? "" : "s"} as 0–0 with no points.` : "",
+      "",
+      "The table is updated.",
+      "",
+      MORE,
+    ].filter((x, i, a) => !(x === "" && (i === 0 || a[i - 1] === ""))).join("\n");
+    EdgeRuntime.waitUntil(postGroups(id, tn, "results", msg));
+  }
+  for (const pid of oldF) {
+    if (newF.has(pid)) continue;
+    EdgeRuntime.waitUntil(postGroups(id, tn, "results", `↩️ <b>${escH(F(pid))}'s forfeit is undone</b>\n${escH(tn)}\n\nTheir matches are back to the scores they had before.\n\n${MORE}`));
+  }
   if (groupLines.length && n.status !== "draft")
     EdgeRuntime.waitUntil(postGroups(id, tn, "results", groupLines.length === 1 ? `⚽ ${groupLines[0]}\n\n${MORE}` : `⚽ <b>Results</b>\n${groupLines.map((x) => "• " + x).join("\n")}\n\n${MORE}`));
   // A match result is sent only to the two players in that match (app notification on their own phones + Telegram).
@@ -207,7 +236,9 @@ async function eventsFor(body: Obj): Promise<Obj[]> {
     if (p && p.score1 === f.score1 && p.score2 === f.score2) return;
     const line = `${P(f.team1)} ${f.score1}–${f.score2} ${P(f.team2)}`;
     [[f.team1, f.score1, f.score2], [f.team2, f.score2, f.score1]].forEach(([pid, a, b]) => {
-      const out = a > b ? "You won" : a < b ? "You lost" : "Draw";
+      if (f.forfeit === pid && p?.forfeit !== pid) return; // the player who forfeited isn't sent each 0–3
+      if (p?.forfeit && p.forfeit !== f.forfeit) return; // an undone forfeit puts old scores back: not news
+      const out = f.forfeit && f.forfeit !== p?.forfeit ? (a > b ? "Forfeit win: 3 points" : "Forfeited") : a > b ? "You won" : a < b ? "You lost" : "Draw";
       personal.push({ pid, title: `Your result: ${line}`, body: `${tn}${stageOf(f) ? " · " + stageOf(f) : ""} · ${out}`, url, tag: `me-${id}-${f.id}` });
     });
   });
