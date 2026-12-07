@@ -2518,6 +2518,40 @@ function renderDashboard(){
   mountHero();
   botChatStart();
 }
+/* Entrance for any page: list items, rows and cards in view rise in one after another,
+   and plain numbers in view count up. */
+const REVEAL_SEL = 'ul > li, ol > li, tbody > tr, .grid > *, .card, [class*="list"] > *, [class*="-grid"] > *, .row, .dt-card';
+const REVEAL_SKIP = '.bottom-nav, .app-header, .botc-msgs, .hfd-tabs, .hcd, .pg-ghost, .modal, .lb3, .dh, .stat-strip';
+function pageReveal(m){
+  if(reduceMotion() || !m.animate) return;
+  const vh = innerHeight, seen = new Set(); let k = 0;
+  m.querySelectorAll(REVEAL_SEL).forEach(el=>{
+    if(k>=36 || el.parentElement===m || el.closest(REVEAL_SKIP)) return;
+    if([...seen].some(p=>p.contains(el))) return;   // a card's own rows are handled with the card's turn
+    const r = el.getBoundingClientRect(); if(r.height<8 || r.top>vh || r.bottom<0) return;
+    if(el.matches('.card') && el.querySelector('ul > li, tbody > tr, [class*="list"] > *')){
+      // reveal the rows inside instead of the whole card
+      return;
+    }
+    seen.add(el);
+    el.animate([{opacity:0, transform:'translateY(12px)'},{opacity:1, transform:'none'}], {duration:520, delay:120 + k*45, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
+    k++;
+  });
+  const nums = [...m.querySelectorAll('b, strong, .lbx-pts, .player-stat-val, td.pts span, .lvc-v, .hfd-tabs b, .row-num')].filter(el=>{
+    if(el.children.length && !el.matches('.lvc-v')) return false;
+    if(el.closest('.hcd, .bottom-nav, .app-header, input, .lb3, .ss-item, time, .botc, .stat-value, .cd-u, .dl2, .score, [class*="score"]')) return false;
+    const t = (el.matches('.lvc-v') ? el.firstChild?.textContent : el.textContent || '').trim();
+    if(!/^\d{2,5}$/.test(t) || +t>9999) return false;
+    const r = el.getBoundingClientRect(); return r.height>0 && r.top<vh && r.bottom>0;
+  }).slice(0, 40);
+  nums.forEach(el=>{
+    const node = el.matches('.lvc-v') ? el.firstChild : el, end = +node.textContent.trim();
+    if(el.dataset.cu) return; el.dataset.cu = '1';
+    const t0 = performance.now(), dur = 900;
+    const step = now => { if(!el.isConnected) return; const q = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-q,3); node.textContent = Math.round(end*e); if(q<1) requestAnimationFrame(step); else { node.textContent = end; delete el.dataset.cu } };
+    node.textContent = '0'; requestAnimationFrame(step);
+  });
+}
 
 /* ---- Dashboard: tournaments being played now, each with progress and its deadline ---- */
 function liveNowHTML(){
@@ -2611,8 +2645,7 @@ function hofDashList(){
     const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlayer('${h.playerId}')"` : '';
     return `<li class="hfd ${cls}" style="--k:${k}" ${id}>
       <span class="hfd-av">${hofAvatar(h, 40)}<i>${mark}</i></span>
-      <span class="hfd-m"><b>${esc(p.name)}</b><span>${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${nat ? 'National' : 'MG'}</i>${esc(hofDate(h) || '')}</small></span>
-      <em class="hfd-place ${cls}">${esc(lab)}</em>
+      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${nat ? 'National' : 'MG'}</i>${esc(hofDate(h) || '')}</small></span>
     </li>`;
   };
   return list.length ? `<ul class="hfd-list">${list.map(row).join('')}</ul>`
@@ -7072,6 +7105,7 @@ function pageExtras(){
     el.textContent = '0'; requestAnimationFrame(step);
   });
   botChatStart();
+  pageReveal(m);
 }
 
 /* The leaderboard table: used on the page and, 10 players per page, in the export. */
