@@ -6681,10 +6681,15 @@ function renderPlayerViewTab(t){
         <div class="player-meta">${esc(p.achievements||'Tournament participant')}</div>
       </div>
       <div style="min-width:200px;flex:0 1 280px">
-        <label class="form-label" for="pv_select">Show player</label>
-        <select class="form-select" id="pv_select" onchange="selectPlayerView('${t.id}', this.value)">
-          ${registered.map(pid=>`<option value="${pid}" ${pid===selectedId?'selected':''}>${esc(playerName(pid))}</option>`).join('')}
-        </select>
+        <label class="form-label" for="pv_search">Show player</label>
+        <input type="hidden" id="pv_select" value="${selectedId}">
+        <div class="h2h-combo pv-combo">
+          ${renderAvatar(p, 28)}
+          <input class="form-input" id="pv_search" value="${esc(p.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="pv-pick-${Date.now()}" placeholder="Type a player name…" aria-label="Show player — type a name"
+            onfocus="this.select();pvFilter('${t.id}','')" oninput="pvFilter('${t.id}', this.value)" onkeydown="pvKey(event)" onblur="setTimeout(()=>pvClose(true), 150)">
+          ${ic('search',16,'h2h-chev')}
+          <div class="h2h-drop" id="pv_drop" role="listbox"></div>
+        </div>
       </div>
     </section>
     <div class="grid grid-4">
@@ -7683,6 +7688,24 @@ function h2hDefaults(){
 }
 function setH2H(side, id){ H2H[side] = id; if(H2H.a===H2H.b) H2H[side==='a'?'b':'a'] = null; renderH2H() }
 /* Type-to-search player picker: type part of a name, then tap a match (or press Enter for the first). */
+/* Player View: type to find a player in this tournament. */
+function pvFilter(tid, q){
+  const d = document.getElementById('pv_drop'), t = STORE.tournaments.find(x=>x.id===tid); if(!d || !t) return;
+  const k = String(q||'').trim().toLowerCase();
+  const list = (t.registrations||[]).map(r=>STORE.players.find(x=>x.id===r.playerId) || {id:r.playerId, name:playerName(r.playerId)})
+    .filter(p=>!k || p.name.toLowerCase().includes(k))
+    .sort((x,y)=> (k ? (x.name.toLowerCase().indexOf(k) - y.name.toLowerCase().indexOf(k)) : 0) || x.name.localeCompare(y.name));
+  d.innerHTML = list.length ? list.map(p=>`<button type="button" class="sd-item" onmousedown="event.preventDefault()" onclick="selectPlayerView('${tid}','${p.id}')">${renderAvatar(p, 28)}<span class="sd-txt"><b>${esc(p.name)}</b></span></button>`).join('') : `<div class="sd-empty">No player matches “${esc(q)}”</div>`;
+  d.classList.add('show');
+}
+function pvClose(restore){
+  document.getElementById('pv_drop')?.classList.remove('show');
+  if(restore){ const inp = document.getElementById('pv_search'), id = document.getElementById('pv_select')?.value; if(inp && id && document.activeElement!==inp) inp.value = playerName(id) }
+}
+function pvKey(e){
+  if(e.key==='Enter'){ e.preventDefault(); document.querySelector('#pv_drop.show .sd-item')?.click() }
+  if(e.key==='Escape'){ pvClose(true); e.target.blur() }
+}
 function h2hPicker(side, label, p){
   return `<div class="h2h-sel"><span>${label}</span>
     <div class="h2h-combo">
