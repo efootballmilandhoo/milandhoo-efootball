@@ -7448,7 +7448,7 @@ function h2hPicker(side, label, p){
   return `<div class="h2h-sel ${side} ${p?'picked':''}"><span>${side==='a' ? 'Player 1' : 'Player 2'}</span>
     <div class="h2h-combo">
       ${p ? renderAvatar(p, 28) : `<span class="h2h-empty-av">${ic('user',16)}</span>`}
-      <input class="form-input" id="h2h_${side}" value="${p ? esc(p.name) : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="h2h-pick-${side}-${Date.now()}" placeholder="Type a player name…" aria-label="${label} — type a player name"
+      <input class="form-input" id="h2h_${side}" value="${p ? esc(p.name) : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="h2h-pick-${side}-${Date.now()}" placeholder="${side==='a' ? 'Player 1' : 'Player 2'}: type a name…" aria-label="${side==='a' ? 'Player 1' : 'Player 2'}, type a player name"
         onfocus="this.select();h2hFilter('${side}', '')" oninput="h2hFilter('${side}', this.value)" onkeydown="h2hKey(event,'${side}')" onblur="setTimeout(()=>h2hClose('${side}', true), 150)">
       ${ic('search',16,'h2h-chev')}
       <div class="h2h-drop" id="h2h_${side}_drop" role="listbox"></div>

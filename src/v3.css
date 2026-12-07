@@ -1035,3 +1035,15 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .h2h-row > b{min-width:0 !important;font-size:20px}
 @media(max-width:420px){ .app .h2h-row > b{font-size:18px} .app .h2h-row{gap:8px !important} }
 .app .h2h-chips span{text-transform:none;letter-spacing:0}
+/* H2H picker, phones: two boxes with VS exactly between them; Swap at the end of the VS row, lines equal */
+@media(max-width:760px){
+  .app .h2h-sel > span{display:none}
+  .app .h2h-vs{position:relative;margin:12px 0}
+  .app .h2h-vs::before{margin-left:44px}
+  .app .h2h-vs::after{margin-right:44px}
+  .app .h2h-swap{top:50%;right:0;transform:translateY(-50%);width:36px;height:36px;padding:0;justify-content:center;margin:0;border-radius:50%;background:var(--surface);border:1px solid var(--border)}
+  .app .h2h-swap::after{content:none}
+  .app .h2h-swap svg{transform:rotate(90deg)}
+  .app .h2h-swap:active{transform:translateY(-50%)}
+  .app .h2h-swap:active svg{transform:rotate(270deg)}
+}
