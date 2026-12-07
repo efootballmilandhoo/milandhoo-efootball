@@ -1400,7 +1400,7 @@ function fbLeaderboard(){
       ${part.map(x=>{ const gd = x.s.gf-x.s.ga; return `<tr class="${x.rank<=3 && x.s.pts>0?'top':''}"><td>${rankMark(x)}</td><td class="l nm"><span class="lb-cell"><span class="lb-nm">${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td><td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td><td class="muted">${gd>0?'+':gd<0?'−':''}${Math.abs(gd)}</td><td>${x.s.tourneyWins ? `<span class="fb-title">${x.s.tourneyWins}</span>` : '<span class="dim">–</span>'}</td><td class="pts"><span class="fb-pts ${String(x.s.pts).length>3?'long':''}">${x.s.pts}</span></td></tr>` }).join('')}
     </tbody></table></div>
     <div class="pz-key"><div class="pz-key-pts"><span><b>3</b>Win</span><span><b>1</b>Draw</span><span><b>0</b>Loss</span><span><b>+10</b>Champion</span></div>
-      <p>Equal points: better goal difference ranks higher${Object.keys(moves).length>2 ? ' · arrows show places moved since the last results' : ''}</p></div>`, i+1, n);
+      <p>Equal points share the position${Object.keys(moves).length>2 ? ' · arrows show places moved since the last results' : ''}</p></div>`, i+1, n);
   return renderSheets(fbPack(all, page, {even:true, z:0.85}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
 }
 
@@ -1558,7 +1558,7 @@ const PTS = {win:3, draw:1, loss:0, koBonus:0, place:{champion:10, runner_up:0, 
 const PLACE_RANK = {champion:4, runner_up:3, third:2, fourth:1};
 function ptsLegendHTML(){ const [h, rest] = PTS_LEGEND.split(': '); return `${esc(h)}: ` + rest.split(' | ').map(x=>`<span style="white-space:nowrap">${esc(x)}</span>`).join(' | ') }
 const PTS_LEGEND = 'Ranking Points: Win +3 | Draw +1 | Loss 0 | Champion +10';
-const PTS_RANKING = 'Equal points: better goal difference ranks higher. Only MG tournaments count.';
+const PTS_RANKING = 'Equal points share the position. Only MG tournaments count.';
 /* With a cutoff (ISO time), results entered at or after it are left out: the table as it stood before. */
 function calculateAllStats(cutoff){
   const players = STORE.players, tournaments = STORE.tournaments;
@@ -3164,11 +3164,11 @@ function moveBadge(d){
              : `<span class="mv down" title="Down ${-d} place${d<-1?'s':''}"><i class="tri" aria-hidden="true"></i>${-d}</span>`;
 }
 function rankPlayers(stats){
-  // Order: total points, then goal difference. Players level on both share the position (1, 2, 2, 4 …)
-  // and are listed by goals scored, then win percentage.
+  // Order: total points. Players level on points share the position (1, 2, 2, 4 …);
+  // within a shared position they are listed by goal difference, goals scored, then win percentage.
   const gd = s => s.gf - s.ga;
   const list = STORE.players.map(p=>({p, s:stats[p.id]})).sort((a,b)=> (b.s.pts-a.s.pts) || (gd(b.s)-gd(a.s)) || (b.s.gf-a.s.gf) || (parseFloat(b.s.winPct)-parseFloat(a.s.winPct)) || (b.s.wins-a.s.wins) || (b.s.matches-a.s.matches) || b.s.lastAt.localeCompare(a.s.lastAt) || b.s.addedAt.localeCompare(a.s.addedAt) || String(a.p.name).localeCompare(String(b.p.name)));
-  list.forEach((x,i)=>{ x.rank = i && x.s.pts===list[i-1].s.pts && gd(x.s)===gd(list[i-1].s) ? list[i-1].rank : i+1; x.tied = false });
+  list.forEach((x,i)=>{ x.rank = i && x.s.pts===list[i-1].s.pts ? list[i-1].rank : i+1; x.tied = false });
   list.forEach((x,i)=>{ if((list[i-1] && list[i-1].rank===x.rank) || (list[i+1] && list[i+1].rank===x.rank)) x.tied = true });
   return list;
 }
@@ -7492,7 +7492,7 @@ function renderLeaderboard(){
       </div>
       <div class="lb-rules" aria-label="How points work">
         <span class="w">Win <b>+${PTS.win}</b></span><span class="d">Draw <b>+${PTS.draw}</b></span><span class="l">Loss <b>${PTS.loss}</b></span><span class="c">${ic('trophy',12)}Title <b>+${PTS.place.champion}</b></span>
-        <p>Tie on points: goal difference decides. Only MG-organised events count.</p>
+        <p>Level on points? Players share the position. Only MG-organised events count.</p>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
