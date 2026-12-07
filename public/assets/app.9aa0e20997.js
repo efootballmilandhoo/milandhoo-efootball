@@ -2661,7 +2661,7 @@ function imageFieldValue(key){
 }
 
 function playerName(id){ if(!id) return 'TBD'; return STORE.players.find(p=>p.id===id)?.name || (isGuest(id) && guestName(id)) || 'Unknown player' }
-const AV_PALETTE = ['#1F63FF','#1550D6','#1C3D8F','#0E1A33','#2C3852','#11864D','#47536D'];   // brand blues, navy, slate and green only
+const AV_PALETTE = ['#1F63FF','#1550D6','#11864D','#47536D','#5A8DFF'];   // brand blues, navy, slate and green only
 function avColor(name){ let h=0; for(const c of String(name||'?')) h=(h*31+c.charCodeAt(0))%997; return AV_PALETTE[h%AV_PALETTE.length] }
 function initials(name){ const s = String(name||'?').replace(/[^A-Za-z0-9]/g,''); return (s || '?').slice(0,2).toUpperCase() }
 function renderAvatar(player, size=54){
@@ -2672,7 +2672,7 @@ function renderAvatar(player, size=54){
 function rankClass(i){ return i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'' }
 const STATUS_LABEL = {active:'Live', live:'Live', open:'Open', completed:'Completed', draft:'Draft'};
 function statusBadge(s){ return `<span class="badge badge-${esc(s)}">${esc(STATUS_LABEL[s]||s)}</span>` }
-const CODE_COLORS = ['#1F63FF','#0E1A33','#1550D6','#11864D','#1C3D8F','#2C3852'];
+const CODE_COLORS = ['#1F63FF','#1550D6','#11864D','#5A8DFF'];   // all readable on white and on navy
 function tCode(t){ const words = String(t.name||'').split(/\s+/).filter(Boolean); const season = String(t.name||'').match(/season\s*(\d+)/i); if(season) return 'S'+season[1]; const c = words.filter(w=>/^[A-Za-z0-9]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase(); return c || 'MT' }
 function tColor(t){ return CODE_COLORS[[...String(t.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,0) % CODE_COLORS.length] }
 const ICON_X = ic('x',18,'i-x'), ICON_LOCK = ic('lock',15,'i-inline'), ICON_WARN = ic('triangle-alert',15,'i-inline'), ICON_CUP_TH = ic('trophy',20,'i-th');
@@ -2789,7 +2789,7 @@ function renderDashboard(){
       ${champ ? dtWinnerHTML(t, w, champ) : `<span class="dt-card-m">${ic('users',14)}${(t.registrations||[]).length} players · ${esc(tFormat(t))}</span>`}
     </button>`;
   };
-  const tgCta = !TG_DISMISSED() ? botCtaHTML() : '';
+  const tgCta = botCtaHTML();   // always shown; it can't be hidden
 
   document.getElementById('main').innerHTML = `
     <section class="dh ${slides.length?'has-slides':''}" aria-label="Community banner" aria-roledescription="carousel">
@@ -2937,7 +2937,6 @@ const BOT_SVG = `<svg class="bot-svg" viewBox="0 0 96 96" aria-hidden="true">
 function botCtaHTML(){
   const bub = [['alarm-clock','Group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30'], ['megaphone','Announcement: Season 14 registration opens Friday.']];
   return `<section class="botc" aria-labelledby="botc-h">
-    <button type="button" class="botc-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
     <div class="botc-top">
       <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
       <div class="botc-head"><span class="botc-tag"><i></i>MG Bot · online</span><h2 id="botc-h">Your matches, straight to Telegram</h2></div>

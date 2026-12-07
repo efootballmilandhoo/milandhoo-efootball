@@ -851,3 +851,59 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 :root:not([data-theme="dark"]) .app .botc-btn-ic{background:#2AABEE;color:#fff}
 :root:not([data-theme="dark"]) .app .botc-btn-t small{color:#4A6A8E}
 :root:not([data-theme="dark"]) .app .botc-btn-go{background:#E6F4FD;color:#0B5FB0}
+
+/* =========================================================
+   Colour pass: one dark focal block per screen, everything else on light cards (light mode)
+   ========================================================= */
+.app .dh-ghost{display:none}
+
+/* Tournament cards: a light header with the code in brand blue, instead of a solid navy block on every card */
+:root:not([data-theme="dark"]) .app .t-card-head{background:var(--surface-2) !important;color:var(--ink);border-bottom:1px solid var(--border)}
+:root:not([data-theme="dark"]) .app .t-card-head::before{display:none}
+:root:not([data-theme="dark"]) .app .t-card-code{color:var(--primary)}
+:root:not([data-theme="dark"]) .app .t-card-head .t-card-stage{color:var(--text-2)}
+:root:not([data-theme="dark"]) .app .t-card-head .tc-done{background:var(--success-tint) !important;color:var(--success-ink) !important;border-color:transparent}
+:root:not([data-theme="dark"]) .app .t-card-head .t-logo{border-color:var(--border)}
+
+/* MG Bot card, light mode: a white card like the others, with blue accents and a solid blue button */
+:root:not([data-theme="dark"]) .app .botc{color:var(--ink);background:var(--surface);border:1px solid var(--border);box-shadow:inset 4px 0 0 var(--primary)}
+:root:not([data-theme="dark"]) .app .botc::before{display:none}
+:root:not([data-theme="dark"]) .app .botc h2{color:var(--ink)}
+:root:not([data-theme="dark"]) .app .botc p{color:var(--text-2)}
+:root:not([data-theme="dark"]) .app .botc p b{color:var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-tag{color:var(--success-ink)}
+:root:not([data-theme="dark"]) .app .botc-x{background:var(--surface-3);color:var(--text-2)}
+:root:not([data-theme="dark"]) .app .botc-x:hover{background:var(--border)}
+:root:not([data-theme="dark"]) .app .botc-bot{background:var(--primary-tint);border-radius:18px;padding:6px}
+:root:not([data-theme="dark"]) .app .bot-svg{filter:none}
+:root:not([data-theme="dark"]) .app .botc-tg{border-color:var(--surface);background:var(--primary);color:#fff}
+:root:not([data-theme="dark"]) .app .botc-chat{background:var(--surface-2);border:1px solid var(--border)}
+:root:not([data-theme="dark"]) .app .botc-av{background:var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-msg{background:var(--surface);border:1px solid var(--border);box-shadow:none}
+:root:not([data-theme="dark"]) .app .botc-typing{background:var(--surface-3)}
+:root:not([data-theme="dark"]) .app .botc-typing i{background:var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-btn{background:var(--primary);color:#fff;box-shadow:0 8px 18px -10px var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-btn::after{background-image:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.25) 50%,transparent 65%)}
+:root:not([data-theme="dark"]) .app .botc-btn-ic{background:#fff;color:var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-btn-t small{color:rgba(255,255,255,.85)}
+:root:not([data-theme="dark"]) .app .botc-btn-go{background:rgba(255,255,255,.2);color:#fff}
+
+/* Live card: flat navy (no coloured glows), code tiles readable */
+.app .lvc{background:var(--navy) !important}
+:root[data-theme="dark"] .app .lvc{background:#141E35 !important}
+.app .lvc::before{display:none}
+.app .lvc-head .code-tile{background:var(--primary) !important}
+
+/* Progress bars: one colour */
+.app .lvc-bar i, .app .lb-bar i, .app .dh-stat-bar i{background:var(--primary-bright, #5A8DFF) !important}
+
+/* Gold title chips: flat gold tint, not glossy gradients */
+.app .pl-titles, #main .lb-table td:nth-child(11) .lbx-title{background:var(--gold-tint) !important;color:var(--gold-ink) !important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent) !important}
+.app .hfd-place.silver, .app .hfd-place.bronze{background:var(--surface-3) !important;box-shadow:none !important}
+.app .hfd-place.silver{color:var(--text-2) !important}
+.app .hfd-place.bronze{color:#8A4A1C !important}
+.app .hfd.silver, .app .hfd.bronze{background:var(--surface) !important}
+/* Hall of Fame: the part below the header keeps the page's spacing */
+.app #hofBody{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media(max-width:760px){ .app #hofBody{gap:16px} }
+.app .botc-top{padding-right:0}
