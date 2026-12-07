@@ -5082,12 +5082,14 @@ function openTPlayer(tid, pid){
     const me = f.team1===pid, opp = me ? f.team2 : f.team1, done = hasScore(f.score1) && hasScore(f.score2);
     const a = me?f.score1:f.score2, b = me?f.score2:f.score1;
     const res = !done ? '' : f.autoDraw ? 'NR' : f.forfeit ? (a>b?'W':'L') : a>b?'W':a<b?'L':'D';
-    rows.push({ord:+f.matchday||0, stage: t.format==='league' ? `Matchday ${f.matchday||'—'}` : f.group ? `Group ${f.group}${f.matchday?' · Matchday '+f.matchday:''}` : (f.matchday?'Matchday '+f.matchday:''), opp, res, score: done && !f.autoDraw ? `${a}–${b}` : f.autoDraw ? 'No result' : ''});
+    const where = t.format==='league' ? 'League' : f.group ? `Group ${f.group}` : '';
+    const when = done && f.scoredAt ? whenText(f.scoredAt) : '';
+    rows.push({ord:+f.matchday||0, at:String(f.scoredAt||''), stage: [where, done ? (when ? 'Updated '+when : '') : 'Not played yet'].filter(Boolean).join(' · '), opp, res, score: done && !f.autoDraw ? `${a}–${b}` : f.autoDraw ? 'No result' : ''});
   });
   (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
     if(!m || m.isBye || (m.team1!==pid && m.team2!==pid)) return;
     const me = m.team1===pid, opp = me ? m.team2 : m.team1, r = m.winner ? koResult(t, m) : null;
-    rows.push({ord:1000+ri, stage:m.round || 'Knockout', opp, res: m.winner ? (m.winner===pid?'W':'L') : '', score: r && r.total ? `${me?r.total[0]:r.total[1]}–${me?r.total[1]:r.total[0]}${r.byPens?' (pens)':''}` : ''});
+    rows.push({ord:1000+ri, at:String(m.scoredAt||''), stage:[m.round || 'Knockout', m.winner ? (m.scoredAt ? 'Updated '+whenText(m.scoredAt) : '') : 'Not played yet'].filter(Boolean).join(' · '), opp, res: m.winner ? (m.winner===pid?'W':'L') : '', score: r && r.total ? `${me?r.total[0]:r.total[1]}–${me?r.total[1]:r.total[0]}${r.byPens?' (pens)':''}` : ''});
   }));
   rows.sort((x,y)=>x.ord-y.ord);
   const played = rows.filter(x=>x.res), next = rows.filter(x=>!x.res), rec = tPlayerRecord(t, pid);
@@ -5103,7 +5105,7 @@ function openTPlayer(tid, pid){
       <div class="tps-head">${renderAvatar(p, 56)}<div><b>${esc(t.name)}</b><span>${rec.p} played · ${rec.w} won · ${rec.d} drawn · ${rec.l} lost${rec.p && (rec.gf||rec.ga) ? ` · goals ${rec.gf}–${rec.ga}` : ''}</span></div></div>
       ${next.length ? `<div class="pf3-div"><span>Fixtures to play</span><span class="pf3-tally"><i class="up">${next.length}</i></span></div><ol class="pf3-list">${next.map(row).join('')}</ol>` : ''}
       <div class="pf3-div"><span>Results</span>${played.length ? `<span class="pf3-tally">${['W','D','L'].map(k=>[k, played.filter(x=>x.res===k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span>` : ''}</div>
-      ${played.length ? `<ol class="pf3-list">${played.slice().reverse().map(row).join('')}</ol>` : `<p class="text-muted text-sm" style="margin:4px 0 0">No results yet.</p>`}
+      ${played.length ? `<ol class="pf3-list">${played.slice().sort((x,y)=>y.at.localeCompare(x.at) || y.ord-x.ord).map(row).join('')}</ol>` : `<p class="text-muted text-sm" style="margin:4px 0 0">No results yet.</p>`}
       ${p.id ? `<button type="button" class="btn btn-secondary" style="margin-top:14px;width:100%" onclick="closeModal();openPlayer('${p.id}')">Open full profile</button>` : ''}
     </div>`, 'md');
 }
