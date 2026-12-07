@@ -1019,3 +1019,19 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   .app .h2h-swap:active svg{transform:rotate(180deg)}
 }
 @media(max-width:760px){ .app .h2h-vs{position:static} }
+/* Standings: points rules as one compact line */
+.app .lb-rules{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 20px 14px;padding:0;background:none;border:0}
+.app .lb-rules > span{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-2)}
+.app .lb-rules > span b{font-weight:800;color:var(--ink)}
+.app .lb-rules > span.w b{color:var(--success-ink)}
+.app .lb-rules > span.l b{color:var(--danger-ink)}
+.app .lb-rules > span.c{background:var(--gold-tint);border-color:transparent;color:var(--gold-ink)}
+.app .lb-rules > span.c b{color:var(--gold-ink)}
+.app .lb-rules p{flex-basis:100%;margin:2px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}
+@media(max-width:560px){ .app .lb-rules{margin:0 14px 12px} }
+
+/* H2H bars: numbers always inside the card */
+.app .h2h-row{grid-template-columns:minmax(44px,auto) minmax(0,1fr) minmax(44px,auto) !important;gap:10px !important}
+.app .h2h-row > b{min-width:0 !important;font-size:20px}
+@media(max-width:420px){ .app .h2h-row > b{font-size:18px} .app .h2h-row{gap:8px !important} }
+.app .h2h-chips span{text-transform:none;letter-spacing:0}

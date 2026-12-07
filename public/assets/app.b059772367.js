@@ -7491,11 +7491,8 @@ function renderLeaderboard(){
         <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL}<span>Export</span></button>
       </div>
       <div class="lb-rules" aria-label="How points work">
-        <div class="lb-rules-h">How points work</div>
-        <div class="lb-rules-g">
-          <span class="w"><b>+${PTS.win}</b>Win</span><span class="d"><b>+${PTS.draw}</b>Draw</span><span class="l"><b>${PTS.loss}</b>Loss</span><span class="c"><b>+${PTS.place.champion}</b>Title</span>
-        </div>
-        <p>Level on points? Better goal difference ranks higher. Only tournaments and events organised by MG count.</p>
+        <span class="w">Win <b>+${PTS.win}</b></span><span class="d">Draw <b>+${PTS.draw}</b></span><span class="l">Loss <b>${PTS.loss}</b></span><span class="c">${ic('trophy',12)}Title <b>+${PTS.place.champion}</b></span>
+        <p>Tie on points: goal difference decides. Only MG-organised events count.</p>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
