@@ -3037,9 +3037,21 @@ function playerForm(pid, n=5){
       out.push({at:String(f.scoredAt||t.completedAt||t.createdAt||''), ord:+f.matchday||0, grp:f.group||'', r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp: me1 ? f.team2 : f.team1, t});
     });
     (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
-      if(!m || m.isBye || !m.winner || !m.team1 || !m.team2 || (m.team1!==pid && m.team2!==pid)) return;
-      const r = koResult(t, m), me1 = m.team1===pid;
-      out.push({at:String(m.scoredAt||t.completedAt||''), ord:1000+ri, r: m.winner===pid ? 'W' : 'L', s: r.total ? `${me1?r.total[0]:r.total[1]}–${me1?r.total[1]:r.total[0]}` : '', opp: me1 ? m.team2 : m.team1, t, ko:m.round});
+      if(!m || m.isBye || !m.team1 || !m.team2 || (m.team1!==pid && m.team2!==pid)) return;
+      const r = koResult(t, m), me1 = m.team1===pid, fmt = koFmt(t, m), opp = me1 ? m.team2 : m.team1, at = String(m.scoredAt||t.completedAt||'');
+      if(fmt==='2leg' || fmt==='bo3'){
+        // Each leg (or game) is its own match in the list.
+        const legs = koLegs(t, m), word = fmt==='bo3' ? 'Game' : 'Leg';
+        legs.forEach((l, li)=>{ if(!hasScore(l[0]) || !hasScore(l[1])) return;
+          const a = me1 ? l[0] : l[1], b = me1 ? l[1] : l[0];
+          out.push({at: at ? at + '#' + li : '', ord:1000+ri+li/10, r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp, t, ko:`${m.round} · ${word} ${li+1}`});
+        });
+        if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)){ const a = me1 ? m.tb.a : m.tb.b, b = me1 ? m.tb.b : m.tb.a;
+          out.push({at: at ? at + '#9' : '', ord:1000+ri+.9, r: a>b?'W':a<b?'L':'D', s:`${a}–${b}`, opp, t, ko:`${m.round} · Tie-breaker`}) }
+        return;
+      }
+      if(!m.winner) return;
+      out.push({at, ord:1000+ri, r: m.winner===pid ? 'W' : 'L', s: r.total ? `${me1?r.total[0]:r.total[1]}–${me1?r.total[1]:r.total[0]}` : '', opp, t, ko:m.round});
     }));
   });
   // Newest first. Results saved without a time keep the schedule order (later matchday or round = newer).
@@ -4787,7 +4799,15 @@ function openTPlayer(tid, pid){
   });
   (t.knockoutBracket||[]).forEach((round, ri)=>round.forEach(m=>{
     if(!m || m.isBye || (m.team1!==pid && m.team2!==pid)) return;
-    const me = m.team1===pid, opp = me ? m.team2 : m.team1, r = m.winner ? koResult(t, m) : null;
+    const me = m.team1===pid, opp = me ? m.team2 : m.team1, r = m.winner ? koResult(t, m) : null, fmt = koFmt(t, m);
+    if((fmt==='2leg' || fmt==='bo3') && m.team1 && m.team2){
+      const word = fmt==='bo3' ? 'Game' : 'Leg', when = m.scoredAt ? 'Updated '+whenText(m.scoredAt) : '';
+      koLegs(t, m).forEach((l, li)=>{ const done = hasScore(l[0]) && hasScore(l[1]), a = me ? l[0] : l[1], b = me ? l[1] : l[0];
+        rows.push({ord:1000+ri+li/10, at:String(m.scoredAt||'')+'#'+li, stage:[`${m.round||'Knockout'} · ${word} ${li+1}`, done ? when : 'Not played yet'].filter(Boolean).join(' · '), opp, res: done ? (a>b?'W':a<b?'L':'D') : '', score: done ? `${a}–${b}` : ''}) });
+      if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)){ const a = me ? m.tb.a : m.tb.b, b = me ? m.tb.b : m.tb.a;
+        rows.push({ord:1000+ri+.9, at:String(m.scoredAt||'')+'#9', stage:`${m.round||'Knockout'} · Tie-breaker`, opp, res: a>b?'W':a<b?'L':'D', score:`${a}–${b}`}) }
+      return;
+    }
     rows.push({ord:1000+ri, at:String(m.scoredAt||''), stage:[m.round || 'Knockout', m.winner ? (m.scoredAt ? 'Updated '+whenText(m.scoredAt) : '') : 'Not played yet'].filter(Boolean).join(' · '), opp, res: m.winner ? (m.winner===pid?'W':'L') : '', score: r && r.total ? `${me?r.total[0]:r.total[1]}–${me?r.total[1]:r.total[0]}${r.byPens?' (pens)':''}` : ''});
   }));
   rows.sort((x,y)=>x.ord-y.ord);
