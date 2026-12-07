@@ -708,3 +708,7 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   .app .stat-strip .ss-item > span:last-child{grid-row:3;grid-column:1;white-space:normal !important}
   .app .ss-sec .dt-sec-h .card-title{font-size:17px}
 }
+/* Player View search: the list opens above the cards below it */
+.app .pv-head{position:relative;z-index:30;overflow:visible !important}
+.app .pv-combo .h2h-drop{z-index:80;max-height:min(320px,50vh);overflow-y:auto;overscroll-behavior:contain}
+.app .pv-head:has(.h2h-drop.show){z-index:60}

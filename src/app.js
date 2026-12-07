@@ -6367,7 +6367,7 @@ function renderPlayerViewTab(t){
   const wins = done.filter(f=>f.result==='win').length;
   const resBadge = r => r==='np' ? '<span class="badge badge-np">Not played · 0 pts</span>' : r==='win' ? '<span class="badge badge-completed">Win</span>' : r==='loss' ? '<span class="badge" style="background:var(--danger-tint);color:var(--danger-ink)">Loss</span>' : r==='draw' ? '<span class="badge badge-draft">Draw</span>' : '<span class="badge badge-pending">Pending</span>';
   return `
-    <section class="card" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <section class="card pv-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
       ${renderAvatar(p, 64)}
       <div style="flex:1;min-width:180px">
         <div class="player-name" style="font-size:30px">${esc(p.name)}</div>
@@ -7385,10 +7385,13 @@ function setH2H(side, id){ H2H[side] = id; if(H2H.a===H2H.b) H2H[side==='a'?'b':
 function pvFilter(tid, q){
   const d = document.getElementById('pv_drop'), t = STORE.tournaments.find(x=>x.id===tid); if(!d || !t) return;
   const k = String(q||'').trim().toLowerCase();
-  const list = (t.registrations||[]).map(r=>STORE.players.find(x=>x.id===r.playerId) || {id:r.playerId, name:playerName(r.playerId)})
-    .filter(p=>!k || p.name.toLowerCase().includes(k))
-    .sort((x,y)=> (k ? (x.name.toLowerCase().indexOf(k) - y.name.toLowerCase().indexOf(k)) : 0) || x.name.localeCompare(y.name));
-  d.innerHTML = list.length ? list.map(p=>`<button type="button" class="sd-item" onmousedown="event.preventDefault()" onclick="selectPlayerView('${tid}','${p.id}')">${renderAvatar(p, 28)}<span class="sd-txt"><b>${esc(p.name)}</b></span></button>`).join('') : `<div class="sd-empty">No player matches “${esc(q)}”</div>`;
+  const all = (t.registrations||[]).map(r=>STORE.players.find(x=>x.id===r.playerId) || {id:r.playerId, name:playerName(r.playerId)});
+  // Close spellings count too: the letters in order ("shem" finds "Shameem").
+  const inOrder = (name, q) => { let i = 0; for(const ch of name){ if(ch===q[i]) i++; if(i===q.length) return true } return !q.length };
+  let list = all.filter(p=>!k || p.name.toLowerCase().includes(k));
+  if(k && !list.length) list = all.filter(p=>inOrder(p.name.toLowerCase().replace(/^mg\s+/,''), k.replace(/\s+/g,'')));
+  list.sort((x,y)=> (k ? (x.name.toLowerCase().indexOf(k) - y.name.toLowerCase().indexOf(k)) : 0) || x.name.localeCompare(y.name));
+  d.innerHTML = list.length ? list.map(p=>`<button type="button" class="sd-item" onmousedown="event.preventDefault()" onclick="selectPlayerView('${tid}','${p.id}')">${renderAvatar(p, 28)}<span class="sd-txt"><b>${esc(p.name)}</b></span></button>`).join('') : `<div class="sd-empty">No player in this tournament matches “${esc(q)}”</div>`;
   d.classList.add('show');
 }
 function pvClose(restore){
