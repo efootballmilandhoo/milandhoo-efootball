@@ -7448,7 +7448,7 @@ function pvKey(e){
   if(e.key==='Escape'){ pvClose(true); e.target.blur() }
 }
 function h2hPicker(side, label, p){
-  return `<div class="h2h-sel"><span>${label}</span>
+  return `<div class="h2h-sel ${side} ${p?'picked':''}"><span>${side==='a' ? 'Player 1' : 'Player 2'}</span>
     <div class="h2h-combo">
       ${p ? renderAvatar(p, 28) : `<span class="h2h-empty-av">${ic('user',16)}</span>`}
       <input class="form-input" id="h2h_${side}" value="${p ? esc(p.name) : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="h2h-pick-${side}-${Date.now()}" placeholder="Type a player name…" aria-label="${label} — type a player name"
@@ -7532,7 +7532,7 @@ function renderH2H(){
       <div class="h2h-top"><span class="page-sub">Pick two players to compare them across every live and completed tournament</span></div>
       <section class="card h2h-pick">
         ${h2hPicker('a', 'Player', pa)}
-        <button type="button" class="btn btn-secondary btn-icon h2h-swap" onclick="swapH2H()" aria-label="Swap players" title="Swap players" ${pa||pb?'':'disabled'}>${H2H_SWAP}</button>
+        <div class="h2h-vs"><span class="h2h-vs-b">VS</span><button type="button" class="h2h-swap" onclick="swapH2H()" aria-label="Swap players" title="Swap players" ${pa||pb?'':'disabled'}>${H2H_SWAP}</button></div>
         ${h2hPicker('b', 'Against', pb)}
       </section>
       <section class="card h2h-start">
@@ -7551,7 +7551,7 @@ function renderH2H(){
     <div class="h2h-top"><span class="page-sub">Compare two players across all live and completed tournaments</span><button type="button" class="export-btn" onclick="exportH2H()">${ICON_DL} Export</button></div>
     <section class="card h2h-pick">
       ${h2hPicker('a', 'Player', pa)}
-      <button type="button" class="btn btn-secondary btn-icon h2h-swap" onclick="swapH2H()" aria-label="Swap players" title="Swap players">${H2H_SWAP}</button>
+      <div class="h2h-vs"><span class="h2h-vs-b">VS</span><button type="button" class="h2h-swap" onclick="swapH2H()" aria-label="Swap players" title="Swap players">${H2H_SWAP}</button></div>
       ${h2hPicker('b', 'Against', pb)}
     </section>
 

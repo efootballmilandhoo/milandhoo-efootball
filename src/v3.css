@@ -955,3 +955,51 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   .app .h2h-pick > .h2h-swap svg{transform:rotate(90deg)}
 }
 :root[data-theme="dark"] .app .live-box .lb-dlx .hcd .hcd-u{background:rgba(255,255,255,.05) !important;border:1px solid var(--border) !important;padding:7px 0 6px}
+
+/* ---- Head to head picker: Player 1, a VS divider with swap, Player 2 ---- */
+.app .h2h-pick{display:grid !important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;grid-template-areas:none !important;align-items:end !important;gap:14px !important}
+.app .h2h-pick > .h2h-sel:first-of-type, .app .h2h-pick > .h2h-sel:last-of-type{grid-area:auto}
+.app .h2h-sel > span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.app .h2h-sel.a > span{color:var(--primary)}
+.app .h2h-combo .form-input{height:56px;border-radius:16px;padding-left:56px;font-size:15.5px;border-width:1.5px;transition:border-color .2s,box-shadow .2s,background .2s}
+.app .h2h-combo > .player-avatar, .app .h2h-combo > .h2h-empty-av{left:12px;width:34px !important;height:34px !important;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.app .h2h-sel.a .h2h-combo .form-input{border-color:color-mix(in srgb,var(--primary) 35%,var(--border))}
+.app .h2h-sel.picked .h2h-combo .form-input{background:var(--surface-2)}
+.app .h2h-combo .form-input:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-tint);background:var(--surface)}
+.app .h2h-combo:focus-within > .player-avatar, .app .h2h-combo:focus-within > .h2h-empty-av{transform:translateY(-50%) scale(1.08)}
+.app .h2h-sel:not(.picked) .h2h-empty-av{animation:h2hWait 2.2s ease-in-out infinite}
+.app .h2h-sel.b:not(.picked) .h2h-empty-av{animation-delay:1.1s}
+@keyframes h2hWait{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--primary) 35%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+.app .h2h-vs{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:4px}
+.app .h2h-vs-b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-family:var(--font-display);font-size:17px;font-weight:800;letter-spacing:.02em;box-shadow:0 6px 14px -8px var(--navy);animation:vsPulse 2.6s ease-in-out infinite}
+@keyframes vsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.app .h2h-swap{all:unset;box-sizing:border-box;cursor:pointer;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--primary);background:var(--primary-tint);transition:transform .35s cubic-bezier(.22,1,.36,1),background .2s}
+.app .h2h-swap svg{width:16px;height:16px}
+.app .h2h-swap:hover{background:color-mix(in srgb,var(--primary) 18%,var(--surface))}
+.app .h2h-swap:active{transform:rotate(180deg)}
+.app .h2h-swap:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.app .h2h-swap[disabled]{opacity:.4;cursor:default}
+:root[data-theme="dark"] .app .h2h-vs-b{background:var(--primary)}
+@media(max-width:760px){
+  .app .h2h-pick{grid-template-columns:1fr !important;gap:0 !important}
+  .app .h2h-vs{flex-direction:row;justify-content:center;gap:0;padding:0;margin:10px 0;position:relative}
+  .app .h2h-vs::before, .app .h2h-vs::after{content:'';flex:1;height:1px;background:var(--border)}
+  .app .h2h-vs-b{width:40px;height:40px;font-size:15px;margin:0 10px;order:0}
+  .app .h2h-vs::before{order:-1}
+  .app .h2h-swap{position:absolute;right:0;top:50%;transform:translateY(-50%);width:36px;height:36px;background:var(--surface);border:1px solid var(--border)}
+  .app .h2h-swap svg{transform:rotate(90deg)}
+  .app .h2h-swap:active{transform:translateY(-50%) rotate(180deg)}
+  .app .h2h-vs::after{margin-right:46px}
+  .app .h2h-sel{gap:8px}
+}
+/* ---- Dashboard live card: live animation in light mode too ---- */
+.app .lvc::before{display:block !important;background:linear-gradient(105deg,transparent 38%,rgba(120,160,255,.12) 50%,transparent 62%);background-size:260% 100%;animation:lvSweep 6s ease-in-out infinite}
+.app .lvc{border-color:rgba(90,141,255,.35);animation:lvEdge 3.2s ease-in-out infinite}
+.app .lvc-pill i{box-shadow:0 0 0 0 rgba(124,240,178,.6);animation:lvBlink 1.4s ease-in-out infinite, pillPing 1.8s ease-out infinite}
+@keyframes pillPing{0%{box-shadow:0 0 0 0 rgba(124,240,178,.6)}80%,100%{box-shadow:0 0 0 6px rgba(124,240,178,0)}}
+.app .lvc .hcd-u:last-child b{animation:secTick 1s steps(1) infinite}
+@keyframes secTick{0%{opacity:1}50%{opacity:.75}}
+@media(prefers-reduced-motion:reduce){ .app .lvc, .app .lvc::before, .app .h2h-vs-b, .app .h2h-empty-av, .app .lvc-pill i, .app .lvc .hcd-u b{animation:none !important} }
+/* Profile photo ring: brand blue with a light that travels around it */
+.app .pp-avring::before{background:conic-gradient(from 0deg,#1F63FF 0deg,#5A8DFF 60deg,#D3E0FF 90deg,#5A8DFF 120deg,#1F63FF 180deg,#1550D6 360deg) !important}
+.app .pp-avring::after{background:var(--navy) !important}
