@@ -478,3 +478,33 @@
 #main .lb-table .who-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media(max-width:560px){ #main .lb-table .who .who-t{display:none !important} #main .lb-table td:not(.l):not(:first-child), #main .lb-table th:not(.l):not(:first-child){width:1%;padding-left:5px;padding-right:5px} }
 #main .lb-table td.l .who .who-n{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;overflow-wrap:normal !important;display:block;flex:1 1 auto}
+
+/* ---- MG Bot card, compact (v3.3) ---- */
+.app .botc{display:flex;flex-direction:column;gap:12px;padding:18px 18px 18px}
+.app .botc-top{display:flex;align-items:center;gap:14px;padding-right:38px}
+.app .botc-bot{width:58px;height:58px}
+.app .botc-tg{width:24px;height:24px;border-width:2px;right:-4px;bottom:-2px}
+.app .botc-tg svg{width:11px;height:11px}
+.app .botc-head{min-width:0}
+.app .botc h2{font-size:22px;margin:3px 0 0;line-height:1.05}
+.app .botc p{font-size:13.5px;line-height:1.5;margin:0;max-width:62ch}
+.app .botc-chat{display:flex;flex-direction:row;align-items:flex-end;gap:8px;margin:0;padding:10px;border-radius:16px}
+.app .botc-av{flex:none;width:30px;height:30px}
+.app .botc-msgs{position:relative;flex:1;min-width:0;display:grid;min-height:0;gap:0}
+.app .botc-msgs > *{grid-area:1/1}
+.app .botc-msg{visibility:hidden;opacity:0;align-self:end;justify-self:start;transform:translateY(8px);transition:opacity .35s ease,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s .45s;animation:none}
+.app .botc-msg.on{visibility:visible;opacity:1;transform:none;transition:opacity .35s ease,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s;animation:none}
+.app .botc-msg.out{visibility:visible;opacity:0;transform:translateY(-8px)}
+.app .botc-typing{position:static;align-self:end;justify-self:start}
+.app .botc-foot{display:flex}
+.app .botc-btn{flex:1;align-self:stretch;min-width:0;padding:7px 8px 7px 7px}
+.app .botc-btn-ic{width:38px;height:38px;border-radius:11px}
+.app .botc-btn-t b{font-size:15.5px}
+.app .botc-btn-t small{font-size:11.5px}
+.app .botc-btn-go{width:32px;height:32px}
+@media(min-width:761px){
+  .app .botc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top chat" "p chat" "foot chat";column-gap:24px;row-gap:10px;align-items:center;padding:22px}
+  .app .botc-top{grid-area:top} .app .botc p{grid-area:p} .app .botc-foot{grid-area:foot}
+  .app .botc-chat{grid-area:chat;margin-top:30px}
+  .app .botc-btn{flex:none;max-width:340px}
+}

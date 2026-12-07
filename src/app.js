@@ -2522,21 +2522,48 @@ function renderDashboard(){
    and plain numbers in view count up. */
 const REVEAL_SEL = 'ul > li, ol > li, tbody > tr, .grid > *, .card, [class*="list"] > *, [class*="-grid"] > *, .row, .dt-card';
 const REVEAL_SKIP = '.bottom-nav, .app-header, .botc-msgs, .hfd-tabs, .hcd, .pg-ghost, .modal, .lb3, .dh, .stat-strip';
+let REVEAL_IO = null;
+function revealOne(el, delay){
+  const row = el.tagName==='TR';
+  if(reduceMotion()) return el.animate([{opacity:0},{opacity:1}], {duration:380, delay, easing:'ease-out', fill:'backwards'});   // Reduce Motion: fades only
+  el.animate(row ? [{opacity:0, transform:'translateY(10px)'},{opacity:1, transform:'none'}]
+    : [{opacity:0, transform:'translateY(18px) scale(.97)', filter:'blur(3px)'},{opacity:1, transform:'none', filter:'blur(0)'}],
+    {duration: row ? 460 : 620, delay, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
+}
 function pageReveal(m){
-  if(reduceMotion() || !m.animate) return;
-  const vh = innerHeight, seen = new Set(); let k = 0;
-  m.querySelectorAll(REVEAL_SEL).forEach(el=>{
-    if(k>=36 || el.parentElement===m || el.closest(REVEAL_SKIP)) return;
-    if([...seen].some(p=>p.contains(el))) return;   // a card's own rows are handled with the card's turn
-    const r = el.getBoundingClientRect(); if(r.height<8 || r.top>vh || r.bottom<0) return;
-    if(el.matches('.card') && el.querySelector('ul > li, tbody > tr, [class*="list"] > *')){
-      // reveal the rows inside instead of the whole card
-      return;
-    }
-    seen.add(el);
-    el.animate([{opacity:0, transform:'translateY(12px)'},{opacity:1, transform:'none'}], {duration:520, delay:120 + k*45, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
-    k++;
+  if(!m.animate) return;
+  REVEAL_IO?.disconnect();
+  const vh = innerHeight, seen = []; let k = 0, n = 0;
+  const below = [];
+  // Items are things that repeat: siblings of the same kind (cards, rows, tiles, list entries),
+  // plus anything listed in REVEAL_SEL. The outermost one is animated; its insides move with it.
+  const sig = el => el.tagName + '.' + [...el.classList].filter(c=>!/^(on|active|open|top|is-|st-|rank-|p\d)/.test(c)).sort().join('.');
+  const pool = new Set(m.querySelectorAll(REVEAL_SEL));
+  m.querySelectorAll('*').forEach(el=>{
+    const par = el.parentElement; if(!par || par===m || pool.has(el)) return;
+    const kids = par.children; if(kids.length<2) return;
+    const me = sig(el); let same = 0;
+    for(const c of kids){ if(c!==el && sig(c)===me){ same = 1; break } }
+    if(same) pool.add(el);
   });
+  [...pool].sort((x,y)=> x===y ? 0 : (x.compareDocumentPosition(y) & 4 ? -1 : 1)).forEach(el=>{
+    if(n>=180 || el.parentElement===m || el.closest(REVEAL_SKIP) || /^(SVG|PATH|I|B|EM|SMALL|SPAN|IMG|BR|OPTION|TD|TH)$/i.test(el.tagName) && !el.matches('span.dt-card, span.lvc')) return;
+    if(seen.some(p=>p.contains(el))) return;
+    if(el.matches('.card') && el.querySelector('ul > li, tbody > tr, [class*="list"] > *')) return;
+    const r = el.getBoundingClientRect(); if(r.height<20 || r.width<40) return;
+    seen.push(el); n++;
+    if(r.top < vh && r.bottom > 0){ revealOne(el, 140 + Math.min(k, 24)*45); k++ }
+    else if(r.top >= vh) below.push(el);
+  });
+  // Further down: each one rises as it scrolls into view, once.
+  if(below.length && 'IntersectionObserver' in window){
+    let batch = 0, bt = 0;
+    REVEAL_IO = new IntersectionObserver(es=>{
+      const now = performance.now(); if(now - bt > 250) batch = 0; bt = now;
+      es.forEach(e=>{ if(!e.isIntersecting) return; REVEAL_IO.unobserve(e.target); revealOne(e.target, Math.min(batch++, 8)*50) });
+    }, {rootMargin:'0px 0px -8% 0px'});
+    below.forEach(el=>REVEAL_IO.observe(el));
+  }
   const nums = [...m.querySelectorAll('b, strong, .lbx-pts, .player-stat-val, td.pts span, .lvc-v, .hfd-tabs b, .row-num')].filter(el=>{
     if(el.children.length && !el.matches('.lvc-v')) return false;
     if(el.closest('.hcd, .bottom-nav, .app-header, input, .lb3, .ss-item, time, .botc, .stat-value, .cd-u, .dl2, .score, [class*="score"]')) return false;
@@ -2595,42 +2622,43 @@ const BOT_SVG = `<svg class="bot-svg" viewBox="0 0 96 96" aria-hidden="true">
   <rect x="34" y="78" width="28" height="8" rx="4" fill="#BFE6FF" opacity=".7"/>
 </svg>`;
 function botCtaHTML(){
-  const bub = [['alarm-clock','Reminder: the group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30'], ['megaphone','Announcement: Season 14 registration opens on Friday.']];
+  const bub = [['alarm-clock','Group stage ends in 2 hours. Finish your matches.'], ['circle-check','Result: MG Ace 3–1 MG Abo · Group B'], ['calendar','Your next match: vs MG L30'], ['megaphone','Announcement: Season 14 registration opens Friday.']];
   return `<section class="botc" aria-labelledby="botc-h">
     <button type="button" class="botc-x" onclick="TG_DISMISS()" aria-label="Hide">${ic('x',16)}</button>
-    <div class="botc-l">
-      <div class="botc-top">
-        <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
-        <div><span class="botc-tag"><i></i>MG Bot · online</span><h2 id="botc-h">Your matches, straight to Telegram</h2></div>
-      </div>
-      <p>Link your player profile to <b>@MGefootballbot</b>. It messages you your fixtures, results, standings and a reminder before every deadline. Important community announcements are posted by the bot too.</p>
-      <ol class="botc-steps"><li>Open the bot</li><li>Tap Start</li><li>Share your phone number</li></ol>
-      <a class="botc-btn" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer"><span class="botc-btn-ic">${TG_SVG}</span><span class="botc-btn-t"><b>Open MG Bot</b><small>Opens in Telegram</small></span><span class="botc-btn-go">${ic('arrow-right',18)}</span></a>
+    <div class="botc-top">
+      <span class="botc-bot">${BOT_SVG}<span class="botc-tg">${TG_SVG}</span></span>
+      <div class="botc-head"><span class="botc-tag"><i></i>MG Bot · online</span><h2 id="botc-h">Your matches, straight to Telegram</h2></div>
     </div>
+    <p>Link your profile to <b>@MGefootballbot</b> for fixtures, results, standings, deadline reminders and community announcements.</p>
     <div class="botc-chat" aria-hidden="true">
-      <div class="botc-chat-h"><span class="botc-av">${BOT_SVG}</span><span><b>MG Bot</b><small>bot</small></span></div>
+      <span class="botc-av">${BOT_SVG}</span>
       <div class="botc-msgs">
-        ${bub.map(([i,t],k)=>`<span class="botc-msg" style="--k:${k}">${ic(i,15)}<span>${t}</span></span>`).join('')}
+        ${bub.map(([i,t],k)=>`<span class="botc-msg${k===0?' on':''}">${ic(i,15)}<span>${t}</span></span>`).join('')}
         <span class="botc-typing"><i></i><i></i><i></i></span>
       </div>
+    </div>
+    <div class="botc-foot">
+      <a class="botc-btn" href="${TG_BOT_LINK}" target="_blank" rel="noopener noreferrer"><span class="botc-btn-ic">${TG_SVG}</span><span class="botc-btn-t"><b>Open MG Bot</b><small>Then tap Start and share your number</small></span><span class="botc-btn-go">${ic('arrow-right',18)}</span></a>
     </div>
   </section>`;
 }
 
-/* The bot card's chat: "typing…", then each message slides in; after a pause it clears and plays again. */
+/* The bot card's chat: one message at a time. "typing…", the message, a pause, the next. */
 let BOT_CHAT = 0;
 function botChatStart(){
   const box = document.querySelector('.botc-msgs'); if(!box) return;
   const id = ++BOT_CHAT, msgs = [...box.querySelectorAll('.botc-msg')], typing = box.querySelector('.botc-typing');
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ msgs.forEach(m=>m.classList.add('on')); typing?.remove(); return }
+  if(reduceMotion()) return;
   const alive = () => id===BOT_CHAT && box.isConnected, later = (f, ms) => setTimeout(()=>{ if(alive()) f() }, ms);
-  let k = 0;
+  let k = msgs.findIndex(m=>m.classList.contains('on')); if(k<0) k = 0;
   const next = () => {
-    if(k===msgs.length) return later(()=>{ box.classList.add('fade'); later(()=>{ msgs.forEach(m=>m.classList.remove('on')); box.classList.remove('fade'); k = 0; next() }, 500) }, 4200);
-    typing.style.top = msgs[k].offsetTop+'px'; typing.classList.add('on');
-    later(()=>{ typing.classList.remove('on'); msgs[k].classList.add('on'); k++; later(next, 1000) }, 1100);
+    msgs[k].classList.remove('on'); msgs[k].classList.add('out');
+    const was = msgs[k]; later(()=>was.classList.remove('out'), 400);
+    k = (k+1) % msgs.length;
+    typing.classList.add('on');
+    later(()=>{ typing.classList.remove('on'); msgs[k].classList.add('on'); later(next, 3200) }, 900);
   };
-  later(next, 700);
+  later(next, 3000);
 }
 
 /* ---- Dashboard: Hall of Fame, MG and national achievements together, champions stand out ---- */
@@ -7095,7 +7123,8 @@ function lbPodEnter(){
 /* After the splash, and on every page change: start the page's own animations from the beginning,
    so they are seen (they would otherwise have played behind the splash). */
 function pageExtras(){
-  const m = document.getElementById('main'); if(!m || reduceMotion()) return;
+  const m = document.getElementById('main'); if(!m) return;
+  if(reduceMotion()){ pageReveal(m); return }
   try{ m.getAnimations({subtree:true}).forEach(a=>{ const t = a.effect?.target; if(t && t.parentElement!==m && (typeof CSSAnimation==='undefined' || a instanceof CSSAnimation)){ a.currentTime = 0; if(a.playState!=='running') a.play() } }) }catch{}
   const lb = m.querySelector('.lb3'); if(lb){ lb.classList.remove('enter'); void lb.offsetWidth; lb.classList.add('enter'); lbPodEnter() }
   m.querySelectorAll('.ss-item b').forEach(el=>{
