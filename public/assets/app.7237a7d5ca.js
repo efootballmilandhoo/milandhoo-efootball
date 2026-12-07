@@ -2811,7 +2811,7 @@ function renderDashboard(){
     ${installBannerHTML()}
     <section class="ss-sec" aria-labelledby="ss-h">
       <div class="dt-sec-h"><h2 id="ss-h" class="card-title">Community in numbers</h2><span class="ss-note"><i aria-hidden="true"></i>Updates live</span></div>
-      ${statStrip([['users','Registered players', STORE.players.length], ['trophy','Tournaments held', tourneys.length], ['circle-play','Running now', live.length], ['circle-dot','Matches played', totalMatches]])}
+      ${statStrip([['users','Players', STORE.players.length], ['trophy','Tournaments', tourneys.length], ['circle-play','Live now', live.length], ['circle-dot','Matches played', totalMatches]])}
     </section>
 
     <section class="dt-sec" aria-labelledby="dt-h">
@@ -7453,7 +7453,7 @@ function renderLeaderboard(){
 }
 /* A slim row of community numbers: icon, value, label. */
 function statStrip(items){
-  return `<div class="stat-strip">${items.map(([i,l,v],k)=>`<div class="ss-item${(l==='Live' || l==='Running now') && v>0 ? ' is-live' : ''}" style="--k:${k}"><span class="ss-ic">${ic(i,18)}</span><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  return `<div class="stat-strip">${items.map(([i,l,v],k)=>`<div class="ss-item${(l==='Live' || l==='Live now') && v>0 ? ' is-live' : ''}" style="--k:${k}"><span class="ss-ic">${ic(i,18)}</span><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 }
 const ORDINAL = {1:'1st', 2:'2nd', 3:'3rd'};
 /* One place on the podium strip (2nd · 1st · 3rd side by side). Shared places show everyone on those points. */

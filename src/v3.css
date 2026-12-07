@@ -668,3 +668,43 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 #modal .pf3-tally .up{background:var(--primary-tint);color:var(--primary)}
 #modal .tps-head > .player-avatar{flex:none}
 #modal .tp-tbp{font-family:var(--font-body);font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* =========================================================
+   v3.5: numbers as even tiles; full names instead of "…"
+   ========================================================= */
+.app .stat-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+.app .stat-strip .ss-item{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center;justify-items:start;text-align:left;
+  padding:14px;border:1px solid var(--border);border-left:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 1px 2px rgba(11,27,63,.04)}
+.app .stat-strip .ss-item > .ss-ic{grid-row:1 / 3;grid-column:1;width:44px;height:44px;border-radius:13px;margin:0}
+.app .stat-strip .ss-item > .ss-ic svg{width:21px;height:21px}
+.app .stat-strip .ss-item b{grid-column:2;grid-row:1;align-self:end;font-size:30px;line-height:1}
+.app .stat-strip .ss-item > span:last-child{grid-column:2;grid-row:2;align-self:start;font-size:13px;font-weight:600;color:var(--text-2);white-space:nowrap !important;line-height:1.25}
+.app .stat-strip .ss-item.is-live{border-color:color-mix(in srgb,#10B981 45%,var(--border));background:linear-gradient(135deg,var(--success-tint),var(--surface) 75%)}
+.app .stat-strip .ss-item.is-live > .ss-ic{background:#10B981;color:#fff}
+.app .stat-strip .ss-item.is-live > .ss-ic::after{content:'';position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:inherit;background:none;box-shadow:0 0 0 0 rgba(16,185,129,.45);animation:liveRing 2s ease-out infinite}
+@keyframes liveRing{0%{box-shadow:0 0 0 0 rgba(16,185,129,.45)}70%,100%{box-shadow:0 0 0 9px rgba(16,185,129,0)}}
+@media(max-width:719px){
+  .app .stat-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .app .stat-strip .ss-item{padding:12px;column-gap:10px;grid-template-columns:40px minmax(0,1fr)}
+  .app .stat-strip .ss-item > .ss-ic{width:40px;height:40px;border-radius:12px}
+  .app .stat-strip .ss-item b{font-size:27px}
+}
+@media(max-width:340px){ .app .stat-strip .ss-item > span:last-child{white-space:normal !important;font-size:12px} }
+
+/* Names and titles wrap instead of ending in "…" */
+#main .lb-table td.l .who .who-n, .app .top-row .who-n{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere !important;line-height:1.25}
+#main .lb-table td.l .who{overflow:visible}
+.app .hfd-top b, .app .hfd-m > .hfd-tn, .app .pl-main b{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere;line-height:1.3}
+.app .pp-stat > span{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere}
+.app .hfd-tabs button{height:auto;min-height:42px;padding:6px 6px;white-space:normal;line-height:1.15;text-align:center}
+.app .hfd-tabs button span{overflow:visible;text-overflow:clip}
+.app .stat-strip .ss-item.is-live > .ss-ic svg{color:#fff}
+.app .ss-note{white-space:nowrap;flex:none}
+.app .ss-sec .dt-sec-h{gap:10px}
+@media(max-width:374px){
+  .app .stat-strip .ss-item{grid-template-columns:1fr;grid-template-rows:auto auto auto;row-gap:6px;padding:12px}
+  .app .stat-strip .ss-item > .ss-ic{grid-row:1;grid-column:1;width:36px;height:36px;border-radius:11px}
+  .app .stat-strip .ss-item b{grid-row:2;grid-column:1;font-size:26px}
+  .app .stat-strip .ss-item > span:last-child{grid-row:3;grid-column:1;white-space:normal !important}
+  .app .ss-sec .dt-sec-h .card-title{font-size:17px}
+}
