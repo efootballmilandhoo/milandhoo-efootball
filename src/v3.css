@@ -807,3 +807,47 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 :root:not([data-theme="dark"]) .app .botc-msg{background:#EEF7FD;box-shadow:none;border:1px solid #D7E8F6}
 :root:not([data-theme="dark"]) .app .botc-typing{background:#EEF7FD}
 :root:not([data-theme="dark"]) .app .botc-typing i{background:#1E95DA}
+
+/* ---- Live now card: calmer and simpler (no boxes inside boxes) ---- */
+.app .lvc{gap:0;padding:18px 18px 16px}
+.app .lvc-grid{grid-template-columns:1fr !important;gap:0;margin-top:14px;border-top:1px solid rgba(160,195,255,.16)}
+.app .lvc-box, .app .lvc-dl, .app .lvc-dl.urgent{background:none !important;border:0 !important;border-radius:0;padding:14px 0 0;gap:8px;animation:none;box-shadow:none}
+.app .lvc-box + .lvc-box{margin-top:14px;border-top:1px solid rgba(160,195,255,.16) !important}
+.app .lvc-k{font-size:13px;color:#BCCBEB}
+.app .lvc-k em{font-weight:700;color:#fff}
+.app .lvc-v{font-size:28px}
+.app .lvc-v small{font-size:17px}
+.app .lvc-bar{height:6px;margin-top:2px}
+.app .lvc .hcd{gap:6px}
+.app .lvc .hcd-u{padding:7px 0 6px;border-radius:10px;background:rgba(255,255,255,.07) !important;border:0 !important}
+.app .lvc .hcd-u b{font-size:22px !important}
+.app .lvc .hcd-u i{font-size:10.5px}
+.app .lvc-t b{font-size:22px}
+.app .lvc-dl.urgent .lvc-k, .app .lvc-dl.urgent .lvc-k svg{color:#FFD58A}
+/* progress row: count on the left, percent on the right, on one line with the label */
+.app .lvc-box:not(.lvc-dl){display:grid;grid-template-columns:1fr auto;align-items:end;row-gap:8px}
+.app .lvc-box:not(.lvc-dl) .lvc-k{grid-column:1 / -1}
+.app .lvc-box:not(.lvc-dl) .lvc-bar{grid-column:1 / -1}
+
+/* ---- MG Bot card in light mode: Telegram blue, not washed out ---- */
+:root:not([data-theme="dark"]) .app .botc{color:#fff;background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.18),transparent 55%),linear-gradient(135deg,#2AABEE 0%,#1A86D6 60%,#1569C7 100%);border-color:transparent;box-shadow:0 12px 28px -16px rgba(21,105,199,.7)}
+:root:not([data-theme="dark"]) .app .botc::before{opacity:.35;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1px)}
+:root:not([data-theme="dark"]) .app .botc h2{color:#fff}
+:root:not([data-theme="dark"]) .app .botc p{color:rgba(255,255,255,.9)}
+:root:not([data-theme="dark"]) .app .botc p b{color:#fff}
+:root:not([data-theme="dark"]) .app .botc-tag{color:#E3F4FF}
+:root:not([data-theme="dark"]) .app .botc-x{background:rgba(255,255,255,.18);color:#fff}
+:root:not([data-theme="dark"]) .app .botc-x:hover{background:rgba(255,255,255,.28)}
+:root:not([data-theme="dark"]) .app .bot-svg{filter:drop-shadow(0 8px 14px rgba(9,60,120,.35))}
+:root:not([data-theme="dark"]) .app .bot-svg rect[fill="#fff"]{stroke:none}
+:root:not([data-theme="dark"]) .app .botc-tg{border-color:#1A86D6;background:#fff;color:#1A86D6}
+:root:not([data-theme="dark"]) .app .botc-chat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+:root:not([data-theme="dark"]) .app .botc-av{background:#fff}
+:root:not([data-theme="dark"]) .app .botc-msg{background:#fff;border:0;box-shadow:0 4px 12px -6px rgba(9,60,120,.45)}
+:root:not([data-theme="dark"]) .app .botc-typing{background:rgba(255,255,255,.3)}
+:root:not([data-theme="dark"]) .app .botc-typing i{background:#fff}
+:root:not([data-theme="dark"]) .app .botc-btn{background:#fff;color:#0B5FB0;box-shadow:0 10px 22px -12px rgba(9,60,120,.8)}
+:root:not([data-theme="dark"]) .app .botc-btn::after{background-image:linear-gradient(105deg,transparent 35%,rgba(42,171,238,.18) 50%,transparent 65%)}
+:root:not([data-theme="dark"]) .app .botc-btn-ic{background:#2AABEE;color:#fff}
+:root:not([data-theme="dark"]) .app .botc-btn-t small{color:#4A6A8E}
+:root:not([data-theme="dark"]) .app .botc-btn-go{background:#E6F4FD;color:#0B5FB0}
