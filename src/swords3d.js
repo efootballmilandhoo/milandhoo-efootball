@@ -7,15 +7,25 @@
    ========================= */
 const SW3D = {state:'idle', failed:false, raf:0};
 
+function swordsFallback(){ document.querySelectorAll('.h2h-3d.wait3d').forEach(el=>el.classList.remove('wait3d')) }
 function mountSwords3D(){
-  const host = document.querySelector('.h2h-3d'); if(!host || SW3D.failed) return;
+  const host = document.querySelector('.h2h-3d'); if(!host) return;
+  if(SW3D.failed){ swordsFallback(); return }
   if(SW3D.state==='ready'){ attachSwords3D(host); return }
   if(SW3D.state==='loading') return;
-  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))){ SW3D.failed = true; return } }catch{ SW3D.failed = true; return }
+  startSwords3D();
+}
+function startSwords3D(){
+  if(SW3D.state!=='idle' || SW3D.failed) return;
+  try{ const c = document.createElement('canvas'); if(!(c.getContext('webgl2') || c.getContext('webgl'))){ SW3D.failed = true; swordsFallback(); return } }catch{ SW3D.failed = true; swordsFallback(); return }
   SW3D.state = 'loading';
   loadSwords3D().then(()=>{ SW3D.state = 'ready'; const h = document.querySelector('.h2h-3d'); if(h) attachSwords3D(h) })
-    .catch(e=>{ console.warn('3D swords not available', e); SW3D.failed = true; SW3D.state = 'idle' });
+    .catch(e=>{ console.warn('3D swords not available', e); SW3D.failed = true; SW3D.state = 'idle'; swordsFallback() });
+  // If it takes too long (slow connection), show the drawn swords meanwhile.
+  setTimeout(()=>{ if(SW3D.state!=='ready') swordsFallback() }, 4000);
 }
+// Get the swords ready in the background, so Head to head shows them straight away.
+(window.requestIdleCallback || (f=>setTimeout(f, 3000)))(()=>setTimeout(startSwords3D, 2500));
 
 async function loadSwords3D(){
   const THREE = await import('/vendor/three/three.module.min.js');
@@ -63,7 +73,7 @@ async function loadSwords3D(){
 
 function attachSwords3D(host){
   if(SW3D.canvas.parentElement!==host) host.appendChild(SW3D.canvas);
-  host.classList.add('has-3d');
+  host.classList.add('has-3d'); host.classList.remove('wait3d');
   const px = Math.round(host.clientWidth) || 120;
   SW3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   SW3D.renderer.setSize(px, px, false);

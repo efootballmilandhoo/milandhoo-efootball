@@ -712,3 +712,32 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .pv-head{position:relative;z-index:30;overflow:visible !important}
 .app .pv-combo .h2h-drop{z-index:80;max-height:min(320px,50vh);overflow-y:auto;overscroll-behavior:contain}
 .app .pv-head:has(.h2h-drop.show){z-index:60}
+/* H2H swords: no drawn icon while the 3D ones load */
+.app .h2h-3d.wait3d > svg{opacity:0}
+.app .h2h-3d.wait3d{animation:swWait 1.4s ease-in-out infinite}
+@keyframes swWait{0%,100%{opacity:.6}50%{opacity:1}}
+.app .h2h-3d > svg{transition:opacity .3s}
+
+/* Players page: titles won stand out */
+.app .pl-nm{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.app .pl-titles{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 7px;border-radius:999px;font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;
+  background:linear-gradient(180deg,#FFE38A,#F5C542);color:#3A2E0C;box-shadow:inset 0 0 0 1px rgba(180,130,0,.35),0 2px 6px -2px rgba(245,180,0,.6)}
+.app .pl-titles svg{flex:none}
+
+/* Tournament players: group sections, clearer record */
+.app .tp-group + .tp-group{margin-top:16px}
+.app .tp-gh{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;font-weight:700;color:var(--ink)}
+.app .tp-gh em{font-style:normal;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted)}
+.app .tp-gl{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--primary);color:#fff;font-family:var(--font-display);font-size:16px;font-weight:800}
+.app .tp-main{grid-template-columns:44px minmax(0,1fr) auto}
+.app .tp-m b{font-size:15.5px}
+.app .tp-rec{gap:5px}
+.app .tp-rec em{display:inline-flex;align-items:baseline;gap:1px;height:24px;align-items:center;padding:0 8px;border-radius:7px;font-size:12px;font-weight:700}
+.app .tp-rec em b{font-size:14px;font-weight:800}
+.app .tp-rec .W{background:var(--success);color:#fff}
+.app .tp-rec .D{background:#8A97B1;color:#fff}
+.app .tp-rec .L{background:var(--danger);color:#fff}
+.app .tp-none{font-size:12.5px;color:var(--muted)}
+.app .tp-side{display:flex;flex-direction:column;align-items:flex-end;min-width:44px;line-height:1}
+.app .tp-side b{font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--ink)}
+.app .tp-side small{font-size:11px;font-weight:600;color:var(--muted);margin-top:3px}

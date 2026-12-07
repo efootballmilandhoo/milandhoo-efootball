@@ -2939,7 +2939,7 @@ function renderPlayerCards(players, stats, rankOf){
     const titles = playerAllTitles(p.id, s).length;
     return `<button type="button" class="pl-row" onclick="openPlayer('${p.id}')">
       ${renderAvatar(p, 48)}
-      <span class="pl-main"><b>${esc(p.name)}</b><span>${s.matches} played · ${s.wins} wins${titles ? ` · <i class="pl-t">${ic('trophy',12)}${titles}</i>` : ''}</span></span>
+      <span class="pl-main"><span class="pl-nm"><b>${esc(p.name)}</b>${titles ? `<i class="pl-titles" title="${titles} title${titles>1?'s':''} won">${ic('trophy',13)}${titles} title${titles>1?'s':''}</i>` : ''}</span><span>${s.matches} played · ${s.wins} wins</span></span>
       <span class="pl-side">${r && s.pts>0 ? `<b>#${r}</b><span>${s.pts} pts</span>` : `<span>Unranked</span>`}</span>
       ${ic('chevron-right',18,'pl-chev')}
     </button>`}).join('');
@@ -4743,15 +4743,15 @@ function tPlayerRecord(t, pid){
 function tPlayersGridHTML(t, admin){
   const regs = t.registrations||[]; if(!regs.length) return `<div class="empty" style="padding:28px 10px"><div class="empty-title" style="font-size:20px">No players yet</div><div class="text-sm">Players appear here once they register.</div></div>`;
   const groupOf = {}; (t.groupData||[]).forEach(g=>g.players.forEach(x=>{ groupOf[x.playerId] = g.name }));
-  const byGroup = Object.keys(groupOf).length;
-  const list = regs.map(r=>({r, p:STORE.players.find(x=>x.id===r.playerId) || {name:'Unknown player'}, g:groupOf[r.playerId]}))
-    .sort((a,b)=> byGroup ? String(a.g||'~').localeCompare(String(b.g||'~')) || a.p.name.localeCompare(b.p.name) : a.p.name.localeCompare(b.p.name));
+  const list = regs.map(r=>({r, p:STORE.players.find(x=>x.id===r.playerId) || {name:'Unknown player'}, g:groupOf[r.playerId], rec:tPlayerRecord(t, r.playerId)}));
   const live = t.status!=='completed';
-  const tile = x => { const pid = x.r.playerId, rec = tPlayerRecord(t, pid), ff = hasForfeited(t, pid);
+  const tile = x => { const pid = x.r.playerId, rec = x.rec, ff = hasForfeited(t, pid);
     const main = `<button type="button" class="tp-main" onclick="openTPlayer('${t.id}','${pid}')">
       ${renderAvatar(x.p, 44)}
-      <span class="tp-m"><b>${esc(x.p.name)}</b><span class="tp-sub">${x.g ? `<i>Group ${esc(x.g)}</i>` : ''}${ff ? '<i class="ff">Forfeited</i>' : rec.p ? `<span class="tp-rec"><em class="W">${rec.w}W</em><em class="D">${rec.d}D</em><em class="L">${rec.l}L</em></span>` : '<span class="tp-none">No matches yet</span>'}</span></span>
-      <span class="tp-go" aria-hidden="true">${ic('chevron-right',18)}</span>
+      <span class="tp-m"><b>${esc(x.p.name)}</b><span class="tp-sub">${ff ? '<i class="ff">Forfeited</i>' : rec.p
+        ? `<span class="tp-rec"><em class="W"><b>${rec.w}</b>W</em><em class="D"><b>${rec.d}</b>D</em><em class="L"><b>${rec.l}</b>L</em></span>`
+        : '<span class="tp-none">No matches yet</span>'}</span></span>
+      <span class="tp-side">${rec.p ? `<b>${rec.p}</b><small>played</small>` : ''}</span>
     </button>`;
     if(!admin) return `<div class="tp-tile${ff?' ff':''}">${main}</div>`;
     const phone = STORE.phones[pid];
@@ -4764,7 +4764,13 @@ function tPlayersGridHTML(t, admin){
         ${live ? `<span class="tp-acts">${canFf ? (ff ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoForfeit('${t.id}','${pid}')">Undo forfeit</button>` : `<button type="button" class="btn btn-ghost btn-sm tp-ff" onclick="forfeitPlayer('${t.id}','${pid}')">Forfeit</button>`) : ''}<button type="button" class="btn btn-ghost btn-sm tp-rm" onclick="unregisterPlayer('${t.id}','${pid}')">Remove</button></span>` : ''}
       </div>
     </div>` };
-  return `<div class="tp-grid">${list.map(tile).join('')}</div>`;
+  const byName = (a,b) => a.p.name.localeCompare(b.p.name);
+  const groups = [...new Set(list.map(x=>x.g).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
+  if(!groups.length) return `<div class="tp-grid">${list.sort(byName).map(tile).join('')}</div>`;
+  const rest = list.filter(x=>!x.g);
+  return groups.map(g=>{ const l = list.filter(x=>x.g===g).sort(byName);
+    return `<section class="tp-group"><h3 class="tp-gh"><span class="tp-gl">${esc(String(g))}</span>Group ${esc(String(g))}<em>${l.length} players</em></h3><div class="tp-grid">${l.map(tile).join('')}</div></section>` }).join('')
+    + (rest.length ? `<section class="tp-group"><h3 class="tp-gh">Not in a group<em>${rest.length}</em></h3><div class="tp-grid">${rest.sort(byName).map(tile).join('')}</div></section>` : '');
 }
 /* One player's fixtures and results in one tournament, in a sheet. */
 function openTPlayer(tid, pid){
@@ -7493,7 +7499,7 @@ function renderH2H(){
         ${h2hPicker('b', 'Against', pb)}
       </section>
       <section class="card h2h-start">
-        <span class="h2h-start-ic h2h-3d">${ic('swords',28)}</span>
+        <span class="h2h-start-ic h2h-3d ${typeof SW3D!=='undefined' && SW3D.failed ? '' : SW3D?.state==='ready' ? 'has-3d' : 'wait3d'}">${ic('swords',28)}</span>
         <b>${pa || pb ? 'Now pick the second player' : 'Choose two players'}</b>
         <span>Type a name in each box above. You'll see their wins against each other, every match they played and a career comparison.</span>
       </section>`;
