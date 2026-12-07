@@ -4,7 +4,7 @@ import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 type Obj = Record<string, any>;
 const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
-const NAVY = hex("#0B1B3F"), BLUE = hex("#1463FF"), INK = hex("#0B1B3F"), MUTED = hex("#5B6884"), LINE = hex("#DDE4F0"), BG = hex("#F5F8FE"), WHITE = rgb(1, 1, 1), SOFT = hex("#B9C6E4");
+const NAVY = hex("#051431"), BLUE = hex("#1463FF"), INK = hex("#0B1B3F"), MUTED = hex("#5B6884"), LINE = hex("#DDE4F0"), BG = hex("#F5F8FE"), WHITE = rgb(1, 1, 1), SOFT = hex("#B9C6E4");
 
 const cache: Obj = {};
 async function fetchBytes(url: string): Promise<Uint8Array | null> {
@@ -16,6 +16,7 @@ async function fetchBytes(url: string): Promise<Uint8Array | null> {
   } catch (e) { console.error("cert fetch failed", url, String(e)); cache[url] = null; }
   return cache[url];
 }
+const LOGO_URL = "https://milandhoo-efootball.vercel.app/brand/mg-logo.png";
 // The app's fonts (Google Fonts TTF files): Barlow Condensed 800 for display, Inter 400/700 for text.
 const FONT = {
   display: "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3bWvA.ttf",
@@ -68,14 +69,12 @@ export async function certificatePdf(o: { player: string; tournament: string; da
   const bandH = 92;
   page.drawRectangle({ x: M, y: H - M - bandH, width: W - 2 * M, height: bandH, color: NAVY });
   page.drawRectangle({ x: M, y: H - M - bandH - 4, width: W - 2 * M, height: 4, color: BLUE });
-  const icon = await embedImage(doc, o.appIconUrl);
+  // The MG logo (hosted with the app); its navy background matches the header band. Falls back to the app icon.
+  const icon = (await embedImage(doc, LOGO_URL)) || (await embedImage(doc, o.appIconUrl));
   const bandMid = H - M - bandH / 2;
-  // MG logo, with a thin light edge so it stands out on the navy band.
-  if (icon) {
-    page.drawRectangle({ x: M + 25, y: bandMid - 27, width: 54, height: 54, borderColor: SOFT, borderWidth: 1, borderOpacity: 0.5 });
-    page.drawImage(icon, { x: M + 28, y: bandMid - 24, width: 48, height: 48 });
-  }
-  const tx = M + (icon ? 96 : 26);
+  // MG logo on the navy band (same navy, so only the mark shows).
+  if (icon) page.drawImage(icon, { x: M + 14, y: bandMid - 36, width: 72, height: 72 });
+  const tx = M + (icon ? 92 : 26);
   page.drawText("MG EFOOTBALL", { x: tx, y: bandMid + 2, size: 22, font: fDisplay, color: WHITE });
   spaced(page, "MILANDHOO COMMUNITY", fBold, 9, tx, bandMid - 16, SOFT, 2);
 
@@ -131,8 +130,7 @@ export async function certificatePdf(o: { player: string; tournament: string; da
   // footer: issued (left), MG logo seal (centre), Team MG (right)
   const fy = M + 46;
   if (icon) {
-    const sz = 46;
-    page.drawRectangle({ x: W / 2 - sz / 2 - 4, y: fy - 26, width: sz + 8, height: sz + 8, color: WHITE, borderColor: LINE, borderWidth: 1 });
+    const sz = 50;
     page.drawImage(icon, { x: W / 2 - sz / 2, y: fy - 22, width: sz, height: sz });
   }
   page.drawRectangle({ x: M + 60, y: fy + 16, width: 170, height: 0.8, color: LINE });
