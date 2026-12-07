@@ -7150,8 +7150,15 @@ function renderLeaderboard(){
     ${podium.length ? `<section class="lb3 ${again?'':'enter'}" aria-label="Top three">${podium.map(lbPodCard).join('')}</section>` : ''}
     <section id="leaderboardExport" class="card lb-card" aria-label="Community leaderboard">
       <div class="lb-card-head">
-        <div><h2 class="card-title lb-title">Standings<span class="lb-live"><i aria-hidden="true"></i>Live</span></h2><div class="lb-upd">${ic('zap',14)}<span>Changes live with every result${newest ? ` · last ${whenText(newest)}` : ''}</span></div><div class="lb-note">${ic('trophy',14)}<span>Only tournaments and events organised by MG count</span></div></div>
+        <div><h2 class="card-title lb-title">Standings<span class="lb-live"><i aria-hidden="true"></i>Live</span></h2><div class="lb-upd">${ic('zap',14)}<span>Changes live with every result${newest ? ` · last ${whenText(newest)}` : ''}</span></div></div>
         <button type="button" class="export-btn" onclick="exportAsJPEG('leaderboardExport','milandhoo_leaderboard')">${ICON_DL}<span>Export</span></button>
+      </div>
+      <div class="lb-rules" aria-label="How points work">
+        <div class="lb-rules-h">How points work</div>
+        <div class="lb-rules-g">
+          <span class="w"><b>+${PTS.win}</b>Win</span><span class="d"><b>+${PTS.draw}</b>Draw</span><span class="l"><b>${PTS.loss}</b>Loss</span><span class="c"><b>+${PTS.place.champion}</b>Title</span>
+        </div>
+        <p>Level on points? Better goal difference ranks higher. Only tournaments and events organised by MG count.</p>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
