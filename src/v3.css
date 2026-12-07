@@ -1055,3 +1055,6 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .tp-none{font-size:13px;color:var(--muted)}
 .app .tp-side small{text-transform:none}
 .app .tp-go2{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface-2);color:var(--muted)}
+.app .h2h-clear{all:unset;box-sizing:border-box;position:absolute;right:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--surface-3);color:var(--text-2);transition:background .2s,color .2s}
+.app .h2h-clear:hover{background:var(--danger-tint);color:var(--danger-ink)}
+.app .h2h-clear:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

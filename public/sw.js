@@ -3,8 +3,8 @@
    - Libraries and fonts from CDNs, and pictures from Supabase Storage, are cached after first use.
    - Live data (Supabase API and realtime) always goes to the network.
    - Push notifications. */
-const VERSION = '1e4fb1a441';
-const PRECACHE = ["/", "/assets/app.a5d09b6e55.css", "/assets/app.d58231deb8.js", "/icons/icon-192.png?v=2", "/icons/icon-512.png?v=2", "/icons/badge-96.png?v=2", "/icons/apple-touch-icon.png?v=2", "/icons/favicon-32.png?v=2", "/vendor/three/three.module.min.js", "/vendor/three/GLTFLoader.js", "/vendor/three/BufferGeometryUtils.js", "/vendor/three/RoomEnvironment.js", "/models/trophy.glb", "/models/sword.glb"];
+const VERSION = 'c65d293e3d';
+const PRECACHE = ["/", "/assets/app.4ba614fcc3.css", "/assets/app.342b5dee26.js", "/icons/icon-192.png?v=2", "/icons/icon-512.png?v=2", "/icons/badge-96.png?v=2", "/icons/apple-touch-icon.png?v=2", "/icons/favicon-32.png?v=2", "/vendor/three/three.module.min.js", "/vendor/three/GLTFLoader.js", "/vendor/three/BufferGeometryUtils.js", "/vendor/three/RoomEnvironment.js", "/models/trophy.glb", "/models/sword.glb"];
 const SHELL = 'shell-' + VERSION;
 const RUNTIME = 'runtime-v1';
 const IMAGES = 'images-v1';
