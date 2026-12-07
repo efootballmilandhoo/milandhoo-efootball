@@ -1047,3 +1047,11 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   .app .h2h-swap:active{transform:translateY(-50%)}
   .app .h2h-swap:active svg{transform:rotate(270deg)}
 }
+/* Tournament players: plain, readable record line */
+.app .tp-line{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.app .tp-line b{font-weight:800;color:var(--ink)}
+.app .tp-line .W b{color:var(--success-ink)}
+.app .tp-line .L b{color:var(--danger-ink)}
+.app .tp-none{font-size:13px;color:var(--muted)}
+.app .tp-side small{text-transform:none}
+.app .tp-go2{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface-2);color:var(--muted)}

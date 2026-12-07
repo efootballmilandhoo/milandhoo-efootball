@@ -4731,7 +4731,7 @@ function renderRegistrationTab(t, admin){
   return `
     <section class="card" style="display:flex;flex-direction:column;gap:14px">
       <div class="flex-between">
-        <div><h2 class="card-title">Players <span class="tp-count">${regs.length}</span></h2><div class="page-sub">${admin?'Choose who plays. Groups are split as evenly as possible. Tap a name to see their matches.':'Tap a player to see their fixtures and results.'}</div></div>
+        <div><h2 class="card-title">Players <span class="tp-count">${regs.length}</span></h2><div class="page-sub">${t.status==='open' || t.status==='draft' ? (admin ? 'Choose who plays. Groups are drawn when the tournament starts.' : 'Everyone registered so far. Groups and fixtures appear once it starts.') : admin ? 'Choose who plays. Tap a name to see their matches.' : 'Tap a player to see their fixtures and results.'}</div></div>
         <div class="toolbar-actions">
           ${(t.registrations||[]).length ? `<button type="button" class="btn-icon-square" onclick="exportParticipantsSheet('${t.id}')" aria-label="Export players (image or PDF)" title="Export players (image or PDF)">${ICON_DL}</button>` : ''}
           ${admin && t.status!=='completed' ? `${drawn ? `<button type="button" class="btn btn-secondary" onclick="redraw('${t.id}')">Redraw</button>`:''}
@@ -4760,9 +4760,9 @@ function tPlayersGridHTML(t, admin){
     const main = `<button type="button" class="tp-main" onclick="openTPlayer('${t.id}','${pid}')">
       ${renderAvatar(x.p, 44)}
       <span class="tp-m"><b>${esc(x.p.name)}</b><span class="tp-sub">${ff ? '<i class="ff">Forfeited</i>' : rec.p
-        ? `<span class="tp-rec"><em class="W"><b>${rec.w}</b>W</em><em class="D"><b>${rec.d}</b>D</em><em class="L"><b>${rec.l}</b>L</em></span>`
-        : '<span class="tp-none">No matches yet</span>'}</span></span>
-      <span class="tp-side">${rec.p ? `<b>${rec.p}</b><small>played</small>` : ''}</span>
+        ? `<span class="tp-line"><span>P <b>${rec.p}</b></span><span class="W">W <b>${rec.w}</b></span><span>D <b>${rec.d}</b></span><span class="L">L <b>${rec.l}</b></span></span>`
+        : `<span class="tp-none">${t.status==='open' || t.status==='draft' ? 'Registered' : 'No matches played yet'}</span>`}</span></span>
+      <span class="tp-side">${rec.p ? `<b>${rec.w*3 + rec.d}</b><small>pts</small>` : `<span class="tp-go2">${ic('chevron-right',18)}</span>`}</span>
     </button>`;
     if(!admin) return `<div class="tp-tile${ff?' ff':''}">${main}</div>`;
     const phone = STORE.phones[pid];
