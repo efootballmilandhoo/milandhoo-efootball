@@ -790,3 +790,20 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app .lb-rules-g .c b{color:var(--gold-ink)}
 .app .lb-rules p{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 @media(max-width:560px){ .app .lb-rules{margin:0 14px 14px} }
+
+/* ---- Light mode: the bot card is light, so the dashboard isn't a stack of dark blocks ---- */
+:root:not([data-theme="dark"]) .app .botc{color:var(--ink);background:linear-gradient(135deg,#EAF6FE 0%,#F4F8FF 55%,#FFFFFF 100%);border-color:#CFE6F8;box-shadow:0 1px 2px rgba(11,27,63,.04)}
+:root:not([data-theme="dark"]) .app .botc::before{opacity:.6;background-image:radial-gradient(rgba(42,171,238,.18) 1px,transparent 1px)}
+:root:not([data-theme="dark"]) .app .botc h2{color:var(--ink)}
+:root:not([data-theme="dark"]) .app .botc p{color:var(--text-2)}
+:root:not([data-theme="dark"]) .app .botc p b{color:#0B78B8}
+:root:not([data-theme="dark"]) .app .botc-tag{color:#0B78B8}
+:root:not([data-theme="dark"]) .app .botc-x{background:rgba(11,27,63,.06);color:var(--text-2)}
+:root:not([data-theme="dark"]) .app .botc-x:hover{background:rgba(11,27,63,.12)}
+:root:not([data-theme="dark"]) .app .bot-svg{filter:drop-shadow(0 8px 12px rgba(30,149,218,.25))}
+:root:not([data-theme="dark"]) .app .bot-svg rect[fill="#fff"]{fill:#fff;stroke:#BFE0F5;stroke-width:2}
+:root:not([data-theme="dark"]) .app .botc-tg{border-color:#EAF6FE}
+:root:not([data-theme="dark"]) .app .botc-chat{background:#fff;border-color:#D7E8F6;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root:not([data-theme="dark"]) .app .botc-msg{background:#EEF7FD;box-shadow:none;border:1px solid #D7E8F6}
+:root:not([data-theme="dark"]) .app .botc-typing{background:#EEF7FD}
+:root:not([data-theme="dark"]) .app .botc-typing i{background:#1E95DA}
