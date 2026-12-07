@@ -7527,7 +7527,7 @@ function lbTable(rows, offset){
               rows.map((x,j)=>{ const i = offset + j; const gd = x.s.gf-x.s.ga; const top = x.rank<=3 && x.s.pts>0; return `
                 <tr class="${top?'top':''}" title="${x.s.ptsMatch} match pts + ${x.s.ptsPlace} champion bonus" ${EXPORT_CTX.fb||!currentView ? '' : `onclick="openPlayer('${x.p.id}')" style="cursor:pointer"`}>
                   <td><span class="rk-wrap">${rankMark(x)}</span></td>
-                  <td class="l"><span class="who">${renderAvatar(x.p, 34)}<span class="who-n">${esc(x.p.name)}</span>${x.s.tourneyWins ? `<span class="who-t" title="${x.s.tourneyWins} title${x.s.tourneyWins>1?'s':''}">${ic('trophy',12)}${x.s.tourneyWins}</span>` : ''}</span></td>
+                  <td class="l"><span class="who">${renderAvatar(x.p, 34)}<span class="who-n">${esc(x.p.name)}</span>${x.s.tourneyWins ? `<span class="who-t" title="${x.s.tourneyWins} MG title${x.s.tourneyWins>1?'s':''} won">${ic('trophy',12)}${x.s.tourneyWins} title${x.s.tourneyWins>1?'s':''}</span>` : ''}</span></td>
                   <td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td>
                   <td>${x.s.gf}</td><td>${x.s.ga}</td>
                   <td class="muted">${gd>0?'+':''}${gd}</td>
