@@ -6867,8 +6867,8 @@ function hofFiltered(){
     (hofFilter.player==='all' || hofKey(h)===hofFilter.player));
 }
 
-function renderHallOfFame(){
-  setHeader('Community', 'Hall of Fame');
+function renderHallOfFame(bodyOnly){
+  if(!bodyOnly) setHeader('Community', 'Hall of Fame');
   const admin = isAdmin();
   const all = hofAll();
   if(!HOF_SIDES[hofFilter.org]) hofFilter.org = 'ours';
@@ -6887,7 +6887,7 @@ function renderHallOfFame(){
   const titles = k => all.filter(h=>hofSideOf(h)===k && h.type==='champion').length;
   const sideName = HOF_SIDES[hofFilter.org];
 
-  document.getElementById('main').innerHTML = `
+  const html = `
     <section class="hof-hero ${STORE.hofcover?.image?'has-cover':''}" ${cssUrl(STORE.hofcover?.image) ? `style="--cover:${cssUrl(STORE.hofcover.image)}"` : ''}>
       ${admin ? `<div class="hero-edit-row"><button type="button" class="hero-edit" onclick="openPicModal('hofcover')">${ICON.image}<span>${STORE.hofcover?.image?'Change picture':'Add picture'}</span></button><button type="button" class="hero-edit" onclick="openHofTrophyModal()">${ic('trophy',16)}<span>${STORE.hofcover?.trophy?'Change trophy':'Trophy picture'}</span></button></div>` : ''}
       ${hofEmblemHTML()}
@@ -6900,7 +6900,7 @@ function renderHallOfFame(){
         <div><b>${titles('other')}</b><span>National titles</span></div>
       </div>
     </section>
-
+    <div id="hofBody">
     <div class="hf-tabs" role="tablist">
       ${Object.entries(HOF_SIDES).map(([k, label])=>{ const n = all.filter(h=>hofSideOf(h)===k).length; return `<button type="button" role="tab" class="hf-tab ${hofFilter.org===k?'on':''}" aria-selected="${hofFilter.org===k}" onclick="setHofSide('${k}')"><b>${label}</b><span>${n} achievement${n===1?'':'s'}</span></button>` }).join('')}
     </div>
@@ -6934,10 +6934,20 @@ function renderHallOfFame(){
     <div id="hofList" class="hf-list">
     ${list.length===0 ? `<div class="card empty"><div class="empty-title">${all.length ? 'No achievements here yet' : 'The Hall of Fame is empty'}</div><div class="text-sm">${all.length ? 'Try another year or player.' : admin ? 'Add the first achievement, or import champions from tournaments already finished in this app.' : 'Achievements appear here once the organisers add them.'}</div></div>` :
       HOF_KEY_HTML() + ys.map(y=>`<section class="hf-year"><h3 class="hf-year-h">${esc(y)}<span>${hofYearCount(byYear[y])}</span></h3><div class="hf-table ${admin?'is-admin':''}">${byYear[y].map(h=>hofItem(h, admin)).join('')}</div></section>`).join('')}
+    </div>
     </div>`;
+  const main = document.getElementById('main'), body = document.getElementById('hofBody');
+  if(bodyOnly && body){
+    // Switching MG / National, the year or the player: only the part below the header changes.
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const fresh = tmp.querySelector('#hofBody');
+    body.replaceWith(fresh); softIn(fresh.querySelector('#hofList') || fresh);
+    return;
+  }
+  main.innerHTML = html;
   setTimeout(()=>{ if(typeof mountHof3D==='function') mountHof3D() }, 0);
 }
-function setHofSide(k){ hofFilter = {org:k, player:'all', year:'all'}; renderHallOfFame() }
+function setHofSide(k){ hofFilter = {org:k, player:'all', year:'all'}; renderHallOfFame(true) }
 
 /* Most decorated: titles first, then runner-up, third place and awards. */
 function hofTally(all){
@@ -6980,7 +6990,7 @@ function exportDecoratedSheet(){
   return renderSheets(pages, 900, 'most_decorated');
 }
 
-function setHofFilter(group, v){ hofFilter[group] = v; renderHallOfFame() }
+function setHofFilter(group, v){ hofFilter[group] = v; renderHallOfFame(true) }
 
 function openHofModal(id){
   if(!isAdmin()){ toast('Admin access required', true); return }
