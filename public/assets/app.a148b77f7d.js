@@ -7376,10 +7376,11 @@ function hofSug(kind){
   const box = document.getElementById(kind==='t' ? 'h_tsug' : 'h_osug'), inp = document.getElementById(kind==='t' ? 'h_tournament' : 'h_orgname');
   if(!box || !inp) return;
   const q = inp.value.trim().toLowerCase(), k = hofKnown();
-  const list = (kind==='t' ? k.tours : k.orgs).filter(x=>!q || x.name.toLowerCase().includes(q)).filter(x=>x.name.toLowerCase()!==q).slice(0, 6);
+  if(!q){ box.innerHTML = ''; box._list = []; return }   // suggestions only once something is typed
+  const list = (kind==='t' ? k.tours : k.orgs).filter(x=>x.name.toLowerCase().includes(q)).filter(x=>x.name.toLowerCase()!==q).slice(0, 6);
   if(!list.length){ box.innerHTML = ''; return }
   const when = d => { const [y,m] = String(d||'').split('-'); return y ? `${m ? MONTHS[+m-1].slice(0,3)+' ' : ''}${y}` : '' };
-  box.innerHTML = `<span class="hsug-h">${q ? 'Matches' : kind==='t' ? 'Previous tournaments' : 'Previous organisers'}</span>` + list.map((x,i)=> kind==='t'
+  box.innerHTML = `<span class="hsug-h">${kind==='t' ? 'Did you mean' : 'Organisers used before'}</span>` + list.map((x,i)=> kind==='t'
     ? `<button type="button" class="hsug-i" role="option" onclick="hofPick('t',${i})"><b>${esc(x.name)}</b><small>${x.org==='other' ? esc(x.orgName||'Another organiser') : esc(HOF_OUR_ORG)}${x.date ? ' · '+esc(when(x.date)) : ''}</small></button>`
     : `<button type="button" class="hsug-i" role="option" onclick="hofPick('o',${i})"><b>${esc(x.name)}</b><small>${x.n} achievement${x.n===1?'':'s'}</small></button>`).join('');
   box._list = list;
