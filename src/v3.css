@@ -1074,3 +1074,4 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
   #main .lb-table td:first-child{padding-left:6px}
   #main .lb-table td:not(.l):not(:first-child), #main .lb-table th:not(.l):not(:first-child){padding-left:4px;padding-right:4px}
 }
+html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onclick*="Poster"]{display:none !important}
