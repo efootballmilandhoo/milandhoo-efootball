@@ -1093,3 +1093,14 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 :root[data-theme="dark"] .app .kp2-runner_up{border-color:#47536D;background:linear-gradient(180deg,#1A2540,var(--surface))}
 .app .ko-card.is-final, .app .bracket-match.is-final{border-color:var(--gold) !important}
 .app .kp2-champion{border-color:var(--gold)}
+
+/* ---- Previous matches: grouped by tournament, stage/leg as tags ---- */
+.pf4-grp{display:flex;flex-direction:column;gap:8px}
+.pf4-grp + .pf4-grp{margin-top:14px}
+.pf4-t{display:flex;align-items:flex-start;gap:7px;font-size:13px;font-weight:700;line-height:1.35;color:var(--text-2);padding:0 2px}
+.pf4-t svg{flex:none;margin-top:2px;color:var(--primary)}
+.pf4-t span{min-width:0;overflow-wrap:break-word}
+.pf4-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pf4-tags i{font-style:normal;font-size:11.5px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pf3-row{padding:10px 14px 10px 12px}
+.pf3-row .pf3-main{justify-content:center}

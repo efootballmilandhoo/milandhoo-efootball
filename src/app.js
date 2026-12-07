@@ -3074,6 +3074,8 @@ function achRowHTML(h){
   </li>`;
 }
 /* Last matches, oldest on the left and the latest on the right (marked), each with score and opponent. */
+/* Stage and leg as small separate tags ("Semi Finals", "Leg 1"), so they never break mid-phrase. */
+const pf4Tags = stage => stage ? `<span class="pf4-tags">${String(stage).split(' · ').filter(Boolean).map(x=>`<i>${esc(x)}</i>`).join('')}</span>` : '';
 function formStripHTML(form, all){
   const word = {W:'Won', D:'Draw', L:'Lost'};
   const tally = ['W','D','L'].map(k=>[k, form.filter(x=>x.r===k).length]).filter(x=>x[1]);
@@ -3081,18 +3083,22 @@ function formStripHTML(form, all){
     const stage = x.ko ? x.ko : x.t.format==='league' ? 'League' : x.grp ? 'Group '+x.grp : '';
     return `<li class="pf3-row ${x.r}">
       <span class="frm ${x.r}" title="${word[x.r]}">${x.r}</span>
-      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b><small>${esc(x.t.name)}${stage ? ' · '+esc(stage) : ''}</small></span>
+      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b>${pf4Tags(stage)}</span>
       <span class="pf3-side"><b>${esc(x.s)}</b>${i===0 ? '<em>Latest</em>' : ''}</span>
     </li>`;
   };
+  // Matches in a row from the same tournament sit under one tournament heading.
+  const groups = (list, start=0) => { const out = []; list.forEach((x, k)=>{ const g = out[out.length-1];
+      if(g && g.t===x.t) g.items.push([x, start+k]); else out.push({t:x.t, items:[[x, start+k]]}) });
+    return out.map(g=>`<div class="pf4-grp"><div class="pf4-t">${ic('trophy',14)}<span>${esc(g.t.name)}</span></div><ol class="pf3-list">${g.items.map(([x,k])=>row(x,k)).join('')}</ol></div>`).join('') };
   const older = (all||[]).slice(form.length);
   return `<div class="pp-form3">
     <div class="pf3-head">
       <span class="pf3-ht"><span class="pf3-title">Previous matches</span><span class="pf3-sub">Last ${form.length}<span class="pf3-tally">${tally.map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></span></span>
       ${older.length ? `<button type="button" class="pf3-toggle" aria-expanded="false" aria-controls="pf3Older" onclick="pf3Toggle(this)"><span>Show all</span><i class="pf3-tg-ic">${ic('chevron-down',16)}</i></button>` : ''}
     </div>
-    <ol class="pf3-list">${form.map(row).join('')}</ol>
-    ${older.length ? `<div class="pf3-more" id="pf3Older" hidden><div class="pf3-more-in"><div class="pf3-div"><span>Earlier matches</span><span class="pf3-tally">${['W','D','L'].map(k=>[k, older.filter(x=>x.r===k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></div><ol class="pf3-list">${older.map((x,i)=>row(x, i+1)).join('')}</ol></div></div>` : ''}
+    ${groups(form)}
+    ${older.length ? `<div class="pf3-more" id="pf3Older" hidden><div class="pf3-more-in"><div class="pf3-div"><span>Earlier matches</span><span class="pf3-tally">${['W','D','L'].map(k=>[k, older.filter(x=>x.r===k).length]).filter(x=>x[1]).map(([k,n])=>`<i class="${k}">${n}${k}</i>`).join('')}</span></div>${groups(older, 1)}</div></div>` : ''}
   </div>`;
 }
 function pf3Toggle(btn){
@@ -4814,7 +4820,7 @@ function openTPlayer(tid, pid){
   const word = {W:'Won', D:'Draw', L:'Lost', NR:'No result'};
   const row = x => `<li class="pf3-row ${x.res||'up'}">
       <span class="frm ${x.res||'up'}" title="${x.res ? word[x.res] : 'Not played yet'}">${x.res ? (x.res==='NR'?'–':x.res) : ic('clock',14)}</span>
-      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b><small>${esc(x.stage)}</small></span>
+      <span class="pf3-main"><b>vs ${esc(playerName(x.opp))}</b>${pf4Tags(x.stage)}</span>
       <span class="pf3-side"><b>${x.score ? esc(x.score) : '<span class="tp-tbp">To play</span>'}</b></span>
     </li>`;
   openModal(`
