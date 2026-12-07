@@ -907,3 +907,51 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 .app #hofBody{display:flex;flex-direction:column;gap:20px;min-width:0}
 @media(max-width:760px){ .app #hofBody{gap:16px} }
 .app .botc-top{padding-right:0}
+
+/* ---- Tournaments page live card: one surface, no box in a box; dark mode not gold ---- */
+:root[data-theme="dark"] .app .champ-box.live-box{background:var(--surface-2)}
+.app .live-box .lb-dlx{background:none !important;border:0 !important;border-top:1px solid var(--border) !important;border-radius:0;padding:12px 0 0;margin-top:4px;animation:none}
+.app .live-box .lb-dlx-h{color:var(--text-2)}
+.app .live-box .lb-dlx-h svg{color:var(--primary)}
+.app .live-box .lb-dlx .hcd-u{background:var(--surface) !important;border:1px solid var(--border) !important}
+:root[data-theme="dark"] .app .live-box .lb-dlx .hcd-u{background:var(--surface-3) !important;border-color:transparent !important}
+
+/* ---- Live progress: a soft light runs along every live progress bar ---- */
+.app :is(.lvc-bar, .live-box .lb-bar) i{position:relative;overflow:hidden}
+.app :is(.lvc-bar, .live-box .lb-bar) i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:barRun 2.6s ease-in-out infinite}
+@keyframes barRun{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+/* Dashboard live card in dark mode: a slow light passes over it */
+:root[data-theme="dark"] .app .lvc::before{display:block;background:linear-gradient(105deg,transparent 38%,rgba(120,160,255,.10) 50%,transparent 62%);background-size:260% 100%;animation:lvSweep 6s ease-in-out infinite}
+:root[data-theme="dark"] .app .lvc{border-color:rgba(90,141,255,.35)}
+:root[data-theme="dark"] .app .lvc{animation:lvEdge 3.2s ease-in-out infinite}
+@keyframes lvEdge{0%,100%{box-shadow:0 0 0 0 rgba(90,141,255,0),0 14px 34px -18px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 3px rgba(90,141,255,.14),0 14px 34px -18px rgba(0,0,0,.6)}}
+
+/* ---- MG Bot card, light mode: a soft blue tint ---- */
+:root:not([data-theme="dark"]) .app .botc{background:linear-gradient(135deg,var(--primary-tint) 0%,#F5F7FB 60%,var(--surface) 100%);border-color:color-mix(in srgb,var(--primary) 22%,var(--border));box-shadow:inset 4px 0 0 var(--primary)}
+:root:not([data-theme="dark"]) .app .botc-bot{background:var(--surface)}
+:root:not([data-theme="dark"]) .app .botc-chat{background:rgba(255,255,255,.75)}
+
+/* ---- Hall of Fame list rows: badge | name, tournament, organiser + date | actions ---- */
+.app .hf-meta{display:inline-flex;align-items:center;gap:8px}
+.app .hf-when{display:none;font-size:12.5px;font-weight:600;color:var(--muted)}
+@media(max-width:760px){
+  .app .hf-row, .app .hf-table.is-admin .hf-row{grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;row-gap:3px;align-items:center;padding:14px}
+  .app .hf-row .hf-badge{grid-column:1;grid-row:1 / 3;align-self:center}
+  .app .hf-p{grid-column:2;grid-row:1}
+  .app .hf-t, .app .hf-table.is-admin .hf-t{grid-column:2;grid-row:2;flex-direction:column;align-items:flex-start;gap:5px}
+  .app .hf-t .hf-tn{line-height:1.35}
+  .app .hf-d{display:none}
+  .app .hf-when{display:inline}
+  .app .hf-actions{grid-column:3;grid-row:1 / 3;flex-direction:column;align-self:center;gap:4px}
+  .app .hf-actions .btn-icon{width:36px;height:36px;min-height:36px}
+}
+
+/* ---- Head to head picker: avatar inside each box, swap button between them ---- */
+.app .h2h-combo > .h2h-empty-av{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:1;pointer-events:none;width:28px;height:28px}
+.app .h2h-sel > span{text-transform:none;letter-spacing:0;font-size:13px}
+@media(max-width:760px){
+  .app .h2h-pick{grid-template-columns:1fr !important;grid-template-areas:"a" "sw" "b" !important;row-gap:0 !important;align-items:stretch}
+  .app .h2h-pick > .h2h-swap{grid-area:sw;justify-self:center;width:40px;height:40px;min-height:40px;border-radius:50%;margin:6px 0 -4px;position:relative;z-index:2}
+  .app .h2h-pick > .h2h-swap svg{transform:rotate(90deg)}
+}
+:root[data-theme="dark"] .app .live-box .lb-dlx .hcd .hcd-u{background:rgba(255,255,255,.05) !important;border:1px solid var(--border) !important;padding:7px 0 6px}

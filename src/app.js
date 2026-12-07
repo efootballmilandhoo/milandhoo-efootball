@@ -6849,7 +6849,7 @@ function hofItem(h, admin){
   return `<div class="hf-row ${t.cls}">
     ${hofBadge(h)}
     <span class="hf-p">${hofAvatar(h, 30)}<b>${esc(p.name)}</b></span>
-    <span class="hf-t"><span class="hf-tn">${esc(h.tournament || hofTitle(h))}</span>${org}${h.note ? `<small>${esc(h.note)}</small>` : ''}</span>
+    <span class="hf-t"><span class="hf-tn">${esc(h.tournament || hofTitle(h))}</span><span class="hf-meta">${org}<span class="hf-when">${h.live ? 'Live' : esc(hofDate(h) || '')}</span></span>${h.note ? `<small>${esc(h.note)}</small>` : ''}</span>
     <span class="hf-d">${h.live ? '<span class="hof-live">Live</span>' : esc(hofDate(h) || '—')}</span>
     ${admin && !h.auto ? `<span class="hf-actions no-export">
       <button type="button" class="btn btn-ghost btn-icon" onclick="openHofModal('${h.id}')" aria-label="Edit achievement">${EDIT_SVG}</button>
