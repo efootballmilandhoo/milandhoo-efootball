@@ -6142,14 +6142,11 @@ function koPodiumHTML(t){
   if(!pl || (!pl.champion && !pl.third)) return '';
   // Friendlies: each player's team under the name.
   const team = pid => isFriendly(t) && pid && frTeamOf(t, pid)>=0 ? `<span class="kp-tm">${frMark(t, frTeamOf(t, pid))}${esc(frTeamName(t, frTeamOf(t, pid)))}</span>` : '';
-  const tile = (k, medal, label) => `<div class="kp kp-${k}">${medal}<div class="kp-txt"><small>${label}</small><b>${pl[k] ? esc(playerName(pl[k])) : 'TBD'}</b>${team(pl[k])}</div></div>`;
-  const hasThird = !!thirdMatchOf(t) || pl.third;
-  return `<div class="ko-podium" aria-label="Final placings">
-    ${tile('champion', `<span class="kp-cup">${ICON.cup}</span>`, 'Champion')}
-    <div class="kp-row ${hasThird?'':'two'}">
-      ${tile('runner_up', medalHTML('silver','2',30), 'Runner-up')}
-      ${hasThird ? tile('third', medalHTML('bronze','3',30), '3rd place') + tile('fourth', `<span class="rk rk-sz kp-4n" style="--s:30px">4</span>`, '4th place') : ''}
-    </div>
+  const step = (k, medal, label) => `<div class="kp2 kp2-${k}">${medal}<b>${pl[k] ? esc(playerName(pl[k])) : 'TBD'}</b>${team(pl[k])}<small>${label}</small></div>`;
+  return `<div class="ko-podium2" aria-label="Top three">
+    ${step('runner_up', medalHTML('silver','2',28), 'Runner-up')}
+    ${step('champion', `<span class="kp2-cup">${ic('trophy',18)}</span>`, 'Champion')}
+    ${(thirdMatchOf(t) || pl.third) ? step('third', medalHTML('bronze','3',28), '3rd place') : '<div class="kp2 kp2-empty"></div>'}
   </div>`;
 }
 /* Extra class for the last round's matches: gold for the Final, bronze for the 3rd place match. */
@@ -6179,7 +6176,6 @@ function koCardsHTML(t, admin){
         <h3>${esc(only==='third' ? '3rd Place Match' : only==='final' ? 'Final' : roundTitle(round, ri))}</h3>
         <span class="ko-round-meta">${real.length ? `${decided}/${real.length} decided` : 'Waiting for the previous round'}${dl ? ` · <b>Deadline ${fmtShort(dl)}</b>` : ''}</span>
       </div>
-      ${ri===last && only!=='third' ? koPodiumHTML(t) : ''}
       <div class="ko-grid ${ties.length===1?'one':''}">${ties.map(m=>{
         const legs = koLegs(t, m), played = legs.filter(l=>hasScore(l[0]) && hasScore(l[1])).length;
         const st = m.isBye ? ['bye','Bye'] : m.winner ? ['done','Full time'] : !m.team1 || !m.team2 ? ['tbd','Waiting'] : played ? ['live', `${played}/${legs.length} played`] : ['todo','Not played'];
@@ -6188,6 +6184,7 @@ function koCardsHTML(t, admin){
           ${koMatchBody(t, m, playerName)}
           ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 ? (scoreTabAvailable(t) ? `<button type="button" class="btn btn-sm" onclick="qsStage='ko'; qsFilter='${m.winner?'done':'todo'}'; switchTab('tab-scores')">${ic('square-pen',14)} ${m.winner?'Change in Enter scores':'Enter in Enter scores'}</button>` : `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`):''}
         </div>`}).join('')}</div>
+      ${ri===last && only!=='third' ? koPodiumHTML(t) : ''}
     </section>`}).join('')}</div>`;
 }
 
