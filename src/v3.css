@@ -1003,3 +1003,19 @@ html:not(.can-export) [onclick*="export"], html:not(.can-export) [onclick*="Expo
 /* Profile photo ring: brand blue with a light that travels around it */
 .app .pp-avring::before{background:conic-gradient(from 0deg,#1F63FF 0deg,#5A8DFF 60deg,#D3E0FF 90deg,#5A8DFF 120deg,#1F63FF 180deg,#1550D6 360deg) !important}
 .app .pp-avring::after{background:var(--navy) !important}
+/* H2H picker, phones: symmetric. Equal labels and boxes, VS centred on equal lines, Swap as a small pill on the label row */
+@media(max-width:760px){
+  .app .h2h-pick{position:relative}
+  .app .h2h-sel > span, .app .h2h-sel.a > span{color:var(--text-2);font-size:13px;font-weight:700;line-height:20px;height:20px}
+  .app .h2h-sel.a .h2h-combo .form-input{border-color:var(--border)}
+  .app .h2h-vs{margin:14px 0;gap:0}
+  .app .h2h-vs::after{margin-right:0}
+  .app .h2h-vs-b{width:36px;height:36px;font-size:14px;margin:0 12px;box-shadow:none}
+  .app .h2h-swap{position:absolute;top:var(--h2h-pad,20px);right:var(--h2h-pad,20px);transform:none;width:auto;height:28px;padding:0 10px 0 8px;gap:5px;display:inline-flex;align-items:center;border-radius:999px;
+    background:var(--primary-tint);border:0;color:var(--primary);font-size:12.5px;font-weight:700;margin-top:-4px}
+  .app .h2h-swap::after{content:'Swap'}
+  .app .h2h-swap svg{width:14px;height:14px;transform:none;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+  .app .h2h-swap:active{transform:none}
+  .app .h2h-swap:active svg{transform:rotate(180deg)}
+}
+@media(max-width:760px){ .app .h2h-vs{position:static} }
