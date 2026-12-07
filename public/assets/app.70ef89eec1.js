@@ -7492,7 +7492,7 @@ function renderLeaderboard(){
       </div>
       <div class="lb-rules" aria-label="How points work">
         <span class="w">Win <b>+${PTS.win}</b></span><span class="d">Draw <b>+${PTS.draw}</b></span><span class="l">Loss <b>${PTS.loss}</b></span><span class="c">${ic('trophy',12)}Title <b>+${PTS.place.champion}</b></span>
-        <p>Level on points? Players share the position. Only MG-organised events count.</p>
+        <p>Only MG tournaments count for leaderboard points.</p>
       </div>
       <div class="lbx-wrap">${lbTable(enriched, 0)}</div>
     </section>`;
