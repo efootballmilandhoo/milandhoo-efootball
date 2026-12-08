@@ -1166,22 +1166,33 @@ function hofSel(sel){
   return {side, year, list};
 }
 const hofSideTitle = side => side==='both' ? 'Hall of Fame' : side==='other' ? 'National Achievements' : 'MG Hall of Fame';
+/* Each tournament is its own card, two cards a row: the tournament on top, then every placing with its
+   medal, picture, the place written out (Champion / Runner-up / Third place) and the name, so nobody has to
+   match a name to a column heading. Years divide the all-time posters. */
+const HC_PLACE = {champion:'Champion', runner_up:'Runner-up', third:'Third place'};
 function hofTablePages(list, o){
   const events = fhEvents(list);
-  const cols = ['champion','runner_up','third'].filter(k=>k==='champion' || list.some(h=>hftCol(h)===k));
   const per = {}; list.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; per[y] = (per[y]||0) + 1 });
-  const cell = (e, k) => { const xs = e.items.filter(x=>hftCol(x)===k);
-    return xs.length ? xs.map(x=>`<span class="hft-who">${hofAvatar(x, 46)}<span class="hft-nm"><b>${esc(hofPlayer(x).name)}</b>${x.type==='award' ? `<small>${esc(hofTitle(x))}</small>` : ''}</span></span>`).join('') : '<span class="hft-none">–</span>' };
-  const row = e => { const org = fhOrg(e.h);
-    return `<tr><td class="hft-t"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></td>${cols.map(k=>`<td>${cell(e, k)}</td>`).join('')}</tr>` };
-  const head = `<colgroup><col class="hft-ct">${cols.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="l">Tournament</th>${cols.map(k=>`<th><span class="hft-h">${hofBadge({type:k})}<em>${HFT_COL[k]}</em></span></th>`).join('')}</tr></thead>`;
-  const yrow = y => `<tr class="hft-y"><td colspan="${cols.length+1}"><span><b>${esc(y)}</b><em>${per[y]} achievement${per[y]===1?'':'s'}</em></span></td></tr>`;
-  const page = (part, i, n) => { let y = null;
-    const rows = part.map(e=>{ const r = (o.years && e.y!==y ? yrow(e.y) : '') + row(e); y = e.y; return r }).join('');
-    return fbSheet(o.t || null, o.title, o.meta, `<div class="fb-card hft-card"><table class="hft hft-c${cols.length}">${head}<tbody>${rows}</tbody></table></div>`, i+1, n, 'hft-pg') };
+  const place = x => `<div class="hc-p ${fhKind(x)}">${hofBadge(x)}${hofAvatar(x, 52)}<span class="hc-nm"><em>${esc(x.type==='award' ? hofTitle(x) : HC_PLACE[fhKind(x)])}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`;
+  const card = e => { const org = fhOrg(e.h);
+    return `<div class="hc"><div class="hc-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="hc-ps">${e.items.map(place).join('')}</div></div>` };
+  const yrow = y => `<div class="hc-y"><b>${esc(y)}</b><i></i><em>${per[y]} achievement${per[y]===1?'':'s'}</em></div>`;
+  // Two columns filled top to bottom and balanced by height, so short cards never leave holes.
+  const cardH = e => 112 + 70*e.items.length, GAP = 16, YEAR = 70, ROOM = 1040;
+  const split = cs => { const tot = cs.reduce((a,e)=>a+cardH(e),0); let best = cs.length, bv = Infinity, acc = 0;
+    for(let k=0;k<=cs.length;k++){ const v = Math.max(acc, tot-acc); if(v <= bv){ bv = v; best = k } if(k<cs.length) acc += cardH(cs[k]) }
+    return [cs.slice(0, best), cs.slice(best)] };
+  const colH = cs => cs.reduce((a,e)=>a+cardH(e)+GAP, 0);
+  const sections = part => { const out = []; part.forEach(e=>{ const last = out.at(-1); if(o.years && last && last.y===e.y || !o.years && last) last.cs.push(e); else out.push({y:e.y, cs:[e]}) }); return out };
+  const height = part => sections(part).reduce((a,sec)=>{ const [l,r] = split(sec.cs); return a + (o.years ? YEAR : 0) + Math.max(colH(l), colH(r)) }, 0);
+  const page = (part, i, n) => {
+    const body = sections(part).map(sec=>{ const [l,r] = split(sec.cs);
+      return (o.years ? yrow(sec.y) : '') + `<div class="hc-cols"><div class="hc-col">${l.map(card).join('')}</div><div class="hc-col">${r.map(card).join('')}</div></div>` }).join('');
+    return fbSheet(o.t || null, o.title, o.meta, `<div class="hc-grid">${body}</div>`, i+1, n, 'hc-pg') };
   if(o.single) return [page(events, 0, 1)];
-  // Seven tournaments a page at most, shared out evenly so the last page isn't left half empty.
-  const n = Math.ceil(events.length/7), parts = chunk(events, Math.ceil(events.length/n));
+  const parts = []; let cur = [];
+  events.forEach(e=>{ if(cur.length && height([...cur, e]) > ROOM){ parts.push(cur); cur = [] } cur.push(e) });
+  if(cur.length) parts.push(cur);
   return parts.map((part, i)=>page(part, i, parts.length));
 }
 function fbHof(sel){
@@ -1200,7 +1211,7 @@ async function exportHof(what){
   if(!isAdmin()){ toast('Only organisers can export', true); return }
   const years = [...new Set(hofAll().filter(h=>!h.live).map(hofYearOf).filter(Boolean))].sort().reverse();
   EXPORT_CTX.groups = [
-    {key:'what', label:'Poster', value: what || 'hof', options:[{id:'hof', label:'Hall of Fame'}, {id:'titles', label:'Most titles'}, {id:'league', label:'League champions'}]},
+    {key:'what', label:'Poster', value: what || 'hof', options:[{id:'hof', label:'Hall of Fame'}, {id:'titles', label:'Honours table'}, {id:'league', label:'League champions'}]},
     {key:'side', label:'Tournaments', value: hofFilter.org==='other' ? 'other' : 'ours', options:[{id:'ours', label:'MG'}, {id:'other', label:'National'}, {id:'both', label:'MG + National'}], hide:'league'},
     {key:'year', label:'Year', value: years.includes(hofFilter.year) ? hofFilter.year : 'all', options:[{id:'all', label:'All time'}, ...years.map(y=>({id:y, label:y}))], hide:'league'},
   ];
@@ -1249,13 +1260,13 @@ function fbDecorated(sel){
   if(!ranked.length){ toast('Nothing to export yet', true); return }
   const cell = n => n ? `<b>${n}</b>` : '<span class="dim">–</span>';
   const th = (k, label) => `<th class="mt-th"><span>${hofBadge({type:k})}<em>${label}</em></span></th>`;
-  const page = (part, i, n) => fbSheet(null, `Most titles${yr ? ` ${yr}` : ''}`, `${esc(sideName)} · ${ranked.length} player${ranked.length===1?'':'s'}`,
+  const page = (part, i, n) => fbSheet(null, `Honours Table${yr ? ` ${yr}` : ''}`, `${esc(sideName)} · ${ranked.length} player${ranked.length===1?'':'s'}`,
     `<div class="fb-card mt-card"><table class="fbt fbt-mt"><colgroup><col class="c-rk"><col><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-pts"></colgroup><thead><tr><th>#</th><th class="l">Player</th>${th('champion','Titles')}${th('runner_up','Runner-up')}${th('third','Third')}<th class="pts">Total</th></tr></thead><tbody>
       ${part.map(x=>`<tr class="${x.rank<=3?'top p'+x.rank:''}"><td>${rankBadge(x.rank, MEDAL_BY_RANK[x.rank], x.tied)}</td><td class="l nm"><span class="fb-who">${hofAvatar(x.h, 46)}<b>${esc(hofPlayer(x.h).name)}</b></span></td><td>${cell(x.champion)}</td><td>${cell(x.runner_up)}</td><td>${cell(x.third)}</td><td class="pts"><span class="fb-pts">${x.total}</span></td></tr>`).join('')}
     </tbody></table></div>
     <div class="fb-legend">Ranked by titles, then runner-up and third places · the same record shares the position</div>`, i+1, n);
   EXPORT_CTX.zMax = ranked.length <= 8 ? 1.3 : 1.15;
-  return renderSheets(fbPack(ranked, page, {even:true, max:12}), FB.w, `${slug(both ? 'mg_national' : side==='other' ? 'national' : 'mg')}_most_titles${yr ? `_${yr}` : ''}`);
+  return renderSheets(fbPack(ranked, page, {even:true, max:12}), FB.w, `${slug(both ? 'mg_national' : side==='other' ? 'national' : 'mg')}_honours_table${yr ? `_${yr}` : ''}`);
 }
 
 /* Milandhoo Efootball League champions: every season on one page, oldest first. */
@@ -7251,7 +7262,7 @@ function renderHallOfFame(bodyOnly){
     </div>
 
     ${ranked.length ? `<section class="card hf-top">
-      <div class="card-head" style="margin:0"><div><h2 class="card-title">Most titles${hofFilter.year!=='all' ? ` in ${esc(hofFilter.year)}` : ''}</h2><p class="hf-hint">Tap a player to see only their trophies</p></div>${admin ? `<button type="button" class="btn-icon-square" onclick="exportHof('titles')" aria-label="Export most titles (image or PDF)" title="Export most titles (image or PDF)">${ICON_DL}</button>` : ''}</div>
+      <div class="card-head" style="margin:0"><div><h2 class="card-title">Honours table${hofFilter.year!=='all' ? ` in ${esc(hofFilter.year)}` : ''}</h2><p class="hf-hint">Tap a player to see only their trophies</p></div>${admin ? `<button type="button" class="btn-icon-square" onclick="exportHof('titles')" aria-label="Export the honours table (image or PDF)" title="Export the honours table (image or PDF)">${ICON_DL}</button>` : ''}</div>
       <div class="decorated">
         ${ranked.slice(0,6).map(t=>{ const p = hofPlayer(t.h); return `
           <button type="button" class="decorated-item ${hofFilter.player===t.key?'active':''}" data-key="${esc(hofFilter.player===t.key?'all':t.key)}" onclick="setHofFilter('player', this.dataset.key)" aria-pressed="${hofFilter.player===t.key}">

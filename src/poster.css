@@ -41,7 +41,7 @@
 .xs.fb .pz-logo-c .logo-mark{width:100px !important;height:100px !important;border-radius:22px}
 .xs.fb .pz-txt{position:relative;z-index:1;flex:1;min-width:0}
 .xs.fb .pz-kicker{font-size:16px;font-weight:800;letter-spacing:.16em;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xs.fb .pz-title{margin:8px 0 0;font-family:var(--font-display);font-weight:800;font-size:60px;line-height:1.02;letter-spacing:.005em;color:var(--ink);overflow:hidden}
+.xs.fb .pz-title{margin:8px 0 0;padding-bottom:.06em;font-family:var(--font-display);font-weight:800;font-size:60px;line-height:1.08;letter-spacing:.005em;color:var(--ink);overflow:hidden}
 .xs.fb .pz-meta{margin-top:8px;font-size:24px;font-weight:500;color:var(--text-2);line-height:1.35}
 .xs.fb .pz-meta b{color:var(--ink);font-weight:700}
 .xs.fb .pz-mark{position:relative;z-index:1;flex:none;display:inline-flex}
@@ -531,3 +531,39 @@
 .xs.fb .hft-who{gap:calc(10px*var(--z))}
 .xs.fb .hft-who .player-avatar, .xs.fb .hft-who .hof-crest{width:calc(42px*var(--z)) !important;height:calc(42px*var(--z)) !important}
 .xs.fb .hft-t{padding-right:calc(18px*var(--z)) !important}
+
+/* =========================================================
+   HALL OF FAME CARDS: two a row; each placing says what it is
+   ========================================================= */
+.xs.fb .hc-pg .fb-body{justify-content:flex-start}
+.xs.fb .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(16px*var(--z));align-content:start}
+.xs.fb .hc-y{grid-column:1 / -1;display:flex;align-items:center;gap:calc(16px*var(--z));padding:calc(4px*var(--z)) calc(4px*var(--z)) 0}
+.xs.fb .hc-y b{font-family:var(--font-display);font-weight:800;font-size:calc(40px*var(--z));line-height:1.05;color:var(--ink)}
+.xs.fb .hc-y i{flex:1;height:2px;background:var(--line)}
+.xs.fb .hc-y em{font-style:normal;font-size:calc(18px*var(--z));font-weight:700;color:var(--muted)}
+.xs.fb .hc{display:flex;flex-direction:column;background:#FFFFFF;border:1px solid var(--line);border-radius:22px;padding:calc(18px*var(--z)) calc(20px*var(--z)) calc(16px*var(--z));min-width:0}
+.xs.fb .hc-h{display:flex;flex-direction:column;gap:calc(8px*var(--z));padding-bottom:calc(14px*var(--z));border-bottom:1px solid var(--divider)}
+.xs.fb .hc-h > b{font-size:calc(24px*var(--z));font-weight:800;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .hc-h .ht-org{font-size:calc(14px*var(--z));padding:calc(6px*var(--z)) calc(11px*var(--z))}
+.xs.fb .hc-h .ht-date{font-size:calc(18px*var(--z))}
+.xs.fb .hc-ps{display:flex;flex-direction:column;gap:calc(12px*var(--z));padding-top:calc(14px*var(--z))}
+.xs.fb .hc-p{display:flex;align-items:center;gap:calc(12px*var(--z));min-width:0}
+.xs.fb .hc-p .hf-badge{width:calc(36px*var(--z));height:calc(36px*var(--z));font-size:calc(19px*var(--z));flex:none}
+.xs.fb .hc-p .hf-badge svg{width:calc(19px*var(--z));height:calc(19px*var(--z))}
+.xs.fb .hc-p .player-avatar, .xs.fb .hc-p .hof-crest{width:calc(52px*var(--z)) !important;height:calc(52px*var(--z)) !important;font-size:calc(18px*var(--z)) !important;flex:none;box-shadow:none;border:0}
+.xs.fb .hc-nm{display:flex;flex-direction:column;gap:calc(2px*var(--z));min-width:0}
+.xs.fb .hc-nm em{font-style:normal;font-size:calc(14px*var(--z));font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.2}
+.xs.fb .hc-nm b{font-size:calc(23px*var(--z));font-weight:800;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .hc-p.champion em{color:var(--gold-ink)}
+.xs.fb .hc-p.runner_up em{color:#5B6B86}
+.xs.fb .hc-p.third em{color:#8A4A1C}
+.xs.fb .hc-p.award em{color:var(--primary-dark)}
+
+.xs.fb .hc-grid{display:flex;flex-direction:column;gap:calc(16px*var(--z))}
+.xs.fb .hc-cols{display:grid;grid-template-columns:1fr 1fr;gap:calc(16px*var(--z));align-items:start}
+.xs.fb .hc-col{display:flex;flex-direction:column;gap:calc(16px*var(--z));min-width:0}
+.xs.fb .hc-h > b{font-size:calc(25px*var(--z))}
+.xs.fb .hc-nm em{font-size:calc(15px*var(--z))}
+.xs.fb .hc-nm b{font-size:calc(25px*var(--z))}
+.xs.fb .hc-p .player-avatar, .xs.fb .hc-p .hof-crest{width:calc(56px*var(--z)) !important;height:calc(56px*var(--z)) !important}
+.xs.fb .hc-p .hf-badge{width:calc(38px*var(--z));height:calc(38px*var(--z))}
