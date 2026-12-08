@@ -2193,6 +2193,8 @@ function sheetFoot(page, pages){
     <span class="xs-fbar-date">Exported ${fmtDateTime(new Date())}${pages>1 ? ` · Page ${page} of ${pages}` : ''}</span>
   </div>`;
 }
+/* Names typed into forms: no spaces at the ends and never two in a row. */
+const cleanText = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 function chunk(arr, n){ const out = []; for(let i=0;i<arr.length;i+=n) out.push(arr.slice(i,i+n)); return out.length ? out : [[]] }
 /* Saves several pages one after another; each page is its own JPEG. */
 /* Set markup only when it changed, so pictures and focus aren't reset on every live update. */
@@ -3647,7 +3649,7 @@ function applyImage(obj, field, val){
 }
 
 async function savePlayer(id){
-  const name = document.getElementById('p_name').value.trim();
+  const name = cleanText(document.getElementById('p_name').value);
   if(!name){ toast('Enter a player name', true); return }
   const players = DB.get('players');
   if(players.some(p=>p.id!==id && p.name.toLowerCase()===name.toLowerCase())){ toast('A player with that name already exists', true); return }
@@ -4009,7 +4011,7 @@ function toggleFormatFields(){
 }
 
 function saveTournament(){
-  const name = document.getElementById('t_name').value.trim();
+  const name = cleanText(document.getElementById('t_name').value);
   if(!name){ toast('Enter a tournament name', true); return }
   const format = document.getElementById('t_format').value;
   const checked = Array.from(document.querySelectorAll('#createPlayerList input[type="checkbox"]:checked')).map(cb=>cb.value);
@@ -4302,7 +4304,7 @@ function frCount(){
     el.textContent = `${k} of ${n} players${k>n ? ` · remove ${k-n}` : k<n ? ` · add ${n-k} more` : ''}` });
 }
 function saveFriendly(tid){
-  const name = document.getElementById('fr_name').value.trim();
+  const name = cleanText(document.getElementById('fr_name').value);
   if(!name){ toast('Enter a name', true); return }
   const mode = FR_FORM?.mode || 'vs', n = frSize();
   const tnames = [0,1].map(i=>document.getElementById('fr_n'+i).value.trim());
@@ -6600,7 +6602,7 @@ function editTournament(tid){
 }
 
 function saveTournamentEdit(tid){
-  const name = document.getElementById('e_name').value.trim();
+  const name = cleanText(document.getElementById('e_name').value);
   if(!name){ toast('Enter a tournament name', true); return }
   const {all, t} = getT(tid);
   t.name = name;
@@ -6617,7 +6619,7 @@ function saveTournamentEdit(tid){
     t.qualifyPerGroup = Math.max(1, +document.getElementById('e_qualify').value||1) }
     t.seeding = document.getElementById('e_seed').value;
   }
-  if(isFriendly(t)) [0,1].forEach(i=>{ const tm = t.friendly.teams[i], v = document.getElementById('e_team'+i)?.value.trim(); if(v) tm.name = v;
+  if(isFriendly(t)) [0,1].forEach(i=>{ const tm = t.friendly.teams[i], v = cleanText(document.getElementById('e_team'+i)?.value); if(v) tm.name = v;
     applyImage(tm, 'logo', imageFieldValue('elogo'+i)); if(!tm.logo){ delete tm.logo; delete tm.logoSrc; delete tm.logoCrop } });
   if(t.format!=='league' && frMode(t)!=='vs'){
     const ko = document.getElementById('e_ko').value;
@@ -7465,14 +7467,14 @@ function hofPick(kind, i){
 function saveHof(id){
   const sel = document.getElementById('h_player').value;
   const other = sel==='__other';
-  const playerName = other ? document.getElementById('h_name').value.trim() : '';
+  const playerName = other ? cleanText(document.getElementById('h_name').value) : '';
   if(other && !playerName){ toast('Enter the player name', true); return }
   const type = document.querySelector('input[name="h_type"]:checked')?.value || 'champion';
   const title = '';
-  const tournament = document.getElementById('h_tournament').value.trim();
+  const tournament = cleanText(document.getElementById('h_tournament').value);
   if(!tournament){ toast('Enter the tournament name', true); return }
   const organizer = document.querySelector('input[name="h_org"]:checked')?.value==='other' ? 'other' : 'ours';
-  const organizerName = organizer==='other' ? document.getElementById('h_orgname').value.trim() : '';
+  const organizerName = organizer==='other' ? cleanText(document.getElementById('h_orgname').value) : '';
   if(organizer==='other' && !organizerName){ toast('Enter the organiser name', true); return }
   const y = document.getElementById('h_year').value, m = document.getElementById('h_month').value;
   const date = y ? (m ? `${y}-${m}` : y) : '';
