@@ -41,7 +41,7 @@
 .xs.fb .pz-logo-c .logo-mark{width:100px !important;height:100px !important;border-radius:22px}
 .xs.fb .pz-txt{position:relative;z-index:1;flex:1;min-width:0}
 .xs.fb .pz-kicker{font-size:16px;font-weight:800;letter-spacing:.16em;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xs.fb .pz-title{margin:8px 0 0;padding-bottom:.06em;font-family:var(--font-display);font-weight:800;font-size:60px;line-height:1.08;letter-spacing:.005em;color:var(--ink);overflow:hidden}
+.xs.fb .pz-title{margin:4px 0 -3px;padding-bottom:.06em;font-family:var(--font-display);font-weight:800;font-size:60px;line-height:1.08;letter-spacing:.005em;color:var(--ink);overflow:hidden}
 .xs.fb .pz-meta{margin-top:8px;font-size:24px;font-weight:500;color:var(--text-2);line-height:1.35}
 .xs.fb .pz-meta b{color:var(--ink);font-weight:700}
 .xs.fb .pz-mark{position:relative;z-index:1;flex:none;display:inline-flex}

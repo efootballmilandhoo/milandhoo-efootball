@@ -1593,12 +1593,12 @@ function fbLeagueChamps(){
   // Four seasons a row (five past 20), every tile the same; up to 20 seasons fit with room to spare.
   const cols = list.length<=3 ? list.length : list.length<=20 ? 4 : 5, rows = Math.ceil(list.length/cols);
   const latest = list.at(-1).s;
-  const lt = STORE.tournaments.filter(t=>LEAGUE_RE.test(t.name||'') && t.logo && isImgSrc(t.logo)).sort((a,b)=>+LEAGUE_RE.exec(b.name)[1] - +LEAGUE_RE.exec(a.name)[1])[0];
   const top = multi.length ? `<div class="lc-top"><span class="lc-top-l">Most league titles</span><div class="lc-top-list">${multi.map(x=>`<span class="lc-chip">${hofAvatar(x.h, 40)}<b>${esc(hofPlayer(x.h).name)}</b><em>${x.n}</em></span>`).join('')}</div></div>` : '';
   const tiles = list.map(x=>`<div class="lc-t"><div class="lc-t-h"><span class="lc-s"><small>Season</small><b>${x.s}</b></span><span class="lc-d">${esc(hofDate(x.h) || '')}</span></div>${hofAvatar(x.h, 76)}<b class="lc-n">${esc(hofPlayer(x.h).name)}</b></div>`).join('');
   const first = list[0].s;
   const seasons = list.length===1 ? `Season ${first}` : `Seasons ${first}–${latest}`;
-  const page = fbSheet(lt ? {name:'League Champions', logo:lt.logo} : null, lt ? 'Milandhoo Efootball League' : 'League Champions', lt ? seasons : `Milandhoo Efootball League · ${seasons}`,
+  // The MG logo, not a season's poster logo: this page covers every season.
+  const page = fbSheet(null, 'League Champions', `Milandhoo Efootball League · ${seasons}`,
     `${top}<div class="lc-grid" style="--cols:${cols};--rows:${rows}">${tiles}</div>`, 1, 1, `fx lc-pg lc-c${cols} lc-r${Math.min(rows,6)}`);
   return renderSheets([page], FB.w, 'milandhoo_league_champions');
 }
