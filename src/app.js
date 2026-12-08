@@ -1252,8 +1252,8 @@ function fbAchievements(pid, scope){
   const opts = {tags:true, player:true};
   const page = (part, i, n) => fbSheet(null, yr ? `Achievements ${yr}` : 'Achievements', `${esc(p.name)} · MG and national`,
     (i===0 ? hero + fhSummary(list) : '') + fhCards(part, list, opts), i+1, n, 'fh-pg');
-  // Five achievements a page: one page up to five, then another page for each next five.
-  const parts = chunk(events, 5);
+  // Up to six achievements on one page; more than six are shared out evenly (7 → 4 + 3, 12 → 6 + 6, 13 → 5 + 4 + 4).
+  const n = Math.ceil(events.length/6), parts = chunk(events, Math.ceil(events.length/n));
   EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.6;
   return renderSheets(parts.map((part, i)=>page(part, i, parts.length)), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
 }
