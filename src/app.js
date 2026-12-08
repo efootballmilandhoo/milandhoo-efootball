@@ -2042,11 +2042,14 @@ function exportStandingsSheet(t){
   const groups = (t.groupData || []).filter(g=>cur==='*' || g.name===cur);
   if(!groups.length){ toast('No standings to export yet', true); return }
   const dl = t.groupDeadline ? `<div class="xs-deadline ${deadlineMsOf(t.groupDeadline)<Date.now()?'passed':''}"><span class="xs-deadline-icon">${ICON.calendar}</span><div><div class="xs-deadline-label">${isLeague?'League deadline':'Group stage deadline'}</div><div class="xs-deadline-date">${fmtDateTime(t.groupDeadline)}</div></div><div class="xs-deadline-note">${deadlineMsOf(t.groupDeadline)<Date.now()?'Deadline passed · unplayed matches counted as 0-0 draws':'Unplayed matches after this count as 0-0 draws'}</div></div>` : '';
+  // While the stage is still being played the export shows current standings only: no qualifying marks or legend.
+  const stageOver = g => t.deadlineProcessed || (t.fixtures||[]).filter(f=>isLeague || f.group===g.name).every(f=>hasScore(f.score1)&&hasScore(f.score2));
   const legend = `<div class="xs-legend"><span class="q-chip">Q</span> ${isLeague?'League leader':`Qualifies for the knockout stage (top ${q} per group)`}</div>`;
   const pages = groups.map((g, i)=>{
-    const body = `<div class="xs-grid" style="grid-template-columns:repeat(1, 640px)"><div class="xs-card">${isLeague?'':`<div class="xs-card-title">Group ${esc(g.name)}</div>`}${standingsTable(t, g, q)}</div></div>`;
-    const sub = `${isLeague?'League table':`Group ${esc(g.name)} standings`} · as of ${fmtDate(new Date())}${t.groupDeadline?` · Deadline ${fmtDateTime(t.groupDeadline)}`:''}`;
-    return sheetHeader(t, t.name, sub) + dl + body + legend + sheetFoot(i+1, groups.length);
+    const over = stageOver(g);
+    const body = `<div class="xs-grid" style="grid-template-columns:repeat(1, 640px)"><div class="xs-card">${isLeague?'':`<div class="xs-card-title">Group ${esc(g.name)}</div>`}${standingsTable(t, g, over ? q : 0)}</div></div>`;
+    const sub = `${isLeague?'League table':`Group ${esc(g.name)} ${over?'final standings':'current standings'}`} · as of ${fmtDate(new Date())}${t.groupDeadline?` · Deadline ${fmtDateTime(t.groupDeadline)}`:''}`;
+    return sheetHeader(t, t.name, sub) + dl + body + (over ? legend : '') + sheetFoot(i+1, groups.length);
   });
   return renderSheets(pages, null, `${slug(t.name)}_standings${isLeague || cur==='*' ? '' : '_group_'+slug(cur)}`);
 }
