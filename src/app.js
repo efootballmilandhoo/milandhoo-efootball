@@ -974,11 +974,11 @@ function fbStandings(t){
     || (groupFx.length && groupFx.every(f=>hasScore(f.score1) && hasScore(f.score2))));
   const dl = t.groupDeadline && !final ? `<div class="fb-note">${ICON.calendar}<span>${isLeague?'League':'Group stage'} deadline <b>${fmtDateTime(t.groupDeadline)}</b> · unplayed matches count as 0-0</span></div>` : '';
   const hasNR = (t.fixtures||[]).some(f=>f.autoDraw);
-  // Qualifying places are highlighted all through the stage; "Qualified" is only written once the stage is over.
-  const chip = qq => !qq ? '' : isLeague ? (final ? '<span class="fb-q done">Champion</span>' : '') : final ? '<span class="fb-q done">Qualified</span>' : '<span class="fb-q">Q</span>';
+  // Qualifying places are highlighted all through the stage; the Q mark is only added once the stage is over.
+  const chip = qq => !qq || !final ? '' : isLeague ? '<span class="fb-q done">Champion</span>' : '<span class="fb-q">Q</span>';
   const legend = isLeague
     ? (final ? '<span class="fb-q done">Champion</span> League winner' : 'Highlighted: top of the table so far')
-    : final ? `<span class="fb-q done">Qualified</span> Top ${q} went through to the knockouts` : `<span class="fb-q">Q</span> Current qualifying places · top ${q} go through`;
+    : final ? `<span class="fb-q">Q</span> Qualified for the knockouts (top ${q})` : `Highlighted: current qualifying places · top ${q} go through`;
   const page = (g, rows, i, n) => fbSheet(t, isLeague ? 'League table' : `Group ${g.name}`, `${final ? 'Final standings' : 'Standings'}${updatedAtOf(t) ? ` · updated ${fmtShort(updatedAtOf(t))}` : ''}${fbPageLabel(i, n)}`, `${dl}<div class="fb-card">
       <table class="fbt fbt-st"><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th>${hasNR?'<th>NR</th>':''}<th>GF</th><th>GA</th><th>GD</th><th class="pts">Pts</th></tr></thead><tbody>
       ${rows.map(r=>{ const gd = r.gf-r.ga, qq = r.pos<=q, cut = qq && r.pos===q && r.pos<r.total; const p = STORE.players.find(x=>x.id===r.playerId) || {name:playerName(r.playerId)};
@@ -5065,7 +5065,7 @@ function standingsTable(t, g, highlightN){
   const groupFx = (t.fixtures||[]).filter(f=>f.group===g.name);
   const finished = groupFx.length>0 && groupFx.every(f=>hasScore(f.score1)&&hasScore(f.score2));
   const isLeague = t.format==='league';
-  const chip = isLeague ? (finished ? 'Champion' : 'Leader') : (finished ? 'Qualified' : 'Q');
+  const chip = isLeague ? 'Champion' : 'Q';
   return `
     <div class="table-wrap">
       <table class="group-table ${full?'st-full':''}" style="--s:${hasNR?8:7}">
@@ -5077,7 +5077,7 @@ function standingsTable(t, g, highlightN){
             const gd = row.gf-row.ga, q = i<highlightN;
             return `<tr class="${q?'qualify':'out'} ${i===highlightN && i>0?'cut':''} tap-row" tabindex="0" role="button" aria-label="${esc(p.name)}: see matches" onclick="openPlayerMatches('${t.id}','${row.playerId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayerMatches('${t.id}','${row.playerId}')}">
               <td><span class="pos">${i+1}</span></td>
-              <td><span class="who">${renderAvatar(p, 32)}<span style="min-width:0">${(()=>{ const m = /^(MG\s+)(.+)$/i.exec(p.name||''); return m ? `<span class="mg-pre">${esc(m[1])}</span>${esc(m[2])}` : esc(p.name) })()}</span>${q?`<span class="q-chip ${finished?'done':''}" title="${isLeague?'Top of the table':'In a qualifying place'}">${chip}</span>`:''}</span></td>
+              <td><span class="who">${renderAvatar(p, 32)}<span style="min-width:0">${(()=>{ const m = /^(MG\s+)(.+)$/i.exec(p.name||''); return m ? `<span class="mg-pre">${esc(m[1])}</span>${esc(m[2])}` : esc(p.name) })()}</span>${q && finished?`<span class="q-chip${isLeague?' done':''}" title="${isLeague?'League winner':'Qualified for the knockouts'}">${chip}</span>`:''}</span></td>
               <td>${row.played}</td><td>${row.wins}</td><td>${row.draws}</td><td>${row.losses}</td>${hasNR?`<td class="nr">${row.nr||'<span class="dim">0</span>'}</td>`:''}
               <td class="c-gf">${row.gf}</td><td class="c-ga">${row.ga}</td><td class="c-gd ${gd>0?'pos-gd':gd<0?'neg-gd':''}" style="color:var(--text-2)">${gd>0?'+':''}${gd}</td>
               <td>${row.points}</td>
@@ -5112,7 +5112,7 @@ function renderStandingsTab(t, admin, canEditScores){
       <div class="export-header" style="margin-bottom:12px"><div class="export-title">${esc(t.name)}</div><div class="export-subtitle">${isLeague?'League table':'Group standings'} · ${fmtDate(new Date())}</div></div>
       ${content}
       <div class="section-foot" style="margin-top:14px">
-        <span class="legend"><span class="q-chip">Q</span>${isLeague?'Top of the table':`Top ${q} in each group go through to the knockout stage. The dashed line is the cut-off; "Qualified" appears once the group is finished.`} Ties are split by goal difference, then goals scored.${standView()==='full' ? ' NR = not played by the deadline (0–0, no points).' : ''}${(t.fixtures||[]).some(f=>f.autoDraw) ? ' Matches not played by the deadline count as played, with no points.' : ''}</span><span class="legend no-export tap-hint">Tap a player to see their matches.</span>
+        <span class="legend">${isLeague?'Top of the table is highlighted.':`Top ${q} in each group go through to the knockout stage. The dashed line is the cut-off; <span class="q-chip">Q</span> appears once the group is finished.`} Ties are split by goal difference, then goals scored.${standView()==='full' ? ' NR = not played by the deadline (0–0, no points).' : ''}${(t.fixtures||[]).some(f=>f.autoDraw) ? ' Matches not played by the deadline count as played, with no points.' : ''}</span><span class="legend no-export tap-hint">Tap a player to see their matches.</span>
 
       </div>
     </section>
