@@ -1473,33 +1473,43 @@ function hofSel(sel){
   return {side, year, list};
 }
 const hofSideTitle = side => side==='both' ? 'Hall of Fame' : side==='other' ? 'National Achievements' : 'MG Hall of Fame';
-/* Each tournament is its own card, two cards a row: the tournament on top, then every placing with its
-   medal, picture, the place written out (Champion / Runner-up / Third place) and the name, so nobody has to
-   match a name to a column heading. Years divide the all-time posters. */
+/* Hall of Fame posters: one tile per tournament, every tile the same size and laid out the same way:
+   the tournament on top, the champion large in the middle, runner-up and third place along the bottom,
+   each with the place written out. The grid is chosen from the number of tournaments on the page
+   (2 × 2, 2 × 3, 3 × 3, 3 × 4, 4 × 4 ...) and a short last row is centred, so every page is symmetric. */
 const HC_PLACE = {champion:'Champion', runner_up:'Runner-up', third:'Third place'};
+/* Picks the grid that gives the biggest text: tall tiles (picture above the name) or wide tiles
+   (picture beside it), 1 to 5 columns. */
+function hofGrid(n, W, H, GAP){
+  let best = null;
+  for(let cols=1; cols<=5; cols++){
+    const rows = Math.ceil(n/cols); if(cols>1 && Math.ceil(n/(cols-1))===rows) continue;
+    const tw = (W - GAP*(cols-1))/cols, th0 = (H - GAP*(rows-1))/rows;
+    for(const mode of ['v','h']){
+      const th = mode==='v' ? Math.min(th0, tw*1.2) : Math.min(th0, tw*0.6);
+      const sc = mode==='v' ? Math.min(tw/300, th/300) : Math.min(tw/470, th/190);
+      if(!best || sc > best.sc + 0.001) best = {cols, rows, tw, th, mode, sc};
+    }
+  }
+  best.sc = Math.max(0.6, Math.min(1.35, best.sc));
+  return best;
+}
 function hofTablePages(list, o){
   const events = fhEvents(list);
-  const per = {}; list.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; per[y] = (per[y]||0) + 1 });
-  const place = x => `<div class="hc-p ${fhKind(x)}">${hofBadge(x)}${hofAvatar(x, 52)}<span class="hc-nm"><em>${esc(x.type==='award' ? hofTitle(x) : HC_PLACE[fhKind(x)])}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`;
-  const card = e => { const org = fhOrg(e.h);
-    return `<div class="hc"><div class="hc-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="hc-ps">${e.items.map(place).join('')}</div></div>` };
-  const yrow = y => `<div class="hc-y"><b>${esc(y)}</b><i></i><em>${per[y]} achievement${per[y]===1?'':'s'}</em></div>`;
-  // Two columns filled top to bottom and balanced by height, so short cards never leave holes.
-  const cardH = e => 112 + 70*e.items.length, GAP = 16, YEAR = 70, ROOM = 1040;
-  const split = cs => { const tot = cs.reduce((a,e)=>a+cardH(e),0); let best = cs.length, bv = Infinity, acc = 0;
-    for(let k=0;k<=cs.length;k++){ const v = Math.max(acc, tot-acc); if(v <= bv){ bv = v; best = k } if(k<cs.length) acc += cardH(cs[k]) }
-    return [cs.slice(0, best), cs.slice(best)] };
-  const colH = cs => cs.reduce((a,e)=>a+cardH(e)+GAP, 0);
-  const sections = part => { const out = []; part.forEach(e=>{ const last = out.at(-1); if(o.years && last && last.y===e.y || !o.years && last) last.cs.push(e); else out.push({y:e.y, cs:[e]}) }); return out };
-  const height = part => sections(part).reduce((a,sec)=>{ const [l,r] = split(sec.cs); return a + (o.years ? YEAR : 0) + Math.max(colH(l), colH(r)) }, 0);
+  const W = 964, H = 930, GAP = 18;
+  const tile = (e, s) => { const org = fhOrg(e.h);
+    const champs = e.items.filter(x=>hftCol(x)==='champion'), podium = e.items.filter(x=>hftCol(x)!=='champion');
+    const champ = champs.map(x=>`<div class="t2-ch">${hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
+    const pod = podium.map(x=>`<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`).join('');
+    return `<div class="t2"><div class="t2-av">${champs[0] ? hofAvatar(champs[0], 96) : ''}</div><div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div></div>`;
+  };
   const page = (part, i, n) => {
-    const body = sections(part).map(sec=>{ const [l,r] = split(sec.cs);
-      return (o.years ? yrow(sec.y) : '') + `<div class="hc-cols"><div class="hc-col">${l.map(card).join('')}</div><div class="hc-col">${r.map(card).join('')}</div></div>` }).join('');
-    return fbSheet(o.t || null, o.title, o.meta, `<div class="hc-grid">${body}</div>`, i+1, n, 'hc-pg') };
+    const g = hofGrid(part.length, W, H, GAP);
+    return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e)).join('')}</div>`, i+1, n, 'fx t2-pg');
+  };
   if(o.single) return [page(events, 0, 1)];
-  const parts = []; let cur = [];
-  events.forEach(e=>{ if(cur.length && height([...cur, e]) > ROOM){ parts.push(cur); cur = [] } cur.push(e) });
-  if(cur.length) parts.push(cur);
+  // Twelve tournaments a page at most, shared out evenly so every page holds about the same.
+  const n = Math.ceil(events.length/12), parts = chunk(events, Math.ceil(events.length/n));
   return parts.map((part, i)=>page(part, i, parts.length));
 }
 function fbHof(sel){
