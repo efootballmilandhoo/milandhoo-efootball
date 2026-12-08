@@ -462,3 +462,72 @@
 .xs.fb .lc-c5 .lc-t .player-avatar{width:68px !important;height:68px !important;margin-top:34px}
 .xs.fb .lc-c5 .lc-s b{font-size:36px}
 .xs.fb .lc-top-l{max-width:none;white-space:nowrap}
+
+/* =========================================================
+   HALL OF FAME TABLE (MG, National, MG + National; all time or one year)
+   ========================================================= */
+.xs.fb .hft-pg .fb-body{justify-content:flex-start}
+.xs.fb .hft-card{padding:calc(6px*var(--z)) calc(26px*var(--z)) calc(10px*var(--z))}
+.xs.fb .hft{width:100%;border-collapse:collapse;table-layout:fixed}
+.xs.fb .hft col.hft-ct{width:36%}
+.xs.fb .hft.hft-c1 col.hft-ct{width:58%}
+.xs.fb .hft.hft-c2 col.hft-ct{width:42%}
+.xs.fb .hft th{padding:calc(16px*var(--z)) calc(10px*var(--z)) calc(14px*var(--z));border-bottom:2px solid var(--line);font-size:calc(15px*var(--z));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;vertical-align:bottom}
+.xs.fb .hft th:first-child{padding-left:0}
+.xs.fb .hft-h{display:inline-flex;align-items:center;gap:calc(10px*var(--z))}
+.xs.fb .hft-h em{font-style:normal}
+.xs.fb .hft-h .hf-badge{width:calc(34px*var(--z));height:calc(34px*var(--z));font-size:calc(18px*var(--z));flex:none}
+.xs.fb .hft-h .hf-badge svg{width:calc(18px*var(--z));height:calc(18px*var(--z))}
+.xs.fb .hft td{padding:calc(14px*var(--z)) calc(10px*var(--z));border-bottom:1px solid var(--divider);vertical-align:middle}
+.xs.fb .hft td:first-child{padding-left:0}
+.xs.fb .hft tbody tr:last-child td{border-bottom:0}
+.xs.fb .hft-t b{display:block;font-size:calc(23px*var(--z));font-weight:800;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .hft-t .ht-tags{margin-top:calc(8px*var(--z))}
+.xs.fb .hft-t .ht-org{font-size:calc(13px*var(--z));padding:calc(6px*var(--z)) calc(10px*var(--z))}
+.xs.fb .hft-t .ht-date{font-size:calc(17px*var(--z))}
+.xs.fb .hft-who{display:flex;align-items:center;gap:calc(12px*var(--z));min-width:0}
+.xs.fb .hft-who + .hft-who{margin-top:calc(8px*var(--z))}
+.xs.fb .hft-who .player-avatar, .xs.fb .hft-who .hof-crest{width:calc(46px*var(--z)) !important;height:calc(46px*var(--z)) !important;font-size:calc(16px*var(--z)) !important;flex:none;box-shadow:none;border:0}
+.xs.fb .hft-nm{display:flex;flex-direction:column;min-width:0}
+.xs.fb .hft-nm b{font-size:calc(21px*var(--z));font-weight:700;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .hft-nm small{font-size:calc(15px*var(--z));color:var(--muted);font-weight:600}
+.xs.fb .hft-none{font-size:calc(22px*var(--z));color:#C3CCDA;padding-left:calc(16px*var(--z))}
+.xs.fb .hft tr.hft-y td{padding:calc(20px*var(--z)) 0 calc(8px*var(--z));border-bottom:2px solid var(--ink)}
+.xs.fb .hft tr.hft-y span{display:flex;align-items:baseline;justify-content:space-between}
+.xs.fb .hft tr.hft-y b{font-family:var(--font-display);font-weight:800;font-size:calc(34px*var(--z));line-height:1;color:var(--ink)}
+.xs.fb .hft tr.hft-y em{font-style:normal;font-size:calc(16px*var(--z));font-weight:700;color:var(--muted)}
+
+/* League champions: every tile the same; sizes step down as rows are added (up to 20 seasons) */
+.xs.fb .lc-r4 .lc-t .player-avatar{width:74px !important;height:74px !important;margin-top:40px}
+.xs.fb .lc-r4 .lc-s b{font-size:40px}
+.xs.fb .lc-r4 .lc-n{font-size:22px}
+.xs.fb .lc-r5 .lc-t, .xs.fb .lc-r6 .lc-t{gap:6px;padding:10px 12px 12px}
+.xs.fb .lc-r5 .lc-t-h, .xs.fb .lc-r6 .lc-t-h{top:10px;left:14px;right:14px}
+.xs.fb .lc-r5 .lc-s, .xs.fb .lc-r6 .lc-s{flex-direction:row;align-items:baseline;gap:6px}
+.xs.fb .lc-r5 .lc-s b{font-size:32px}
+.xs.fb .lc-r5 .lc-t .player-avatar{width:60px !important;height:60px !important;margin-top:34px}
+.xs.fb .lc-r5 .lc-n{font-size:20px}
+.xs.fb .lc-r6 .lc-s b{font-size:26px}
+.xs.fb .lc-r6 .lc-t .player-avatar{width:48px !important;height:48px !important;margin-top:28px}
+.xs.fb .lc-r6 .lc-n{font-size:18px}
+.xs.fb .lc-c3 .lc-t .player-avatar{width:120px !important;height:120px !important}
+
+/* Bracket chart, calmer: no pictures or tints in the early rounds, a blue mark on the winner */
+.xs.fb .kc-lines path{stroke:#C9D3E3;stroke-width:2}
+.xs.fb .kc-tie{border-radius:14px;box-shadow:0 1px 0 rgba(11,27,63,.04)}
+.xs.fb .kc-h{height:26px;background:#FFFFFF;border-bottom:1px solid var(--divider);font-size:13px}
+.xs.fb .kc-r{position:relative;font-size:19px;padding:0 14px}
+.xs.fb .kc-r.w{background:transparent;color:var(--ink)}
+.xs.fb .kc-r.w::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--primary)}
+.xs.fb .kc-r b{font-size:23px}
+.xs.fb .kc-tie.final .kc-r.w{background:transparent}
+.xs.fb .kc-tie.final .kc-r.w::before{background:var(--gold)}
+
+.xs.fb .kc-r{font-size:20px}
+.xs.fb .kc-r b{font-size:25px}
+.xs.fb .kc-h{font-size:14px}
+.xs.fb .hft col.hft-ct{width:32%}
+.xs.fb .hft td{padding-left:calc(8px*var(--z));padding-right:calc(8px*var(--z))}
+.xs.fb .hft-who{gap:calc(10px*var(--z))}
+.xs.fb .hft-who .player-avatar, .xs.fb .hft-who .hof-crest{width:calc(42px*var(--z)) !important;height:calc(42px*var(--z)) !important}
+.xs.fb .hft-t{padding-right:calc(18px*var(--z)) !important}
