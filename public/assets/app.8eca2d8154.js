@@ -1559,8 +1559,10 @@ function fbAchievements(pid, scope){
   const opts = {tags:true, player:true};
   const page = (part, i, n) => fbSheet(null, yr ? `Achievements ${yr}` : 'Achievements', `${esc(p.name)} · MG and national`,
     (i===0 ? hero + fhSummary(list) : '') + fhCards(part, list, opts), i+1, n, 'fh-pg');
-  EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.9;
-  return renderSheets(fbPack(events, page, {z:1, max:8}), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
+  // Five achievements a page: one page up to five, then another page for each next five.
+  const parts = chunk(events, 5);
+  EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.6;
+  return renderSheets(parts.map((part, i)=>page(part, i, parts.length)), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
 }
 async function exportAchievements(pid){
   if(!isAdmin()){ toast('Only organisers can export', true); return }
