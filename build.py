@@ -65,7 +65,7 @@ def build():
     assert '\nboot();\n' not in app
     js = '\n'.join([src('icons.js'), src('sbdb.js'), app, src('reg.js'), src('perf.js'), src('notify.js'), src('trophy3d.js'), src('swords3d.js'), '/* Init */\nboot();\n'])
     from palette import quantize
-    css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css') + src('polish.css') + src('redesign.css') + src('poster.css') + src('v2.css') + src('v3.css'))
+    css = minify_css(src('theme.css') + src('web.css') + src('ui.css') + src('dark.css') + src('polish.css') + src('redesign.css') + src('v2.css') + src('v3.css') + src('poster.css'))
     css = quantize(css)
 
     os.makedirs(ASSETS, exist_ok=True)

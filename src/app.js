@@ -770,7 +770,8 @@ async function renderFbSheets(pages, width, base, format, ready){
       if(EXPORT_CTX.zPerPage) built.forEach((b,i)=>fbSetZ(b.sheet, zs[i], true));
       else { const z = Math.min(...zs); built.forEach(b=>fbSetZ(b.sheet, z, true)) }
       // Every page is a full 1080 × 1350 post: leftover height goes into the rows, not into empty bands.
-      built.forEach(b=>fbFill(b.sheet));
+      // Pages of one export keep one text size; only a single-page export may grow its text into spare room.
+      built.forEach(b=>fbFill(b.sheet, built.length===1 || EXPORT_CTX.zPerPage));
     }
     // One page at a time: draw it, turn it into a file, then free its canvases before the next page.
     // Phones (iPhones above all) have a hard cap on canvas memory; holding every page at once broke big exports.
@@ -799,8 +800,8 @@ async function renderFbSheets(pages, width, base, format, ready){
   }catch(e){ console.error('export', e); toast(exportErrorText(e), true) }
   finally{ built.forEach(b=>b.host.remove()); EXPORT_CTX.zPerPage = false; EXPORT_CTX.zMax = 0; EXPORT_CTX.zMin = 0 }
 }
-/* Posters always use the brand navy, whatever theme the app is in. */
-const PZ_BG = '#0A1630';
+/* Posters always use the light page colour, whatever theme the app is in. */
+const PZ_BG = '#EEF2F8';
 /* Draws one page at 2× (2160 × 2700). If the phone refuses a canvas that big, it tries again at 1.5×. */
 async function drawFbPage(sh, W, H, designed){
   for(const S of [2, 1.5]){
@@ -872,10 +873,10 @@ function fbOneLine(sheet){ return ![...sheet.querySelectorAll('.fbk-row .nm, .fb
 function fbWrapped(sheet){ return [...sheet.querySelectorAll(FB_NAMES)].filter(fbIsWrapped).length }
 /* Spreads a page's spare height over its repeated rows (table rows, fixture rows, list items...) so the
    content fills the 1350 px post evenly instead of leaving an empty band. Rows grow by at most 90%. */
-function fbFill(sheet){
+function fbFill(sheet, grow=true){
   const body = sheet.querySelector('.fbp .fb-body'); if(!body) return;
-  // A short page (often the last one of an export) first grows its own text a little, up to 30%.
-  if(FB.h - sheet.scrollHeight > FB.h*0.08){
+  // A short single page first grows its own text a little, up to 30%.
+  if(grow && FB.h - sheet.scrollHeight > FB.h*0.08){
     const z0 = fbZ(sheet), cap = Math.min(Math.max(EXPORT_CTX.zMax || FB_Z.max, z0), z0*1.3);
     const wrapped0 = fbWrapped(sheet);   // growing never pushes more names onto a second line
     const ok = z => fbFits(sheet, z) && fbWrapped(sheet) <= wrapped0;
@@ -973,15 +974,21 @@ function fbStandings(t){
     || (groupFx.length && groupFx.every(f=>hasScore(f.score1) && hasScore(f.score2))));
   const dl = t.groupDeadline && !final ? `<div class="fb-note">${ICON.calendar}<span>${isLeague?'League':'Group stage'} deadline <b>${fmtDateTime(t.groupDeadline)}</b> · unplayed matches count as 0-0</span></div>` : '';
   const hasNR = (t.fixtures||[]).some(f=>f.autoDraw);
+  // Qualifying places are highlighted all through the stage; "Qualified" is only written once the stage is over.
+  const chip = qq => !qq ? '' : isLeague ? (final ? '<span class="fb-q done">Champion</span>' : '') : final ? '<span class="fb-q done">Qualified</span>' : '<span class="fb-q">Q</span>';
+  const legend = isLeague
+    ? (final ? '<span class="fb-q done">Champion</span> League winner' : 'Highlighted: top of the table so far')
+    : final ? `<span class="fb-q done">Qualified</span> Top ${q} went through to the knockouts` : `<span class="fb-q">Q</span> Current qualifying places · top ${q} go through`;
   const page = (g, rows, i, n) => fbSheet(t, isLeague ? 'League table' : `Group ${g.name}`, `${final ? 'Final standings' : 'Standings'}${updatedAtOf(t) ? ` · updated ${fmtShort(updatedAtOf(t))}` : ''}${fbPageLabel(i, n)}`, `${dl}<div class="fb-card">
-      <table class="fbt"><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th>${hasNR?'<th>NR</th>':''}<th>GF</th><th>GA</th><th>GD</th><th class="pts">Pts</th></tr></thead><tbody>
-      ${rows.map(r=>{ const gd = r.gf-r.ga, qq = r.pos<=q; return `<tr class="${qq?'q':''}"><td>${fbPos(r.pos, qq)}</td><td class="l nm">${esc(playerName(r.playerId))}${qq && final?' <span class="fb-q">Q</span>':''}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td>${hasNR?`<td class="muted">${r.nr||'<span class="dim">0</span>'}</td>`:''}<td>${r.gf}</td><td>${r.ga}</td><td class="muted">${gd>0?'+':''}${gd}</td><td class="pts"><b>${r.points}</b></td></tr>` }).join('')}
+      <table class="fbt fbt-st"><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th>${hasNR?'<th>NR</th>':''}<th>GF</th><th>GA</th><th>GD</th><th class="pts">Pts</th></tr></thead><tbody>
+      ${rows.map(r=>{ const gd = r.gf-r.ga, qq = r.pos<=q, cut = qq && r.pos===q && r.pos<r.total; const p = STORE.players.find(x=>x.id===r.playerId) || {name:playerName(r.playerId)};
+        return `<tr class="${qq?'q':'out'} ${cut?'cut':''}"><td>${fbPos(r.pos, qq)}</td><td class="l nm"><span class="fb-who">${renderAvatar(p, 46)}<b>${esc(p.name)}</b>${chip(qq)}</span></td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td>${hasNR?`<td class="muted">${r.nr||'<span class="dim">0</span>'}</td>`:''}<td>${r.gf}</td><td>${r.ga}</td><td class="muted">${gd>0?'+':''}${gd}</td><td class="pts"><b>${r.points}</b></td></tr>` }).join('')}
       </tbody></table></div>
-      <div class="fb-legend inline">${final ? `<span class="fb-q">Q</span> ${isLeague ? 'League champion' : `Qualified · top ${q} went through to the knockouts`}` : (isLeague ? 'Highlighted: top of the table so far' : `Highlighted: top ${q} in qualifying places so far`)} · <span style="white-space:nowrap">GA = goals conceded</span>${hasNR ? ' · <span style="white-space:nowrap">NR = no result (not played, 0 pts)</span>' : ''}</div>`, 1, 1);
+      <div class="fb-legend inline">${legend} · <span style="white-space:nowrap">GA = goals conceded</span>${hasNR ? ' · <span style="white-space:nowrap">NR = no result (not played, 0 pts)</span>' : ''}</div>`, 1, 1);
   // One page per group (a long league table continues on a second page).
   const pages = [];
   groups.forEach(g=>{
-    const rows = computeStandings(t, g).map((r,i)=>({...r, pos:i+1}));
+    const all = computeStandings(t, g), rows = all.map((r,i)=>({...r, pos:i+1, total:all.length}));
     const sets = fbPack(rows, (set, i, n)=>page(g, set, i, n), {even:true});
     pages.push(...sets);
   });
@@ -1090,26 +1097,74 @@ function fbLeaderboard(){
   const all = top10 ? ranked.filter(x=>x.rank<=10) : ranked;
   const page = (part, i, n) => fbSheet(null, top10 ? 'Top 10' : 'Leaderboard', `Community ranking${moves.__newest ? ` · updated ${fmtShort(moves.__newest)}` : ''}`,
     `<div class="fb-card"><table class="fbt fbt-lb"><colgroup><col class="c-rk"><col><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-pts"></colgroup><thead><tr><th>#</th><th class="l">Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th><img class="i-th" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23D9A21F%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%204.5h9v4.5a4.5%204.5%200%200%201-9%200z%22/%3E%3Cpath%20d%3D%22M7.5%206.5H5a2.5%202.5%200%200%200%202.6%203.5M16.5%206.5H19a2.5%202.5%200%200%201-2.6%203.5M12%2013.5v3.5M8.5%2020h7M9.5%2017h5%22/%3E%3C/svg%3E" alt="Titles"></th><th class="pts">PTS</th></tr></thead><tbody>
-      ${part.map(x=>{ const gd = x.s.gf-x.s.ga; return `<tr class="${x.rank<=3 && x.s.pts>0?'top':''}"><td>${rankMark(x)}</td><td class="l nm"><span class="lb-cell"><span class="lb-nm">${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td><td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td><td class="muted">${gd>0?'+':gd<0?'−':''}${Math.abs(gd)}</td><td>${x.s.tourneyWins ? `<span class="fb-title">${x.s.tourneyWins}</span>` : '<span class="dim">–</span>'}</td><td class="pts"><span class="fb-pts ${String(x.s.pts).length>3?'long':''}">${x.s.pts}</span></td></tr>` }).join('')}
+      ${part.map(x=>{ const gd = x.s.gf-x.s.ga, pod = x.rank<=3 && x.s.pts>0; return `<tr class="${pod?'top p'+x.rank:''}"><td>${rankMark(x)}</td><td class="l nm"><span class="lb-cell">${renderAvatar(x.p, 46)}<span class="lb-nm">${esc(x.p.name)}</span>${moveBadge(x.move)}</span></td><td>${x.s.matches}</td><td>${x.s.wins}</td><td>${x.s.draws}</td><td>${x.s.losses}</td><td class="muted">${gd>0?'+':gd<0?'−':''}${Math.abs(gd)}</td><td>${x.s.tourneyWins ? `<span class="fb-title">${x.s.tourneyWins}</span>` : '<span class="dim">–</span>'}</td><td class="pts"><span class="fb-pts ${String(x.s.pts).length>3?'long':''}">${x.s.pts}</span></td></tr>` }).join('')}
     </tbody></table></div>
     <div class="pz-key"><div class="pz-key-pts"><span><b>3</b>Win</span><span><b>1</b>Draw</span><span><b>0</b>Loss</span><span><b>+10</b>Champion</span></div>
       <p>Equal points share the position${Object.keys(moves).length>2 ? ' · arrows show places moved since the last results' : ''}</p></div>`, i+1, n);
-  return renderSheets(fbPack(all, page, {even:true, z:0.85}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
+  // At most 15 players a page, so every name and number stays large.
+  return renderSheets(fbPack(all, page, {even:true, z:0.85, max:15}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
 }
 
+/* Hall of Fame posters: one white card per year, one row per achievement (result, player, tournament, organiser, month).
+   The first page opens with the totals by result. */
+const FH_LABEL = {champion:['Title','Titles'], runner_up:['Runner-up','Runner-ups'], third:['Third place','Third places'], award:['Award','Awards']};
+function fhKind(h){ return HOF_TYPES[h.type] ? h.type : 'award' }
+function fhSummary(list){
+  const c = {champion:0, runner_up:0, third:0, award:0}; list.forEach(h=>{ c[fhKind(h)]++ });
+  const ks = Object.keys(c).filter(k=>c[k]);
+  return ks.length ? `<div class="fh-sum" style="--n:${ks.length}">${ks.map(k=>`<div>${hofBadge({type:k})}<div class="fh-n"><b>${c[k]}</b><em>${FH_LABEL[k][c[k]===1?0:1]}</em></div></div>`).join('')}</div>` : '';
+}
+// opts.who: show the player (Hall of Fame) or not (one player's achievements); opts.org: 'national' chips only, or 'both' (MG chip too).
+function fhRow(h, opts){
+  // Who organised it sits in the detail line: "Organised by …" for national events, "MG tournament" for ours.
+  const nat = hofSideOf(h)==='other';
+  const org = nat ? `Organised by ${h.organizerName ? niceName(h.organizerName) : 'a national organiser'}` : opts.org==='both' ? 'MG tournament' : '';
+  const label = h.type==='award' ? hofTitle(h) : (HOF_TYPES[h.type]?.label || '');
+  const sub = opts.who ? [h.tournament || hofTitle(h), nat && opts.org!=='national' ? org : ''] : [label, org];
+  return `<div class="fh-row">${hofBadge(h)}${opts.who ? hofAvatar(h, 52) : ''}<div class="fh-mid"><b>${esc(opts.who ? hofPlayer(h).name : (h.tournament || hofTitle(h)))}</b><span>${sub.filter(Boolean).map(esc).join(' · ')}</span>${opts.who && opts.org==='national' && h.organizerName ? `<span class="fh-org">Organised by ${esc(niceName(h.organizerName))}</span>` : ''}</div><div class="fh-end"><span>${esc(hofDate(h) || 'Undated')}</span></div></div>`;
+}
+function fhYears(part, all, opts){
+  const per = {}; all.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; per[y] = (per[y]||0) + 1 });
+  const groups = []; part.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; if(!groups.length || groups.at(-1).y!==y) groups.push({y, items:[]}); groups.at(-1).items.push(h) });
+  return groups.map(g=>`<div class="fh-year ${opts.who?'':'no-who'}"><div class="fh-year-h"><b>${esc(g.y)}</b><span>${per[g.y]} achievement${per[g.y]===1?'':'s'}</span></div>${g.items.map(h=>fhRow(h, opts)).join('')}</div>`).join('');
+}
 function fbHof(){
   // Exactly what the page shows: Milandhoo or National, the chosen year, the chosen player.
-  const list = hofFiltered(), yr = hofFilter.year!=='all' ? hofFilter.year : '';
+  const list = hofFiltered().filter(h=>!h.live), yr = hofFilter.year!=='all' ? hofFilter.year : '';
   if(!list.length){ toast('Nothing to export yet', true); return }
   const sideName = HOF_SIDES[hofFilter.org] || 'Hall of Fame', who = hofFilter.player!=='all' ? hofPlayer(list[0]).name : '';
-  const row = h => { const ty = HOF_TYPES[h.type] || HOF_TYPES.award; return `<div class="fb-hof">${hofBadge(h)}<div class="mid"><b>${esc(hofPlayer(h).name)}</b><span>${esc(h.tournament||hofTitle(h))}</span></div><div class="end">${h.organizer==='other' && h.organizerName ? `<i>${esc(niceName(h.organizerName))}</i>` : ''}<span>${esc(yr ? (hofDate(h)||'').split(' ')[0] : hofDate(h))||''}</span></div></div>` };
-  const page = (part, i, n) => {
-    let last = null; const rows = part.map(h=>{ const y = hofYearOf(h) || 'Undated'; const head = !yr && y!==last ? `<div class="fb-hof-y">${esc(y)}</div>` : ''; last = y; return head + row(h) }).join('');
-    return fbSheet(null, `${sideName}${yr ? ` ${yr}` : ''}`, `${who ? `${esc(who)} · ` : ''}${list.length} achievement${list.length===1?'':'s'}`,
-      `<div class="fb-card fb-list">${rows}</div><div class="pz-hofkey">${HOF_KEY_HTML()}</div>`, i+1, n);
-  };
-  if(list.length <= 6) EXPORT_CTX.zMax = 1.3;
-  return renderSheets(fbPack(list, page, {even:true, max:10}), FB.w, `${slug(sideName)}${yr ? `_${yr}` : ''}`);
+  const opts = {who:true, org: hofFilter.org==='other' ? 'national' : hofFilter.org==='all' ? 'both' : 'none'};
+  const page = (part, i, n) => fbSheet(null, `${sideName}${yr ? ` ${yr}` : ''}`, `${who ? `${esc(who)} · ` : ''}${list.length} achievement${list.length===1?'':'s'}`,
+    (i===0 ? fhSummary(list) : '') + fhYears(part, list, opts), i+1, n);
+  if(list.length <= 6) EXPORT_CTX.zMax = 1.25;
+  return renderSheets(fbPack(list, page, {even:true, max:9}), FB.w, `${slug(sideName)}${yr ? `_${yr}` : ''}`);
+}
+
+/* One player's achievements (MG and national together), all time or one year. From the player's profile. */
+function fbAchievements(pid, scope){
+  const p = STORE.players.find(x=>x.id===pid); if(!p) return;
+  const yr = scope && scope!=='all' ? String(scope) : '';
+  const list = hofAll().filter(h=>h.playerId===pid && !h.live && (!yr || hofYearOf(h)===yr));
+  if(!list.length){ toast(yr ? `No achievements in ${yr}` : 'No achievements yet', true); return }
+  const mg = list.filter(h=>hofSideOf(h)==='ours').length, nat = list.length - mg;
+  const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))];
+  const hero = `<div class="fa-hero">${renderAvatar(p, 132)}<div class="fa-hero-t"><b>${esc(p.name)}</b><span>${yr ? `Achievements in ${esc(yr)}` : `All achievements${years.length>1 ? ` · ${years.at(-1)}–${years[0]}` : ''}`}</span></div><div class="fa-total"><b>${list.length}</b><span>${list.length===1?'Achievement':'Achievements'}</span></div></div>
+    <div class="fa-split"><div><span>MG tournaments</span><b>${mg}</b></div><div><span>National tournaments</span><b>${nat}</b></div></div>`;
+  const page = (part, i, n) => fbSheet(null, yr ? `Achievements ${yr}` : 'Achievements', `${esc(p.name)} · MG and national`,
+    (i===0 ? hero + fhSummary(list) : '') + fhYears(part, list, {who:false, org:'both'}), i+1, n);
+  if(list.length <= 4) EXPORT_CTX.zMax = 1.2;
+  return renderSheets(fbPack(list, page, {even:true, max:9}), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
+}
+async function exportAchievements(pid){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
+  const list = hofAll().filter(h=>h.playerId===pid && !h.live);
+  if(!list.length){ toast('No achievements to export yet', true); return }
+  const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))].sort().reverse();
+  EXPORT_CTX.scopes = [{id:'all', label:'All time'}, ...years.map(y=>({id:y, label:y}))];
+  const pick = await chooseExportFormat(1);
+  if(!pick) return;
+  EXPORT_CTX.fb = true; EXPORT_CTX.preset = {format:pick.format, fb:true};
+  try{ await fbAchievements(pid, pick.scope || 'all') } finally { EXPORT_CTX.fb = false; EXPORT_CTX.preset = null; EXPORT_CTX.scope = null }
 }
 
 function fbDecorated(){
@@ -1120,10 +1175,10 @@ function fbDecorated(){
   const cell = n => n ? `<b>${n}</b>` : '<span class="dim">–</span>';
   const page = (part, i, n) => fbSheet(null, `Most titles${yr ? ` ${yr}` : ''}`, `${esc(sideName)}${sideName ? ' · ' : ''}${ranked.length} players`,
     `<div class="fb-card"><table class="fbt"><thead><tr><th>#</th><th class="l">Player</th><th>${hofBadge({type:'champion'})}</th><th>${hofBadge({type:'runner_up'})}</th><th>${hofBadge({type:'third'})}</th><th class="pts">Total</th></tr></thead><tbody>
-      ${part.map(x=>`<tr class="${x.rank<=3?'top':''}"><td>${rankBadge(x.rank, MEDAL_BY_RANK[x.rank], x.tied)}</td><td class="l nm">${esc(hofPlayer(x.h).name)}</td><td>${cell(x.champion)}</td><td>${cell(x.runner_up)}</td><td>${cell(x.third)}</td><td class="pts"><span class="fb-pts">${x.total}</span></td></tr>`).join('')}
+      ${part.map(x=>`<tr class="${x.rank<=3?'top p'+x.rank:''}"><td>${rankBadge(x.rank, MEDAL_BY_RANK[x.rank], x.tied)}</td><td class="l nm"><span class="fb-who">${hofAvatar(x.h, 46)}<b>${esc(hofPlayer(x.h).name)}</b></span></td><td>${cell(x.champion)}</td><td>${cell(x.runner_up)}</td><td>${cell(x.third)}</td><td class="pts"><span class="fb-pts">${x.total}</span></td></tr>`).join('')}
     </tbody></table></div>
     <div class="pz-hofkey">${HOF_KEY_HTML()}</div>`, i+1, n);
-  return renderSheets(fbPack(ranked, page, {even:true}), FB.w, `${slug(sideName || 'all')}_most_titles${yr ? `_${yr}` : ''}`);
+  return renderSheets(fbPack(ranked, page, {even:true, max:15}), FB.w, `${slug(sideName || 'all')}_most_titles${yr ? `_${yr}` : ''}`);
 }
 
 function fbRules(tid, key){
@@ -1225,7 +1280,7 @@ function fbPlayerFixtures(t, pid){
       <div><span>Goals</span><b>${gf}<i>–</i>${ga}</b></div>
       <div class="hl"><span>Reached</span><b>${esc(reached)}</b></div>
     </div>
-    ${grp.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>${esc(grpTitle)}</b><span>${grp.filter(f=>f.result).length}/${grp.length} played</span></div><div class="fb-pfgrid ${grp.length<=12 ? 'one' : ''}">${grp.map(grpCard).join('')}</div></div>` : ''}
+    ${grp.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>${esc(grpTitle)}</b><span>${grp.filter(f=>f.result).length}/${grp.length} played</span></div><div class="fb-pfgrid ${grp.length<=6 || !ko.length && grp.length<=10 ? 'one' : ''}">${grp.map(grpCard).join('')}</div></div>` : ''}
     ${ko.length ? `<div class="fb-psec"><div class="fb-psec-h"><b>Knockout</b><span>${ko.length} ${ko.length===1?'round':'rounds'}</span></div><div class="fb-pkos">${ko.map(koRow).join('')}</div></div>` : ''}`, 1, 1);
   return renderSheets([page], FB.w, `${slug(playerName(pid))}_fixtures`);
 }
@@ -1898,13 +1953,13 @@ async function sheetReady(sheet){
   if(document.fonts && document.fonts.ready) await document.fonts.ready;
 }
 const EXPORT_SCALE = 2;
-/* Exports follow the app's theme: dark exports in dark mode, light exports in light mode. */
-const exportBg = ()=> document.documentElement.dataset.theme==='dark' ? '#0A1120' : '#EEF2F8';
+/* Exports are always light, whatever theme the app is in (the copy html2canvas draws is switched to light). */
+const exportBg = ()=> '#EEF2F8';
 function sheetCanvas(sheet, W, H, scale, bg){
   const host = sheet.closest('.xs-host');
   // html2canvas copies the page before drawing; copy only this poster (the rest of the app is large and slow on phones).
   const skip = el => el.parentElement===document.body && el!==host && !/^(STYLE|LINK|SCRIPT)$/.test(el.tagName);
-  return html2canvas(sheet, { backgroundColor:bg || exportBg(), scale, useCORS:true, allowTaint:false, imageTimeout:20000, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40, ignoreElements:skip });
+  return html2canvas(sheet, { backgroundColor:bg || exportBg(), scale, useCORS:true, allowTaint:false, imageTimeout:20000, logging:false, width:W, height:H, windowWidth:Math.max(W+40, 1280), windowHeight:H+40, ignoreElements:skip, onclone:doc=>{ doc.documentElement.dataset.theme = 'light' } });
 }
 async function captureSheet(sheet, filename, W, H, scale){
   const canvas = await sheetCanvas(sheet, W, H, scale);
@@ -3182,6 +3237,7 @@ function renderPlayerProfile(pid){
         <section class="card pp-card">
           <h3 class="pp-h">Achievements${achList.length ? `<span class="pp-h-n">${achList.length}</span>` : ''}</h3>
           ${achList.length ? `<ul class="ach-list">${achList.map(achRowHTML).join('')}</ul>` : `<div class="st-empty">No achievements yet</div>`}
+          ${admin && achList.some(h=>!h.live) ? `<button type="button" class="btn btn-secondary btn-sm ach-add" onclick="exportAchievements('${pid}')">${ICON_DL} Export achievements</button>` : ''}
           ${admin ? `<button type="button" class="btn btn-secondary btn-sm ach-add" onclick="openHofModal(); setTimeout(()=>{ const s=document.getElementById('h_player'); if(s){ s.value='${pid}'; s.dispatchEvent(new Event('change',{bubbles:true})) } }, 60)">${ic('plus',16)} Add achievement</button>` : ''}
         </section>
         <section class="card pp-card">
