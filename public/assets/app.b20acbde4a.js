@@ -1500,8 +1500,13 @@ function hofTablePages(list, o){
   const tile = (e, wide) => { const org = fhOrg(e.h);
     const champs = e.items.filter(x=>hftCol(x)==='champion'), podium = e.items.filter(x=>hftCol(x)!=='champion');
     const champ = champs.map(x=>`<div class="t2-ch">${wide ? '' : hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
-    const pod = podium.map(x=>`<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`).join('');
-    return `<div class="t2">${wide ? `<div class="t2-av">${champs[0] ? hofAvatar(champs[0], 80) : ''}</div>` : ''}<div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div></div>`;
+    // Tall tiles show runner-up and third place with their pictures too; wide tiles keep them to one line.
+    const pod = podium.map(x=>wide
+      ? `<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`
+      : `<div class="t2-p t2-pp ${fhKind(x)}"><div class="t2-pav">${hofAvatar(x, 52)}${hofBadge(x)}</div><span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`).join('');
+    const inner = `<div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div>`;
+    // Wide tiles: picture and text side by side with plain flex boxes (the export renderer drops pictures in spanned grid cells).
+    return wide ? `<div class="t2"><div class="t2-av">${champs[0] ? hofAvatar(champs[0], 80) : ''}</div><div class="t2-b">${inner}</div></div>` : `<div class="t2">${inner}</div>`;
   };
   const page = (part, i, n) => {
     const g = hofGrid(part.length, W, H, GAP);
