@@ -750,6 +750,19 @@ function getQualifiers(t){
    ========================= */
 const EXPORT_CTX = {};
 const FB = {w:1080, h:1350};
+/* Sizes every page of a Facebook export. Fixed designs (.fbp.fx) are laid out at their designed size;
+   lists get one text size for every page, and the spare height becomes air in their rows. */
+function fbLayout(built){
+  const fixed = b => !!b.sheet.querySelector('.fbp.fx');
+  const flow = built.filter(b=>!fixed(b));
+  built.filter(fixed).forEach(b=>fbSetZ(b.sheet, 1, false));
+  if(flow.length){
+    const zs = flow.map(b=>fbBestZ(b.sheet));
+    if(EXPORT_CTX.zPerPage) flow.forEach((b,i)=>fbSetZ(b.sheet, zs[i], true));
+    else { const z = Math.min(...zs); flow.forEach(b=>fbSetZ(b.sheet, z, true)) }
+    flow.forEach(b=>fbFill(b.sheet, flow.length===1 || EXPORT_CTX.zPerPage));
+  }
+}
 async function renderFbSheets(pages, width, base, format, ready){
   const pdfReady = format==='pdf' ? ensureJsPDF() : null;
   if(typeof html2canvas !== 'function'){ toast('Preparing export…'); await ready }
@@ -765,14 +778,7 @@ async function renderFbSheets(pages, width, base, format, ready){
     if(designed) built.forEach(b=>pzFitTitle(b.sheet));
     // One text size for every page of this export: the largest that lets every page fit.
     // Lists keep one text size on every page; mixed pages (rules, stats) each fill their own page.
-    if(designed){
-      const zs = built.map(b=>fbBestZ(b.sheet));
-      if(EXPORT_CTX.zPerPage) built.forEach((b,i)=>fbSetZ(b.sheet, zs[i], true));
-      else { const z = Math.min(...zs); built.forEach(b=>fbSetZ(b.sheet, z, true)) }
-      // Every page is a full 1080 × 1350 post: leftover height goes into the rows, not into empty bands.
-      // Pages of one export keep one text size; only a single-page export may grow its text into spare room.
-      built.forEach(b=>fbFill(b.sheet, built.length===1 || EXPORT_CTX.zPerPage));
-    }
+    if(designed) fbLayout(built);
     // One page at a time: draw it, turn it into a file, then free its canvases before the next page.
     // Phones (iPhones above all) have a hard cap on canvas memory; holding every page at once broke big exports.
     const name = `${base}_facebook`, files = [];
@@ -938,13 +944,13 @@ function fbPack(items, makePage, opts={}){
 /* Poster frame shared by every Facebook export. The header is a navy banner: logo on the left, the community
    name, the tournament name (or what the image is, for community-wide posters), one detail line, the community
    mark on the right. Then the content, then a slim footer. */
-function fbSheet(t, head, meta, body, i, n){
+function fbSheet(t, head, meta, body, i, n, cls){
   const logo = t && t.logo && isImgSrc(t.logo)
     ? `<span class="pz-logo"><img src="${esc(t.logo)}"${imgAttrs(t.logo)} alt=""></span>`
     : `<span class="pz-logo pz-logo-c">${communityMark(104)}</span>`;
   const title = t ? t.name : head;
   const sub = t ? `<b>${esc(head)}</b>${meta ? ` · ${meta}` : ''}` : meta;
-  return `<div class="fbp pz">
+  return `<div class="fbp pz${cls ? ' '+cls : ''}">
     <header class="pz-head">
       ${logo}
       <div class="pz-txt">
@@ -1066,8 +1072,9 @@ function fbBracketPages(t, rounds, only){
   const page = (set, i, n) => fbSheet(t, set.map(x=>x.title).filter((v,k,a)=>a.indexOf(v)===k).join(' & '), `${set.length===1 && set[0].isFinal ? koLabel(finalFmt(t)) : set.every(x=>!x.isFinal) ? koLabel(t.knockoutFormat) : koFmtLabel(t)}`, (i===0 ? board : '') + set.map(x=>blockHTML(x, set.reduce((k, y)=>k + y.set.length, 0) <= 4, set.length===1)).join(''), i+1, n);
   return fbPack(blocks, page);
 }
-function fbBracket(t){
+function fbBracket(t, rounds){
   if(!t.knockoutBracket?.length){ toast('No bracket to export yet', true); return }
+  if(!rounds && EXPORT_CTX.scope!=='rounds' && bcRounds(t)) return fbBracketChart(t);
   EXPORT_CTX.zMax = 1.25;
   return renderSheets(fbBracketPages(t, t.knockoutBracket.map((_,i)=>i)), FB.w, `${slug(t.name)}_bracket`);
 }
@@ -1105,55 +1112,86 @@ function fbLeaderboard(){
   return renderSheets(fbPack(all, page, {even:true, z:0.85, max:15}), FB.w, top10 ? 'milandhoo_top10' : 'milandhoo_leaderboard');
 }
 
-/* Hall of Fame posters: one white card per year, one row per achievement (result, player, tournament, organiser, month).
-   The first page opens with the totals by result. */
+/* Hall of Fame posters. Each tournament is one white card: its name, organiser and month on the left,
+   the placings (medal, picture, name) on the right, so every name lines up down the page. Years divide the list. */
 const FH_LABEL = {champion:['Title','Titles'], runner_up:['Runner-up','Runner-ups'], third:['Third place','Third places'], award:['Award','Awards']};
+const FH_ORDER = {champion:0, runner_up:1, third:2, award:3};
 function fhKind(h){ return HOF_TYPES[h.type] ? h.type : 'award' }
+/* Organiser tag: MG for our tournaments, the organiser in capitals for national ones, FRIENDLY for friendlies. */
+function fhOrg(h){
+  if(hofIsFriendly(h)) return {cls:'fr', text:'FRIENDLY'};
+  return hofSideOf(h)==='other' ? {cls:'nat', text:String(h.organizerName || 'National').trim().toUpperCase()} : {cls:'mg', text:'MG'};
+}
 function fhSummary(list){
   const c = {champion:0, runner_up:0, third:0, award:0}; list.forEach(h=>{ c[fhKind(h)]++ });
   const ks = Object.keys(c).filter(k=>c[k]);
   return ks.length ? `<div class="fh-sum" style="--n:${ks.length}">${ks.map(k=>`<div>${hofBadge({type:k})}<div class="fh-n"><b>${c[k]}</b><em>${FH_LABEL[k][c[k]===1?0:1]}</em></div></div>`).join('')}</div>` : '';
 }
-// opts.who: show the player (Hall of Fame) or not (one player's achievements); opts.org: 'national' chips only, or 'both' (MG chip too).
-function fhRow(h, opts){
-  // Who organised it sits in the detail line: "Organised by …" for national events, "MG tournament" for ours.
-  const nat = hofSideOf(h)==='other';
-  const org = nat ? `Organised by ${h.organizerName ? niceName(h.organizerName) : 'a national organiser'}` : opts.org==='both' ? 'MG tournament' : '';
-  const label = h.type==='award' ? hofTitle(h) : (HOF_TYPES[h.type]?.label || '');
-  const sub = opts.who ? [h.tournament || hofTitle(h), nat && opts.org!=='national' ? org : ''] : [label, org];
-  return `<div class="fh-row">${hofBadge(h)}${opts.who ? hofAvatar(h, 52) : ''}<div class="fh-mid"><b>${esc(opts.who ? hofPlayer(h).name : (h.tournament || hofTitle(h)))}</b><span>${sub.filter(Boolean).map(esc).join(' · ')}</span>${opts.who && opts.org==='national' && h.organizerName ? `<span class="fh-org">Organised by ${esc(niceName(h.organizerName))}</span>` : ''}</div><div class="fh-end"><span>${esc(hofDate(h) || 'Undated')}</span></div></div>`;
+/* One entry per tournament (and year), with its placings in order: champion, runner-up, third place. */
+function fhEvents(list){
+  const map = new Map(), out = [];
+  list.forEach(h=>{
+    const k = (h.sourceId || 'n:'+String(h.tournament || hofTitle(h)).trim().toLowerCase()) + '|' + hofYearOf(h);
+    let e = map.get(k); if(!e){ e = {h, items:[], y: hofYearOf(h) || 'Undated'}; map.set(k, e); out.push(e) }
+    e.items.push(h);
+  });
+  out.forEach(e=>e.items.sort((a,b)=>FH_ORDER[fhKind(a)] - FH_ORDER[fhKind(b)]));
+  return out;
 }
-function fhYears(part, all, opts){
+// opts.tags: show the organiser tag; opts.player: one player's export (the result instead of the names).
+function fhCard(e, opts){
+  const h = e.h, org = fhOrg(h);
+  const places = opts.player
+    ? e.items.map(x=>`<div class="ht-p res">${hofBadge(x)}<b>${esc(x.type==='award' ? hofTitle(x) : HOF_TYPES[x.type]?.label || 'Achievement')}</b></div>`).join('')
+    : e.items.map(x=>`<div class="ht-p">${hofBadge(x)}${hofAvatar(x, 52)}<b>${esc(hofPlayer(x).name)}</b></div>`).join('');
+  return `<div class="ht"><div class="ht-info"><b class="ht-name">${esc(h.tournament || hofTitle(h))}</b><div class="ht-tags">${opts.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(h) || 'Undated')}</span></div></div><div class="ht-places">${places}</div></div>`;
+}
+function fhYearHead(y, n){ return `<div class="ht-year"><b>${esc(y)}</b><i></i><span>${n} achievement${n===1?'':'s'}</span></div>` }
+/* A page of tournament cards with a year heading wherever the year changes (and at the top of every page). */
+function fhCards(events, all, opts){
   const per = {}; all.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; per[y] = (per[y]||0) + 1 });
-  const groups = []; part.forEach(h=>{ const y = hofYearOf(h) || 'Undated'; if(!groups.length || groups.at(-1).y!==y) groups.push({y, items:[]}); groups.at(-1).items.push(h) });
-  return groups.map(g=>`<div class="fh-year ${opts.who?'':'no-who'}"><div class="fh-year-h"><b>${esc(g.y)}</b><span>${per[g.y]} achievement${per[g.y]===1?'':'s'}</span></div>${g.items.map(h=>fhRow(h, opts)).join('')}</div>`).join('');
+  let y = null;
+  return events.map(e=>{ const head = e.y!==y ? fhYearHead(e.y, per[e.y]) : ''; y = e.y; return head + fhCard(e, opts) }).join('');
+}
+const fhKey = () => `<div class="pz-hofkey">${HOF_KEY_HTML()}</div>`;
+/* The Hall of Fame as the page shows it (side, year, player), or MG and National together. */
+function hofExportList(both){
+  const yr = hofFilter.year!=='all' ? hofFilter.year : '';
+  return hofAll().filter(h=>!h.live && (both || hofSideOf(h)===hofFilter.org) && (!yr || hofYearOf(h)===yr) && (hofFilter.player==='all' || hofKey(h)===hofFilter.player));
+}
+function fbHofList(list, title, meta, base, opts){
+  const events = fhEvents(list);
+  const page = (part, i, n) => fbSheet(null, title, meta, (i===0 && !opts.player ? fhSummary(list) : '') + fhCards(part, list, opts) + (opts.player ? '' : fhKey()), i+1, n, 'fh-pg');
+  EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.9;
+  return renderSheets(fbPack(events, page, {z:1, max:7}), FB.w, base);
 }
 function fbHof(){
-  // Exactly what the page shows: Milandhoo or National, the chosen year, the chosen player.
-  const list = hofFiltered().filter(h=>!h.live), yr = hofFilter.year!=='all' ? hofFilter.year : '';
+  const scope = EXPORT_CTX.scope || 'view';
+  if(scope==='league') return fbLeagueChamps();
+  const both = scope==='both', list = hofExportList(both), yr = hofFilter.year!=='all' ? hofFilter.year : '';
   if(!list.length){ toast('Nothing to export yet', true); return }
-  const sideName = HOF_SIDES[hofFilter.org] || 'Hall of Fame', who = hofFilter.player!=='all' ? hofPlayer(list[0]).name : '';
-  const opts = {who:true, org: hofFilter.org==='other' ? 'national' : hofFilter.org==='all' ? 'both' : 'none'};
-  const page = (part, i, n) => fbSheet(null, `${sideName}${yr ? ` ${yr}` : ''}`, `${who ? `${esc(who)} · ` : ''}${list.length} achievement${list.length===1?'':'s'}`,
-    (i===0 ? fhSummary(list) : '') + fhYears(part, list, opts), i+1, n);
-  if(list.length <= 6) EXPORT_CTX.zMax = 1.25;
-  return renderSheets(fbPack(list, page, {even:true, max:9}), FB.w, `${slug(sideName)}${yr ? `_${yr}` : ''}`);
+  const sideName = both ? 'Hall of Fame' : (HOF_SIDES[hofFilter.org] || 'Hall of Fame');
+  const who = hofFilter.player!=='all' ? hofPlayer(list[0]).name : '';
+  const meta = `${both ? 'MG and national tournaments · ' : ''}${who ? `${esc(who)} · ` : ''}${list.length} achievement${list.length===1?'':'s'}`;
+  return fbHofList(list, `${sideName}${yr ? ` ${yr}` : ''}`, meta, `${slug(both ? 'hall_of_fame_mg_national' : sideName)}${yr ? `_${yr}` : ''}`, {tags: both || hofFilter.org==='other'});
 }
 
 /* One player's achievements (MG and national together), all time or one year. From the player's profile. */
 function fbAchievements(pid, scope){
   const p = STORE.players.find(x=>x.id===pid); if(!p) return;
   const yr = scope && scope!=='all' ? String(scope) : '';
+  // Both sides are always counted: MG tournaments and national ones (friendlies included).
   const list = hofAll().filter(h=>h.playerId===pid && !h.live && (!yr || hofYearOf(h)===yr));
   if(!list.length){ toast(yr ? `No achievements in ${yr}` : 'No achievements yet', true); return }
   const mg = list.filter(h=>hofSideOf(h)==='ours').length, nat = list.length - mg;
   const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))];
-  const hero = `<div class="fa-hero">${renderAvatar(p, 132)}<div class="fa-hero-t"><b>${esc(p.name)}</b><span>${yr ? `Achievements in ${esc(yr)}` : `All achievements${years.length>1 ? ` · ${years.at(-1)}–${years[0]}` : ''}`}</span></div><div class="fa-total"><b>${list.length}</b><span>${list.length===1?'Achievement':'Achievements'}</span></div></div>
-    <div class="fa-split"><div><span>MG tournaments</span><b>${mg}</b></div><div><span>National tournaments</span><b>${nat}</b></div></div>`;
+  const hero = `<div class="fa-hero">${renderAvatar(p, 132)}<div class="fa-hero-t"><b>${esc(p.name)}</b><span>${yr ? `Achievements in ${esc(yr)}` : `All achievements${years.length>1 ? ` · ${years.at(-1)}–${years[0]}` : ''}`}</span><div class="fa-tags"><span class="ht-org mg">MG ${mg}</span><span class="ht-org nat">NATIONAL ${nat}</span></div></div><div class="fa-total"><b>${list.length}</b><span>${list.length===1?'Achievement':'Achievements'}</span></div></div>`;
+  const events = list.map(h=>({h, items:[h], y: hofYearOf(h) || 'Undated'}));
+  const opts = {tags:true, player:true};
   const page = (part, i, n) => fbSheet(null, yr ? `Achievements ${yr}` : 'Achievements', `${esc(p.name)} · MG and national`,
-    (i===0 ? hero + fhSummary(list) : '') + fhYears(part, list, {who:false, org:'both'}), i+1, n);
-  if(list.length <= 4) EXPORT_CTX.zMax = 1.2;
-  return renderSheets(fbPack(list, page, {even:true, max:9}), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
+    (i===0 ? hero + fhSummary(list) : '') + fhCards(part, list, opts), i+1, n, 'fh-pg');
+  EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.9;
+  return renderSheets(fbPack(events, page, {z:1, max:8}), FB.w, `${slug(p.name)}_achievements${yr ? `_${yr}` : ''}`);
 }
 async function exportAchievements(pid){
   if(!isAdmin()){ toast('Only organisers can export', true); return }
@@ -1167,18 +1205,205 @@ async function exportAchievements(pid){
   try{ await fbAchievements(pid, pick.scope || 'all') } finally { EXPORT_CTX.fb = false; EXPORT_CTX.preset = null; EXPORT_CTX.scope = null }
 }
 
+/* Most titles: a ranking table; the column heads say what each medal is. */
 function fbDecorated(){
-  // Same view as the page: Milandhoo or National, and the chosen year.
-  const sideName = HOF_SIDES[hofFilter.org] || '', yr = hofFilter.year!=='all' ? hofFilter.year : '';
-  const ranked = hofRanked(hofTally(hofAll().filter(h=>(!sideName || hofSideOf(h)===hofFilter.org) && (!yr || hofYearOf(h)===yr))));
+  const both = EXPORT_CTX.scope==='both';
+  const sideName = both ? 'MG and national' : (HOF_SIDES[hofFilter.org] || ''), yr = hofFilter.year!=='all' ? hofFilter.year : '';
+  const ranked = hofRanked(hofTally(hofAll().filter(h=>!h.live && (both || hofSideOf(h)===hofFilter.org) && (!yr || hofYearOf(h)===yr))));
   if(!ranked.length){ toast('Nothing to export yet', true); return }
   const cell = n => n ? `<b>${n}</b>` : '<span class="dim">–</span>';
-  const page = (part, i, n) => fbSheet(null, `Most titles${yr ? ` ${yr}` : ''}`, `${esc(sideName)}${sideName ? ' · ' : ''}${ranked.length} players`,
-    `<div class="fb-card"><table class="fbt"><thead><tr><th>#</th><th class="l">Player</th><th>${hofBadge({type:'champion'})}</th><th>${hofBadge({type:'runner_up'})}</th><th>${hofBadge({type:'third'})}</th><th class="pts">Total</th></tr></thead><tbody>
+  const th = (k, label) => `<th class="mt-th"><span>${hofBadge({type:k})}<em>${label}</em></span></th>`;
+  const page = (part, i, n) => fbSheet(null, `Most titles${yr ? ` ${yr}` : ''}`, `${esc(sideName)} · ${ranked.length} player${ranked.length===1?'':'s'}`,
+    `<div class="fb-card mt-card"><table class="fbt fbt-mt"><colgroup><col class="c-rk"><col><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-pts"></colgroup><thead><tr><th>#</th><th class="l">Player</th>${th('champion','Titles')}${th('runner_up','Runner-up')}${th('third','Third')}<th class="pts">Total</th></tr></thead><tbody>
       ${part.map(x=>`<tr class="${x.rank<=3?'top p'+x.rank:''}"><td>${rankBadge(x.rank, MEDAL_BY_RANK[x.rank], x.tied)}</td><td class="l nm"><span class="fb-who">${hofAvatar(x.h, 46)}<b>${esc(hofPlayer(x.h).name)}</b></span></td><td>${cell(x.champion)}</td><td>${cell(x.runner_up)}</td><td>${cell(x.third)}</td><td class="pts"><span class="fb-pts">${x.total}</span></td></tr>`).join('')}
     </tbody></table></div>
-    <div class="pz-hofkey">${HOF_KEY_HTML()}</div>`, i+1, n);
-  return renderSheets(fbPack(ranked, page, {even:true, max:15}), FB.w, `${slug(sideName || 'all')}_most_titles${yr ? `_${yr}` : ''}`);
+    <div class="fb-legend">Ranked by titles, then runner-up and third places · the same record shares the position</div>`, i+1, n);
+  EXPORT_CTX.zMax = ranked.length <= 8 ? 1.3 : 1.15;
+  return renderSheets(fbPack(ranked, page, {even:true, max:12}), FB.w, `${slug(both ? 'mg_national' : (sideName || 'all'))}_most_titles${yr ? `_${yr}` : ''}`);
+}
+
+/* Milandhoo Efootball League champions: every season on one page, oldest first. */
+const LEAGUE_RE = /milandhoo\s*e-?\s*football\s*league\s*(?:s|season)\s*(\d+)/i;
+function leagueChampions(){
+  const seen = new Set(), out = [];
+  hofAll().filter(h=>h.type==='champion' && !h.live && LEAGUE_RE.test(h.tournament||'')).forEach(h=>{
+    const s = +LEAGUE_RE.exec(h.tournament)[1]; if(seen.has(s)) return; seen.add(s); out.push({s, h});
+  });
+  return out.sort((a,b)=>a.s-b.s);
+}
+function fbLeagueChamps(){
+  const list = leagueChampions();
+  if(!list.length){ toast('No league champions yet', true); return }
+  const c = {}; list.forEach(x=>{ const k = hofKey(x.h); (c[k] = c[k] || {h:x.h, n:0}).n++ });
+  const multi = Object.values(c).filter(x=>x.n>1).sort((a,b)=>b.n-a.n || hofPlayer(a.h).name.localeCompare(hofPlayer(b.h).name)).slice(0, 4);
+  const cols = list.length<=4 ? 2 : list.length<=9 ? 3 : list.length<=16 ? 4 : 5, rows = Math.ceil(list.length/cols);
+  const latest = list.at(-1).s;
+  const top = multi.length ? `<div class="lc-top"><span class="lc-top-l">Most league titles</span><div class="lc-top-list">${multi.map(x=>`<span class="lc-chip">${hofAvatar(x.h, 40)}<b>${esc(hofPlayer(x.h).name)}</b><em>${x.n}</em></span>`).join('')}</div></div>` : '';
+  const tiles = list.map(x=>`<div class="lc-t ${x.s===latest?'now':''}"><div class="lc-t-h"><span class="lc-s"><small>Season</small><b>${x.s}</b></span><span class="lc-d">${esc(hofDate(x.h) || '')}</span></div>${hofAvatar(x.h, 76)}<b class="lc-n">${esc(hofPlayer(x.h).name)}</b></div>`).join('');
+  const first = list[0].s;
+  const page = fbSheet(null, 'League Champions', `Milandhoo Efootball League · ${list.length===1 ? `Season ${first}` : `Seasons ${first}–${latest}`}`,
+    `${top}<div class="lc-grid" style="--cols:${cols};--rows:${rows}">${tiles}</div>`, 1, 1, `fx lc-pg lc-c${cols}`);
+  return renderSheets([page], FB.w, 'milandhoo_league_champions');
+}
+
+/* =========================
+   YEAR IN REVIEW (admin): the year's leaders across every tournament played in the app, plus every
+   achievement of the year (MG and national). Matches count the same way as the leaderboard: a knockout
+   tie is one match, unplayed (NR) and forfeited matches are left out.
+   ========================= */
+function yearStats(y){
+  const ys = String(y), rows = {}, tours = new Set(); let matches = 0, goals = 0;
+  const known = new Set(STORE.players.map(p=>p.id));
+  const row = pid => rows[pid] = rows[pid] || {id:pid, p:0, w:0, d:0, l:0, gf:0, ga:0};
+  const tWhen = t => String(t.completedAt || t.startDateTime || t.date || t.createdAt || '');
+  const inYear = (when, t) => String(when || tWhen(t)).slice(0,4)===ys;
+  STORE.tournaments.forEach(t=>{
+    (t.fixtures||[]).forEach(f=>{
+      if(!realResult(f) || !inYear(f.scoredAt, t)) return;
+      tours.add(t.id); matches++; goals += f.score1 + f.score2;
+      [[f.team1, f.score1, f.score2], [f.team2, f.score2, f.score1]].forEach(([pid, a, b])=>{ if(!known.has(pid)) return; const r = row(pid); r.p++; r.gf += a; r.ga += b; if(a>b) r.w++; else if(a<b) r.l++; else r.d++ });
+    });
+    (t.knockoutBracket||[]).forEach(round=>round.forEach(m=>{
+      if(m.isBye || !m.team1 || !m.team2 || !m.winner || !inYear(m.scoredAt, t)) return;
+      const r = koResult(t, m); tours.add(t.id); matches++;
+      if(r.goals) goals += r.goals[0] + r.goals[1];
+      [[m.team1, 0], [m.team2, 1]].forEach(([pid, side])=>{ if(!known.has(pid)) return; const x = row(pid); x.p++; if(r.goals){ x.gf += r.goals[side]; x.ga += r.goals[1-side] } if(m.winner===pid) x.w++; else x.l++ });
+    }));
+  });
+  const list = Object.values(rows);
+  const maxP = Math.max(0, ...list.map(r=>r.p)), minP = Math.max(3, Math.ceil(maxP*0.4));
+  const hof = hofAll().filter(h=>!h.live && hofYearOf(h)===ys);
+  const titles = {}; hof.filter(h=>h.type==='champion' && h.playerId).forEach(h=>{ (titles[h.playerId] = titles[h.playerId] || {id:h.playerId, n:0}).n++ });
+  return {y: ys, rows: list, tours: tours.size, matches, goals, minP, hof, titles: Object.values(titles)};
+}
+/* Each award: the leaders (ties share it) and the next best value. */
+function yearAwards(Y){
+  const qual = Y.rows.filter(r=>r.p >= Y.minP);
+  const pct = r => r.p ? r.w/r.p : 0, gpm = r => r.p ? r.ga/r.p : 99;
+  const defs = [
+    {k:'scorer', title:'Top scorer', icon:'goal', rows:Y.rows, v:r=>r.gf, fmt:v=>v, unit:v=>v===1?'goal':'goals'},
+    {k:'wins', title:'Most wins', icon:'trophy', rows:Y.rows, v:r=>r.w, fmt:v=>v, unit:v=>v===1?'win':'wins'},
+    {k:'gd', title:'Best goal difference', icon:'trending-up', rows:Y.rows, v:r=>r.gf-r.ga, fmt:v=>(v>0?'+':v<0?'−':'')+Math.abs(v), unit:()=>'goal difference'},
+    {k:'defence', title:'Best defence', icon:'shield', rows:qual, v:gpm, low:true, fmt:v=>v.toFixed(2), unit:()=>'conceded a match', note:`At least ${Y.minP} matches`},
+    {k:'ratio', title:'Best win ratio', icon:'percent', rows:qual, v:pct, fmt:v=>Math.round(v*100)+'%', unit:()=>'of matches won', note:`At least ${Y.minP} matches`},
+    {k:'titles', title:'Most titles', icon:'award', rows:Y.titles, v:r=>r.n, fmt:v=>v, unit:v=>v===1?'title':'titles', note:'MG and national'},
+  ];
+  return defs.map(d=>{
+    const vals = [...new Set(d.rows.map(d.v))].sort((a,b)=> d.low ? a-b : b-a);
+    const best = vals[0], nextV = vals[1];
+    const ok = d.rows.length && (d.low || best > 0);
+    const by = v => d.rows.filter(r=>d.v(r)===v).map(r=>r.id).sort((a,b)=>playerName(a).localeCompare(playerName(b)));
+    return {...d, leaders: ok ? by(best) : [], best, next: ok && nextV!==undefined && (d.low || nextV > 0) ? {ids:by(nextV), v:nextV} : null};
+  });
+}
+function yearsWithData(){
+  const ys = new Set();
+  STORE.tournaments.forEach(t=>{ (t.fixtures||[]).forEach(f=>{ if(realResult(f)) ys.add(String(f.scoredAt || t.completedAt || t.startDateTime || t.date || t.createdAt || '').slice(0,4)) }) });
+  hofAll().forEach(h=>{ const y = hofYearOf(h); if(y) ys.add(y) });
+  return [...ys].filter(y=>/^\d{4}$/.test(y)).sort().reverse();
+}
+const YEAR_PICK = {y:''};
+function yearReviewHTML(){
+  const years = yearsWithData();
+  if(!years.length) return `<section class="card empty"><div class="empty-title">No results yet</div><div class="text-sm">The year in review fills in as results are entered.</div></section>`;
+  if(!years.includes(YEAR_PICK.y)) YEAR_PICK.y = years[0];
+  const Y = yearStats(YEAR_PICK.y), A = yearAwards(Y);
+  const names = ids => ids.slice(0,2).map(id=>esc(playerName(id))).join(' & ') + (ids.length>2 ? ` +${ids.length-2}` : '');
+  return `<section class="card yr-card">
+    <div class="card-head" style="margin:0"><div><h2 class="card-title">Year in review</h2><p class="page-sub">The year's leaders from every result in the app, and every achievement of the year (MG and national).</p></div>
+      <button type="button" class="btn btn-primary" onclick="exportYearReview('${Y.y}')">${ic('download',16)}<span>Export ${Y.y}</span></button></div>
+    <div class="hf-years" role="group" aria-label="Year">${years.map(y=>`<button type="button" class="hf-year-btn ${y===Y.y?'on':''}" aria-pressed="${y===Y.y}" onclick="YEAR_PICK.y='${y}'; renderAdmin()">${y}</button>`).join('')}</div>
+    ${statStrip([['trophy','Tournaments', Y.tours], ['swords','Matches', Y.matches], ['goal','Goals', Y.goals], ['award','Achievements', Y.hof.length]])}
+    <div class="yr-list">${A.map(a=>`<div class="yr-row">${ic(a.icon,18)}<span class="yr-t">${a.title}${a.note?`<small>${esc(a.note)}</small>`:''}</span><b>${a.leaders.length ? names(a.leaders) : '—'}</b><em>${a.leaders.length ? `${a.fmt(a.best)} ${a.unit(a.best)}` : ''}</em></div>`).join('')}</div>
+  </section>`;
+}
+function exportYearReview(y){
+  if(!isAdmin()){ toast('Only organisers can export', true); return }
+  EXPORT_CTX.rerun = ()=>fbYearReview(y);
+  return renderSheets(['<div></div>'], FB.w, `milandhoo_${y}`);
+}
+function fbYearReview(y){
+  const Y = yearStats(y), A = yearAwards(Y);
+  if(!Y.matches && !Y.hof.length){ toast(`Nothing to export for ${y}`, true); return }
+  const nm = ids => ids.slice(0,2).map(id=>esc(playerName(id))).join(' &amp; ') + (ids.length>2 ? ` <small>+${ids.length-2}</small>` : '');
+  const tile = a => {
+    const p = a.leaders.length ? STORE.players.find(x=>x.id===a.leaders[0]) || {name:playerName(a.leaders[0])} : null;
+    return `<div class="yr-a ${a.k}"><div class="yr-a-h">${ic(a.icon, 22)}<b>${a.title}</b>${a.note ? `<small>${esc(a.note)}</small>` : ''}</div>
+      ${p ? `<div class="yr-a-m">${a.leaders.length>1 ? `<span class="yr-avs">${a.leaders.slice(0,2).map(id=>renderAvatar(STORE.players.find(x=>x.id===id) || {name:playerName(id)}, 80)).join('')}</span>` : renderAvatar(p, 80)}<div class="yr-a-n"><b>${nm(a.leaders)}</b><span><em>${a.fmt(a.best)}</em> ${a.unit(a.best)}</span></div></div>
+      <div class="yr-a-f">${a.next ? `Next: ${nm(a.next.ids)} · ${a.fmt(a.next.v)}` : '&nbsp;'}</div>` : '<div class="yr-a-m none">No results yet</div>'}</div>`;
+  };
+  const per = Y.matches ? (Math.round(Y.goals/Y.matches*10)/10).toFixed(1) : '0.0';
+  const nums = `<div class="yr-nums"><div><b>${Y.tours}</b><span>Tournaments</span></div><div><b>${Y.matches}</b><span>Matches</span></div><div><b>${Y.goals}</b><span>Goals</span></div><div><b>${per}</b><span>Goals a match</span></div></div>`;
+  const p1 = fbSheet(null, `${Y.y} in review`, 'Milandhoo Efootball · leaders of the year', nums + `<div class="yr-grid">${A.map(tile).join('')}</div>`, 1, 1, 'fx yr-pg');
+  const pages = [p1];
+  if(Y.hof.length){
+    const events = fhEvents(Y.hof), opts = {tags:true};
+    const page = (part, i, n) => fbSheet(null, `${Y.y} achievements`, `MG and national tournaments · ${Y.hof.length} achievement${Y.hof.length===1?'':'s'}`, (i===0 ? fhSummary(Y.hof) : '') + fhCards(part, Y.hof, opts) + fhKey(), i+1, n, 'fh-pg');
+    pages.push(...fbPack(events, page, {z:1, max:7}));
+  }
+  EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.9;
+  return renderSheets(fbRenumber(pages), FB.w, `milandhoo_${Y.y}_in_review`);
+}
+
+/* =========================
+   BRACKET CHART: the whole knockout on one page, drawn from both ends towards the Final in the middle.
+   Top half: first round at the top, rounds step down to the Final. Bottom half mirrors it.
+   Works for 2 to 16 players in a clean bracket (each tie feeds one tie of the next round).
+   ========================= */
+function bcRounds(t){
+  const kb = t.knockoutBracket || []; if(kb.length < 2 || frMode(t)==='vs') return null;
+  const rounds = kb.map(r=>r.filter(m=>!isThirdMatch(m)));
+  for(let i=0;i<rounds.length;i++){ if(rounds[i].length !== 2**(rounds.length-1-i)) return null }
+  return rounds.length <= 4 ? rounds : null;
+}
+function fbBracketChart(t){
+  const rounds = bcRounds(t); if(!rounds) return fbBracket(t, true);
+  const R = rounds.length, W = 968, H = 972, centreH = 236, rowH = (H - centreH) / (2*(R-1));
+  const third = thirdMatchOf(t), fin = rounds[R-1][0];
+  const box = []; const lines = [];
+  const tieH = 90, labH = 26;
+  // Row y for half (0 top, 1 bottom) and round r.
+  const rowTop = (half, r) => half===0 ? r*rowH : H - (r+1)*rowH;
+  const place = (half, r) => {
+    const all = rounds[r], n = all.length/2, set = half===0 ? all.slice(0, n) : all.slice(n);
+    const slot = W / n, bw = Math.min(slot - 18, 300);
+    return set.map((m, i)=>({m, x: slot*i + (slot-bw)/2, w: bw, y: rowTop(half, r) + labH + (rowH - labH - tieH)/2, h: tieH}));
+  };
+  const layout = [0,1].map(half=>rounds.slice(0, R-1).map((_, r)=>place(half, r)));
+  const fw = 300, fx = (W-fw)/2, fy = H/2 - 62, fh = 124;
+  // Connectors: each pair of ties joins at the tie it feeds.
+  const elbow = (x1, y1, x2, y2) => { const ym = (y1+y2)/2; lines.push(`M${x1} ${y1}V${ym}H${x2}V${y2}`) };
+  [0,1].forEach(half=>{
+    for(let r=0; r<R-1; r++){
+      layout[half][r].forEach((b, i)=>{
+        const cx = b.x + b.w/2;
+        const parent = r < R-2 ? layout[half][r+1][Math.floor(i/2)] : {x:fx, w:fw, y:fy, h:fh};
+        const px = parent.x + parent.w/2;
+        if(half===0) elbow(cx, b.y + b.h, px, parent.y); else elbow(cx, b.y, px, parent.y + parent.h);
+      });
+    }
+  });
+  const res = m => koResult(t, m);
+  const sideRow = (m, side) => {
+    const id = side ? m.team2 : m.team1, r = res(m), p = id ? (STORE.players.find(x=>x.id===id) || {name:playerName(id)}) : null;
+    const sc = m.isBye ? '' : r.total ? r.total[side] : '';
+    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}">${p ? renderAvatar(p, 30) : '<span class="kc-av0"></span>'}<span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'To be decided')}</span><b>${sc}</b></div>`;
+  };
+  const extra = m => { const bits = []; if(m.pens && hasScore(m.pens.a) && hasScore(m.pens.b)) bits.push(`Pens ${m.pens.a}–${m.pens.b}`); if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)) bits.push(`TB ${m.tb.a}–${m.tb.b}`); return bits.join(' · ') };
+  const tieHTML = (b, cls='') => `<div class="kc-tie ${cls}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><div class="kc-h"><span>${esc(koCode(t, b.m))}</span>${extra(b.m) ? `<em>${esc(extra(b.m))}</em>` : ''}</div>${sideRow(b.m, 0)}${sideRow(b.m, 1)}</div>`;
+  const label = (half, r) => `<div class="kc-lab" style="top:${rowTop(half, r)}px">${esc(rounds[r][0]?.round || `Round ${r+1}`)}${(t.rules?.roundDeadlines||{})[rounds[r][0]?.round] && !isFriendly(t) ? `<span>${fmtShort(t.rules.roundDeadlines[rounds[r][0].round])}</span>` : ''}</div>`;
+  const champ = fin?.winner ? (STORE.players.find(x=>x.id===fin.winner) || {name:playerName(fin.winner)}) : null;
+  const finBox = {m:fin, x:fx, y:fy, w:fw, h:fh};
+  const centre = `<div class="kc-lab fin" style="top:${fy - 34}px">Final${(t.rules?.roundDeadlines||{}).Final && !isFriendly(t) ? `<span>${fmtShort(t.rules.roundDeadlines.Final)}</span>` : ''}</div>
+    ${tieHTML(finBox, 'final')}
+    <div class="kc-champ ${champ?'':'tbd'}" style="left:0;top:${H/2 - 98}px;width:${fx - 34}px;height:196px">${ICON.cup}<small>Champion</small>${champ ? `${renderAvatar(champ, 64)}<b>${esc(champ.name)}</b>` : '<b class="tbd">To be decided</b>'}</div>
+    ${third ? `<div class="kc-third" style="left:${fx + fw + 34}px;top:${H/2 - 62}px;width:${W - fx - fw - 34}px">${tieHTML({m:third, x:0, y:0, w:W - fx - fw - 34, h:tieH}, 'in')}${third.winner ? `<div class="kc-third-w">${medalHTML('bronze','3',30)}<span>${esc(playerName(third.winner))}</span></div>` : ''}</div>` : ''}`;
+  const body = `<div class="bc" style="width:${W}px;height:${H}px">
+    <svg class="kc-lines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${lines.join('')}"/></svg>
+    ${[0,1].map(half=>rounds.slice(0, R-1).map((_, r)=>label(half, r) + layout[half][r].map(b=>tieHTML(b)).join('')).join('')).join('')}
+    ${centre}
+  </div>`;
+  return renderSheets([fbSheet(t, 'Knockout bracket', koFmtLabel(t), body, 1, 1, 'fx kc-pg')], FB.w, `${slug(t.name)}_bracket_chart`);
 }
 
 function fbRules(tid, key){
@@ -2172,6 +2397,7 @@ function bracketHTML(t, admin){
   </div>`;
 }
 function exportBracketSheet(t){
+  if(bcRounds(t)) EXPORT_CTX.scopes = [{id:'chart', label:'Bracket chart'}, {id:'rounds', label:'Round by round'}];
   const body = `<div class="xs-card xs-bracket">${bracketHTML(t, false)}</div>`;
   return renderSheet(sheetHeader(t, t.name, `Knockout bracket · ${koFmtLabel(t)}`) + body + sheetFoot(), null, `${slug(t.name)}_bracket`);
 }
@@ -3123,7 +3349,7 @@ function achDate(h){
 }
 function achRowHTML(h){
   const [icn, cls] = ACH_IC[h.type] || ACH_IC.award;
-  const org = niceName(h.organizer==='other' ? (h.organizerName || 'Other organiser') : commName());
+  const org = h.organizer==='other' ? String(h.organizerName || 'Other organiser').trim().toUpperCase() : hofIsFriendly(h) ? 'Friendly' : niceName(commName());
   const what = hofTitle(h), d = achDate(h);
   return `<li class="ach-row">
     <span class="ach-ic ${cls}">${ic(icn,20)}</span>
@@ -6877,7 +7103,9 @@ function hofMedal(type, size){ const t = HOF_TYPES[type] || HOF_TYPES.award; ret
 let hofFilter = {org:'ours', player:'all', year:'all'};
 /* The two halves of the Hall of Fame. */
 const HOF_SIDES = {ours:'MG Hall of Fame', other:'National Achievements'};
-const hofSideOf = h => h.organizer==='other' ? 'other' : 'ours';
+/* Friendlies (against other communities) count with the national achievements. */
+function hofIsFriendly(h){ if(h.friendly) return true; const t = h.sourceId && STORE.tournaments.find(x=>x.id===h.sourceId); return !!(t && isFriendly(t)) }
+const hofSideOf = h => h.organizer==='other' || hofIsFriendly(h) ? 'other' : 'ours';
 
 function hofPlayer(h){ return h.playerId ? (STORE.players.find(p=>p.id===h.playerId) || {name: h.playerName || 'Unknown player'}) : {name: h.playerName || 'Unknown player'} }
 function hofTitle(h){ return h.type==='award' ? (h.title || 'Award') : (h.title || HOF_TYPES[h.type]?.label || 'Achievement') }
@@ -6907,7 +7135,7 @@ const TRASH_SVG = ic('trash-2',17);
 /* One Hall of Fame line: result badge, player, tournament (national ones show who organised it), month. */
 function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
-  const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(niceName(h.organizerName))}</span>` : '';
+  const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(String(h.organizerName).trim().toUpperCase())}</span>` : hofIsFriendly(h) ? '<span class="hf-orgchip">FRIENDLY</span>' : '';
   return `<div class="hf-row ${t.cls}">
     ${hofBadge(h)}
     <span class="hf-p">${hofAvatar(h, 30)}<b>${esc(p.name)}</b></span>
@@ -7034,6 +7262,7 @@ function hofYearCount(list){
 }
 const DEC_PER_PAGE = 14;
 function exportDecoratedSheet(){
+  EXPORT_CTX.scopes = [{id:'view', label:HOF_SIDES[hofFilter.org] || 'This list'}, {id:'both', label:'MG + National'}];
   const ranked = hofRanked(hofTally(hofAll()));
   if(!ranked.length){ toast('Nothing to export yet', true); return }
   const parts = chunk(ranked, DEC_PER_PAGE);
@@ -7215,7 +7444,8 @@ const hofYearOf = h => String(h.date||'').slice(0,4) || '';
 function exportHofSheet(){
   if(!isAdmin()){ toast('Only organisers can export', true); return }
   // Export choices: every year together, or one year at a time.
-  EXPORT_CTX.scopes = null;   // the export follows the page: Milandhoo / National, year and player are picked there
+  // The list as the page shows it, MG and National together, or the League champions poster.
+  EXPORT_CTX.scopes = [{id:'view', label:HOF_SIDES[hofFilter.org] || 'This list'}, {id:'both', label:'MG + National'}, {id:'league', label:'League champions'}];
   const list = hofFiltered();
   const parts = chunk(list, HOF_PER_PAGE);
   const pages = parts.map((part, i)=>{
@@ -7559,7 +7789,7 @@ function h2hVsBody(D){
 function achCounts(pid){
   const all = hofAll().filter(h=>h.playerId===pid);
   const c = t => all.filter(h=>h.type===t).length;
-  const national = all.filter(h=>h.type==='champion' && h.organizer==='other').length;
+  const national = all.filter(h=>h.type==='champion' && hofSideOf(h)==='other').length;
   return {titles:c('champion'), national, mg:c('champion') - national, runner:c('runner_up'), third:c('third'), total:all.length};
 }
 function h2hCareerBody(D){
@@ -7719,7 +7949,7 @@ function renderAdmin(){
   if(!STORE.admin){ if(!AUTH.sb && !STORE.live){ renderSkeleton(); setHeader('Community', 'Admin Panel'); return } renderSignIn(main, mark); return }
   if(!STORE.live){ main.innerHTML = `<div class="card empty"><div class="empty-title">Loading organiser tools…</div><div class="text-sm">Getting the latest data first, so nothing is saved from an older copy.</div></div>`; return }
   const live = STORE.tournaments.filter(t=>t.status==='active').length;
-  const tabs = [['overview','Overview','layout-grid'],['telegram','Telegram bot','send'],['branding','Branding','palette'],['organisers','Organisers','shield-check'],['data','Backup','database']];
+  const tabs = [['overview','Overview','layout-grid'],['telegram','Telegram bot','send'],['branding','Branding','palette'],['organisers','Organisers','shield-check'],['year','Year in review','calendar-range'],['data','Backup','database']];
   if(!tabs.some(x=>x[0]===adminTab)) adminTab = 'overview';
   const qa = (icon, label, sub, act, primary) => `<button type="button" class="qa ${primary?'primary':''}" onclick="${act}">${ic(icon,22)}<span><b>${label}</b><small>${sub}</small></span></button>`;
   let body = '';
@@ -7760,6 +7990,7 @@ function renderAdmin(){
         </details>
       </section>`;
   else if(adminTab==='organisers') body = organisersCardHTML();
+  else if(adminTab==='year') body = yearReviewHTML();
   else body = `
       <section class="card" style="display:flex;flex-direction:column;gap:12px">
         <h2 class="card-title">Backup</h2>

@@ -2499,3 +2499,13 @@ html,body{overscroll-behavior-y:none}
 .start-count{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--surface-2)}
 .start-count b{display:block;color:var(--ink);font-size:16px}
 .start-count .stat-icon{width:44px;height:44px;border-radius:12px;flex:none}
+/* Admin: year in review */
+.yr-card{display:flex;flex-direction:column;gap:14px}
+.yr-list{display:flex;flex-direction:column}
+.yr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--divider)}
+.yr-row > svg{color:var(--primary)}
+.yr-t{display:flex;flex-direction:column;font-weight:700}
+.yr-t small{font-weight:500;color:var(--muted);font-size:12px}
+.yr-row b{font-weight:700;text-align:right}
+.yr-row em{font-style:normal;color:var(--muted);font-size:13px;white-space:nowrap;min-width:90px;text-align:right}
+@media (max-width:560px){ .yr-row{grid-template-columns:auto minmax(0,1fr) auto} .yr-row em{grid-column:2 / -1;text-align:left;min-width:0} }

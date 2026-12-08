@@ -313,3 +313,152 @@
 .xs.fb .fh-mid .fh-org{font-size:calc(17px*var(--z));font-weight:700;color:var(--primary-dark)}
 /* Players list: whole names (two lines when needed), never cut off */
 .xs.fb .fb-person b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
+
+/* =========================================================
+   HALL OF FAME: one card per tournament
+   [ tournament name / ORGANISER · month ]  |  [ medal · picture · name ] × placings
+   Every card has the same two columns, so tournament names and player names line up down the page.
+   ========================================================= */
+.xs.fb .fh-pg .fb-body{justify-content:flex-start;gap:calc(16px*var(--z))}
+.xs.fb .ht-year{display:flex;align-items:center;gap:calc(18px*var(--z));padding:calc(6px*var(--z)) calc(4px*var(--z)) 0}
+.xs.fb .ht-year b{font-family:var(--font-display);font-weight:800;font-size:calc(40px*var(--z));line-height:1;color:var(--ink)}
+.xs.fb .ht-year i{flex:1;height:2px;background:var(--line)}
+.xs.fb .ht-year span{font-size:calc(19px*var(--z));font-weight:700;color:var(--muted)}
+.xs.fb .ht{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);align-items:center;background:#FFFFFF;border:1px solid var(--line);border-radius:22px;padding:calc(18px*var(--z)) calc(28px*var(--z))}
+.xs.fb .ht-info{display:flex;flex-direction:column;gap:calc(10px*var(--z));padding-right:calc(24px*var(--z));min-width:0}
+.xs.fb .ht-name{font-size:calc(26px*var(--z));font-weight:800;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .ht-tags{display:flex;align-items:center;gap:calc(12px*var(--z));flex-wrap:wrap}
+.xs.fb .ht-org{font-size:calc(15px*var(--z));font-weight:800;letter-spacing:.08em;line-height:1;padding:calc(7px*var(--z)) calc(12px*var(--z));border-radius:999px;background:var(--primary-tint);color:var(--primary-dark);white-space:nowrap}
+.xs.fb .ht-org.nat{background:#0B1B3F;color:#FFFFFF}
+.xs.fb .ht-org.fr{background:var(--gold-pale);color:var(--gold-ink)}
+.xs.fb .ht-date{font-size:calc(19px*var(--z));font-weight:600;color:var(--muted);white-space:nowrap}
+.xs.fb .ht-places{display:flex;flex-direction:column;gap:calc(12px*var(--z));padding-left:calc(26px*var(--z));border-left:1px solid var(--divider);min-width:0}
+.xs.fb .ht-p{display:flex;align-items:center;gap:calc(14px*var(--z));min-width:0}
+.xs.fb .ht-p .hf-badge{width:calc(42px*var(--z));height:calc(42px*var(--z));font-size:calc(22px*var(--z))}
+.xs.fb .ht-p .hf-badge svg{width:calc(22px*var(--z));height:calc(22px*var(--z))}
+.xs.fb .ht-p .player-avatar, .xs.fb .ht-p .hof-crest{width:calc(52px*var(--z)) !important;height:calc(52px*var(--z)) !important;font-size:calc(18px*var(--z)) !important;flex:none;box-shadow:none;border:0}
+.xs.fb .ht-p b{font-size:calc(25px*var(--z));font-weight:700;line-height:1.15;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.xs.fb .ht-p.res b{font-weight:800}
+.xs.fb .fh-pg .pz-hofkey{margin-top:auto;padding-top:calc(4px*var(--z))}
+.xs.fb .fh-pg .fh-sum{margin-bottom:calc(2px*var(--z))}
+
+/* Most titles: medal + word in each column head */
+.xs.fb .fbt-mt col.c-rk{width:calc(84px*var(--z))}
+.xs.fb .fbt-mt col.c-m{width:calc(118px*var(--z))}
+.xs.fb .fbt-mt col.c-pts{width:calc(104px*var(--z))}
+.xs.fb .fbt-mt th.mt-th > span{display:inline-flex;flex-direction:column;align-items:center;gap:calc(6px*var(--z))}
+.xs.fb .fbt-mt th.mt-th em{font-style:normal;font-size:calc(14px*var(--z));letter-spacing:.06em}
+.xs.fb .fbt-mt th .hf-badge{width:calc(36px*var(--z));height:calc(36px*var(--z));font-size:calc(19px*var(--z))}
+.xs.fb .fbt-mt th .hf-badge svg{width:calc(19px*var(--z));height:calc(19px*var(--z))}
+.xs.fb .fbt-mt td{font-size:calc(27px*var(--z))}
+.xs.fb .fbt-mt td .fb-who .player-avatar{width:calc(50px*var(--z)) !important;height:calc(50px*var(--z)) !important}
+.xs.fb .mt-card + .fb-legend{text-align:center}
+
+/* =========================================================
+   LEAGUE CHAMPIONS: one tile per season, all on one page
+   ========================================================= */
+.xs.fb .fbp.fx .fb-body{flex:1;justify-content:flex-start;gap:22px}
+.xs.fb .lc-top{display:flex;align-items:center;gap:22px;background:#0B1B3F;border-radius:24px;padding:18px 26px;color:#FFFFFF}
+.xs.fb .lc-top-l{flex:none;font-size:17px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B9C8F0;max-width:140px;line-height:1.25}
+.xs.fb .lc-top-list{display:flex;flex-wrap:wrap;gap:12px 26px;flex:1;justify-content:flex-end}
+.xs.fb .lc-chip{display:inline-flex;align-items:center;gap:12px}
+.xs.fb .lc-chip .player-avatar{width:44px !important;height:44px !important;font-size:15px !important;border:2px solid #FFFFFF;box-shadow:none}
+.xs.fb .lc-chip b{font-size:23px;font-weight:700;color:#FFFFFF}
+.xs.fb .lc-chip em{font-style:normal;font-family:var(--font-display);font-weight:800;font-size:22px;line-height:1;color:#0B1B3F;background:linear-gradient(160deg,#FFE58A,#E8B21A);border-radius:999px;padding:6px 11px}
+.xs.fb .lc-chip em::before{content:"×"}
+.xs.fb .lc-grid{flex:1;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:16px}
+.xs.fb .lc-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#FFFFFF;border:1px solid var(--line);border-radius:22px;padding:14px 16px 16px;min-height:0;overflow:hidden}
+.xs.fb .lc-t-h{position:absolute;left:16px;right:16px;top:12px;display:flex;align-items:flex-start;justify-content:space-between}
+.xs.fb .lc-s{display:flex;align-items:baseline;gap:6px}
+.xs.fb .lc-s small{font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.xs.fb .lc-s b{font-family:var(--font-display);font-weight:800;font-size:38px;line-height:.9;color:var(--primary)}
+.xs.fb .lc-d{font-size:15px;font-weight:700;color:var(--muted);padding-top:4px}
+.xs.fb .lc-t .player-avatar{margin-top:30px;width:76px !important;height:76px !important;font-size:24px !important;flex:none;box-shadow:0 0 0 4px var(--primary-tint);border:0}
+.xs.fb .lc-n{font-size:23px;font-weight:800;line-height:1.15;color:var(--ink);text-align:center;overflow-wrap:anywhere}
+.xs.fb .lc-t.now{background:linear-gradient(180deg,#FFF6DA,#FFFFFF 70%);border:2px solid var(--gold-line)}
+.xs.fb .lc-t.now .lc-s b{color:var(--gold-ink)}
+.xs.fb .lc-t.now .player-avatar{box-shadow:0 0 0 4px #F3D98A}
+.xs.fb .lc-c4 .lc-n{font-size:21px}
+.xs.fb .lc-c4 .lc-t .player-avatar, .xs.fb .lc-c5 .lc-t .player-avatar{width:64px !important;height:64px !important}
+.xs.fb .lc-c5 .lc-n{font-size:19px}
+
+/* =========================================================
+   YEAR IN REVIEW: four numbers, then six leader cards (2 × 3)
+   ========================================================= */
+.xs.fb .yr-nums{display:grid;grid-template-columns:repeat(4,1fr);background:#FFFFFF;border:1px solid var(--line);border-radius:24px;padding:18px 0}
+.xs.fb .yr-nums > div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.xs.fb .yr-nums > div + div{border-left:1px solid var(--divider)}
+.xs.fb .yr-nums b{font-family:var(--font-display);font-weight:800;font-size:52px;line-height:1;color:var(--ink)}
+.xs.fb .yr-nums span{font-size:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.xs.fb .yr-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:16px}
+.xs.fb .yr-a{display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:#FFFFFF;border:1px solid var(--line);border-radius:22px;padding:20px 24px;min-height:0;overflow:hidden}
+.xs.fb .yr-a-h{display:flex;align-items:center;gap:10px;color:var(--primary)}
+.xs.fb .yr-a-h b{font-size:21px;font-weight:800;color:var(--ink)}
+.xs.fb .yr-a-h small{margin-left:auto;font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.xs.fb .yr-a-m{display:flex;align-items:center;gap:18px;min-width:0}
+.xs.fb .yr-a-m.none{color:var(--muted);font-size:20px}
+.xs.fb .yr-a-m > .player-avatar, .xs.fb .yr-avs .player-avatar{width:80px !important;height:80px !important;font-size:26px !important;flex:none;box-shadow:0 0 0 4px var(--primary-tint);border:0}
+.xs.fb .yr-avs{display:flex;flex:none}
+.xs.fb .yr-avs .player-avatar + .player-avatar{margin-left:-26px;box-shadow:0 0 0 4px #FFFFFF}
+.xs.fb .yr-a-n{display:flex;flex-direction:column;gap:6px;min-width:0}
+.xs.fb .yr-a-n > b{font-size:26px;font-weight:800;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .yr-a-n > b small{font-size:18px;color:var(--muted)}
+.xs.fb .yr-a-n > span{font-size:18px;font-weight:600;color:var(--text-2)}
+.xs.fb .yr-a-n em{font-style:normal;font-family:var(--font-display);font-weight:800;font-size:36px;line-height:1;color:var(--primary-dark);margin-right:4px}
+.xs.fb .yr-a-f{font-size:16px;font-weight:600;color:var(--muted);border-top:1px solid var(--divider);padding-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs.fb .yr-a.titles{background:linear-gradient(180deg,#FFF6DA,#FFFFFF 70%);border-color:var(--gold-line)}
+.xs.fb .yr-a.titles .yr-a-h{color:var(--gold-ink)}
+.xs.fb .yr-a.titles .yr-a-n em{color:var(--gold-ink)}
+
+/* =========================================================
+   BRACKET CHART: both halves run to the Final in the middle
+   ========================================================= */
+.xs.fb .kc-pg .fb-body{align-items:center;justify-content:center}
+.xs.fb .bc{position:relative;flex:none}
+.xs.fb .kc-lines{position:absolute;inset:0;overflow:visible}
+.xs.fb .kc-lines path{fill:none;stroke:#B8C4D8;stroke-width:2.5;stroke-linejoin:round}
+.xs.fb .kc-lab{position:absolute;left:50%;transform:translateX(-50%);height:24px;padding:0 14px;background:#EEF2F8;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--primary-dark)}
+.xs.fb .kc-lab span{font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.xs.fb .kc-lab.fin{color:var(--gold-ink);font-size:17px}
+.xs.fb .kc-tie{position:absolute;display:flex;flex-direction:column;background:#FFFFFF;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.xs.fb .kc-tie.in{position:relative;left:auto !important;top:auto !important}
+.xs.fb .kc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;height:24px;padding:0 12px;background:var(--surface-2);border-bottom:1px solid var(--divider);font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.xs.fb .kc-h em{font-style:normal;letter-spacing:0;color:var(--primary-dark)}
+.xs.fb .kc-r{flex:1;display:flex;align-items:center;gap:9px;padding:0 12px;min-width:0;font-size:18px;font-weight:600;color:var(--text-2)}
+.xs.fb .kc-r + .kc-r{border-top:1px solid var(--divider)}
+.xs.fb .kc-r .player-avatar{width:30px !important;height:30px !important;font-size:11px !important;flex:none;box-shadow:none;border:0}
+.xs.fb .kc-av0{width:30px;height:30px;border-radius:50%;background:var(--surface-3);flex:none}
+.xs.fb .kc-r .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs.fb .kc-r b{font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--muted);min-width:26px;text-align:right}
+.xs.fb .kc-r.w{background:var(--primary-tint);color:var(--ink);font-weight:800}
+.xs.fb .kc-r.w b{color:var(--primary-dark)}
+.xs.fb .kc-r.tbd{color:var(--muted);font-style:italic;font-weight:500}
+.xs.fb .kc-tie.final{border:2px solid var(--gold-line);border-radius:18px;box-shadow:0 0 0 6px #FFF3CC}
+.xs.fb .kc-tie.final .kc-h{height:30px;font-size:14px;background:var(--gold-pale);color:var(--gold-ink)}
+.xs.fb .kc-tie.final .kc-r{font-size:21px}
+.xs.fb .kc-tie.final .kc-r .player-avatar{width:36px !important;height:36px !important}
+.xs.fb .kc-tie.final .kc-r b{font-size:28px}
+.xs.fb .kc-tie.final .kc-r.w{background:#FFF8E1}
+.xs.fb .kc-tie.final .kc-r.w b{color:var(--gold-ink)}
+.xs.fb .kc-champ{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#FFF6DA,#FFFFFF 75%);border:2px solid var(--gold-line);border-radius:22px;text-align:center}
+.xs.fb .kc-champ > svg{width:34px;height:34px;color:var(--gold)}
+.xs.fb .kc-champ small{font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
+.xs.fb .kc-champ .player-avatar{width:64px !important;height:64px !important;font-size:20px !important;box-shadow:0 0 0 4px #F3D98A;border:0}
+.xs.fb .kc-champ b{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1.05;color:var(--ink);padding:0 10px}
+.xs.fb .kc-champ b.tbd{font-family:var(--font-body);font-size:20px;font-weight:600;color:var(--muted)}
+.xs.fb .kc-third{position:absolute;display:flex;flex-direction:column;gap:10px}
+.xs.fb .kc-third-l{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8A4A1C;text-align:center}
+.xs.fb .kc-third .kc-tie{border-color:#E2A77C}
+.xs.fb .kc-third-w{display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:800;color:var(--ink)}
+
+.xs.fb .fa-tags{display:flex;gap:10px;margin-top:calc(14px*var(--z))}
+.xs.fb .fa-tags .ht-org{font-size:calc(16px*var(--z))}
+/* League champions: bigger season numbers and pictures when there is room */
+.xs.fb .lc-s{flex-direction:column;align-items:flex-start;gap:2px}
+.xs.fb .lc-s b{font-size:46px}
+.xs.fb .lc-t .player-avatar{margin-top:44px;width:96px !important;height:96px !important;font-size:30px !important}
+.xs.fb .lc-n{font-size:25px}
+.xs.fb .lc-c4 .lc-t .player-avatar{width:88px !important;height:88px !important}
+.xs.fb .lc-c5 .lc-t .player-avatar{width:68px !important;height:68px !important;margin-top:34px}
+.xs.fb .lc-c5 .lc-s b{font-size:36px}
+.xs.fb .lc-top-l{max-width:none;white-space:nowrap}
