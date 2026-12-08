@@ -449,6 +449,7 @@ async function onGroup(u: Obj) {
   }
   if (msg.left_chat_member?.username === BOT) { await rememberGroup(msg.chat, false, "left"); return true }
   await rememberGroup(msg.chat);
+  await rememberTopic(msg);
   const text = String(msg.text || "").trim();
   if (!text.startsWith("/")) return true;
   // In groups only the group's admins can use the bot; commands from anyone else are ignored.
@@ -456,6 +457,16 @@ async function onGroup(u: Obj) {
   if (new RegExp(`^/(start|help)(@${BOT})?\\b`, "i").test(text))
     await say(msg.chat.id, `MG Bot is ready in this group. Only group admins can use it here.\n\nFor your own fixtures, results and reminders, <a href="https://t.me/${BOT}?start=link">link your Telegram</a> in a private chat.`, { reply_to_message_id: msg.message_id });
   return true;
+}
+// Forum topics: the bot learns each topic's id (and name, when Telegram includes it) from messages posted in it,
+// so organisers can post to a topic by name.
+async function rememberTopic(msg: Obj) {
+  const thread = msg.message_thread_id;
+  if (!thread || !(msg.is_topic_message || msg.forum_topic_created)) return;
+  const name = msg.forum_topic_created?.name || msg.forum_topic_edited?.name || msg.reply_to_message?.forum_topic_created?.name || null;
+  const row: Obj = { chat_id: msg.chat.id, thread_id: thread, updated_at: new Date().toISOString() };
+  if (name) row.name = name;
+  await sb.from("telegram_topics").upsert(row);
 }
 async function isGroupAdmin(msg: Obj): Promise<boolean> {
   if (msg.sender_chat?.id === msg.chat.id) return true; // an admin posting anonymously as the group
@@ -567,6 +578,29 @@ Deno.serve(async (req) => {
         if (!r?.ok && (r?.error_code === 403 || /kicked|not a member|chat not found/i.test(r?.description || ""))) await rememberGroup({ id: g.chat_id, title: g.title }, false, "gone");
       }
       return json({ sent });
+    }
+    if (body.action === "topics") {
+      const { data } = await sb.from("telegram_topics").select("chat_id,thread_id,name,updated_at").order("updated_at", { ascending: false });
+      return json({ topics: data || [] });
+    }
+    // Post photos (an album, caption on the first) to a group, optionally into a forum topic (by id or by name).
+    if (body.action === "group_photos") {
+      const photos: string[] = (Array.isArray(body.photos) ? body.photos : []).filter((u: unknown) => typeof u === "string" && /^https:\/\//.test(u as string)).slice(0, 10);
+      if (!photos.length || !body.chat_id) return json({ error: "Give chat_id and photos (https links)" }, 400);
+      let thread = Number(body.thread_id) || 0;
+      if (!thread && body.topic) {
+        const { data: tp } = await sb.from("telegram_topics").select("thread_id,name").eq("chat_id", body.chat_id);
+        const want = String(body.topic).toLowerCase().replace(/[^a-z0-9]+/g, "");
+        const hit = (tp || []).find((x: Obj) => String(x.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "") === want);
+        if (!hit) return json({ error: "Topic not known yet. Post any message in that topic first.", known: tp || [] }, 404);
+        thread = hit.thread_id;
+      }
+      const caption = String(body.caption || "");
+      const extra: Obj = thread ? { message_thread_id: thread } : {};
+      const r = photos.length === 1
+        ? await tg("sendPhoto", { chat_id: body.chat_id, photo: photos[0], caption, parse_mode: "HTML", ...extra })
+        : await tg("sendMediaGroup", { chat_id: body.chat_id, media: photos.map((u, i) => ({ type: "photo", media: u, ...(i === 0 && caption ? { caption, parse_mode: "HTML" } : {}) })), ...extra });
+      return json({ ok: !!r?.ok, thread, error: r?.ok ? undefined : r?.description });
     }
     if (body.action === "info") {
       const { count } = await sb.from("telegram_links").select("player_id", { count: "exact", head: true });
