@@ -654,3 +654,23 @@
 .xs.fb .t2-grid.t2-wide .t2-p b{font-size:calc(19px*var(--s))}
 .xs.fb .t2-grid.t2-wide .t2-h > b{font-size:calc(20px*var(--s))}
 .xs.fb .t2-grid.t2-wide .t2-ch em{font-size:calc(13px*var(--s))}
+
+/* Wide tiles: the podium gets its own band under a divider, clear of the champion */
+.xs.fb .t2-grid.t2-wide .t2{row-gap:0}
+.xs.fb .t2-grid.t2-wide .t2-h{padding-bottom:calc(10px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-m{padding:calc(2px*var(--s)) 0 0}
+.xs.fb .t2-grid.t2-wide .t2-pod{margin-top:calc(12px*var(--s));padding-top:calc(12px*var(--s));border-top:1px solid var(--divider);gap:calc(26px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-av .player-avatar, .xs.fb .t2-grid.t2-wide .t2-av .hof-crest{box-shadow:none;border:calc(4px*var(--s)) solid #F3D98A;box-sizing:border-box}
+/* Tall tiles: the podium band sits apart from the champion too */
+.xs.fb .t2-grid.t2-tall .t2-pod{margin-top:calc(12px*var(--s));padding-top:calc(12px*var(--s));gap:calc(22px*var(--s))}
+.xs.fb .t2-grid.t2-tall .t2-ch .player-avatar, .xs.fb .t2-grid.t2-tall .t2-ch .hof-crest{box-shadow:none;border:calc(4px*var(--s)) solid #F3D98A;box-sizing:border-box}
+.xs.fb .t2-pod{flex-wrap:wrap;row-gap:calc(8px*var(--s))}
+.xs.fb .t2-p b{white-space:nowrap}
+/* The podium never loses a name: two equal columns, names may take a second line only if they must */
+.xs.fb .t2{overflow:visible}
+.xs.fb .t2-pod{flex-wrap:nowrap}
+.xs.fb .t2-p{flex:0 1 auto}
+.xs.fb .t2-p b{white-space:normal}
+.xs.fb .t2-grid.t2-wide .t2-pod{gap:calc(18px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-p em{font-size:calc(11px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-p b{font-size:calc(17px*var(--s))}

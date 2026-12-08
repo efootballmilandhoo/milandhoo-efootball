@@ -1179,8 +1179,8 @@ function hofGrid(n, W, H, GAP){
     const rows = Math.ceil(n/cols); if(cols>1 && Math.ceil(n/(cols-1))===rows) continue;
     const tw = (W - GAP*(cols-1))/cols, th0 = (H - GAP*(rows-1))/rows;
     for(const mode of ['v','h']){
-      const th = mode==='v' ? Math.min(th0, tw*1.2) : Math.min(th0, tw*0.6);
-      const sc = mode==='v' ? Math.min(tw/300, th/300) : Math.min(tw/470, th/190);
+      const th = mode==="v" ? Math.min(th0, tw*1.6) : Math.min(th0, tw*0.6);
+      const sc = mode==='v' ? Math.min(tw/300, th/320) : Math.min(tw/470, th/225);
       if(!best || sc > best.sc + 0.001) best = {cols, rows, tw, th, mode, sc};
     }
   }
@@ -1189,16 +1189,16 @@ function hofGrid(n, W, H, GAP){
 }
 function hofTablePages(list, o){
   const events = fhEvents(list);
-  const W = 964, H = 930, GAP = 18;
-  const tile = (e, s) => { const org = fhOrg(e.h);
+  const W = 964, H = 962, GAP = 18;
+  const tile = (e, wide) => { const org = fhOrg(e.h);
     const champs = e.items.filter(x=>hftCol(x)==='champion'), podium = e.items.filter(x=>hftCol(x)!=='champion');
-    const champ = champs.map(x=>`<div class="t2-ch">${hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
+    const champ = champs.map(x=>`<div class="t2-ch">${wide ? '' : hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
     const pod = podium.map(x=>`<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`).join('');
-    return `<div class="t2"><div class="t2-av">${champs[0] ? hofAvatar(champs[0], 96) : ''}</div><div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div></div>`;
+    return `<div class="t2">${wide ? `<div class="t2-av">${champs[0] ? hofAvatar(champs[0], 80) : ''}</div>` : ''}<div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div></div>`;
   };
   const page = (part, i, n) => {
     const g = hofGrid(part.length, W, H, GAP);
-    return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e)).join('')}</div>`, i+1, n, 'fx t2-pg');
+    return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e, g.mode==='h')).join('')}</div>`, i+1, n, 'fx t2-pg');
   };
   if(o.single) return [page(events, 0, 1)];
   // Twelve tournaments a page at most, shared out evenly so every page holds about the same.
