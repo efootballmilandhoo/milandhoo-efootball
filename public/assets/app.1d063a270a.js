@@ -1746,7 +1746,7 @@ function fbBracketChart(t){
   const rounds = bcRounds(t); if(!rounds) return fbBracket(t, true);
   // Every box is the same size, every row the same height (2R-1 rows: the halves and the centre row),
   // and the centre row holds Champion · Final · 3rd place side by side. Deadlines sit in one strip on top.
-  const R = rounds.length, W = 968, H = 896, BW = 212, BH = 100, rowH = H / (2*R - 1);
+  const R = rounds.length, W = 968, H = 884, BW = 212, BH = 100, rowH = H / (2*R - 1);
   const third = thirdMatchOf(t), fin = rounds[R-1][0];
   const lines = [];
   const rowY = (half, r) => (half===0 ? r : 2*R - 2 - r) * rowH + (rowH - BH)/2;
