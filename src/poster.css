@@ -765,3 +765,38 @@
 .xs.fb .fa2-stats{height:100px}
 .xs.fb .fa2-row{height:100px}
 .xs.fb .fa2-list{gap:12px}
+
+/* =========================================================
+   BRACKET CHART v3: one box size everywhere, deadlines strip on top
+   ========================================================= */
+.xs.fb .kc-pg .fb-body{align-items:center;justify-content:flex-start;gap:16px}
+.xs.fb .kc-dl{width:968px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#FFFFFF;border:1px solid var(--line);border-radius:18px;height:60px;box-sizing:border-box}
+.xs.fb .kc-dl > div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.xs.fb .kc-dl > div + div{border-left:1px solid var(--divider)}
+.xs.fb .kc-dl span{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.xs.fb .kc-dl b{font-size:18px;font-weight:800;color:var(--primary-dark)}
+.xs.fb .kc-lines path{stroke:#C3CEDF;stroke-width:2}
+.xs.fb .kc-tie{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--line);background:#FFFFFF;box-shadow:none;overflow:hidden;box-sizing:border-box}
+.xs.fb .kc-h{flex:none;height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#F4F7FC;border-bottom:1px solid var(--divider);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.xs.fb .kc-h em{font-style:normal;letter-spacing:0;text-transform:none;color:var(--primary-dark)}
+.xs.fb .kc-r{flex:1;min-height:0;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:19px;font-weight:600;color:var(--text-2);background:#FFFFFF}
+.xs.fb .kc-r::before{display:none}
+.xs.fb .kc-r + .kc-r{border-top:1px solid var(--divider)}
+.xs.fb .kc-r .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs.fb .kc-r b{flex:none;min-width:28px;text-align:right;font-family:var(--font-display);font-weight:800;font-size:24px;line-height:1;color:var(--muted)}
+.xs.fb .kc-r.w{background:var(--primary-tint);color:var(--ink);font-weight:800}
+.xs.fb .kc-r.w b{color:var(--primary-dark)}
+.xs.fb .kc-r.tbd{color:#9AA6BA;font-style:normal;font-weight:600}
+.xs.fb .kc-tie.final{border:2px solid var(--gold-line);box-shadow:none}
+.xs.fb .kc-tie.final .kc-h{background:var(--gold-pale);color:var(--gold-ink);height:26px;font-size:13px}
+.xs.fb .kc-tie.final .kc-r{font-size:19px}
+.xs.fb .kc-tie.final .kc-r b{font-size:24px}
+.xs.fb .kc-tie.final .kc-r.w{background:#FFF6DA}
+.xs.fb .kc-tie.final .kc-r.w b{color:var(--gold-ink)}
+.xs.fb .kc-tie.third{border:2px solid #E2A77C}
+.xs.fb .kc-tie.third .kc-h{background:#FBEFE6;color:#8A4A1C}
+.xs.fb .kc-champ{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;background:linear-gradient(180deg,#FFF6DA,#FFFFFF);border:2px solid var(--gold-line);border-radius:14px;text-align:center}
+.xs.fb .kc-champ > svg{width:26px;height:26px;color:var(--gold)}
+.xs.fb .kc-champ small{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
+.xs.fb .kc-champ b{font-family:var(--font-body);font-weight:800;font-size:21px;line-height:1.1;color:var(--ink);padding:0 10px}
+.xs.fb .kc-champ.tbd b{color:#9AA6BA;font-weight:700}

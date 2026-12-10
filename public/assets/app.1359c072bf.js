@@ -1744,49 +1744,41 @@ function bcRounds(t){
 }
 function fbBracketChart(t){
   const rounds = bcRounds(t); if(!rounds) return fbBracket(t, true);
-  const R = rounds.length, W = 968, H = 972, centreH = 236, rowH = (H - centreH) / (2*(R-1));
+  // Every box is the same size, every row the same height (2R-1 rows: the halves and the centre row),
+  // and the centre row holds Champion · Final · 3rd place side by side. Deadlines sit in one strip on top.
+  const R = rounds.length, W = 968, H = 896, BW = 212, BH = 100, rowH = H / (2*R - 1);
   const third = thirdMatchOf(t), fin = rounds[R-1][0];
-  const lines = [], tieH = 92;
-  // Row y for half (0 top, 1 bottom) and round r.
-  const rowTop = (half, r) => half===0 ? r*rowH : H - (r+1)*rowH;
+  const lines = [];
+  const rowY = (half, r) => (half===0 ? r : 2*R - 2 - r) * rowH + (rowH - BH)/2;
   const place = (half, r) => {
-    const all = rounds[r], n = all.length/2, set = half===0 ? all.slice(0, n) : all.slice(n);
-    const slot = W / 4, bw = slot - 30;   // every tie is the same width as a first-round tie
-    const gap = W / n;
-    return set.map((m, i)=>({m, x: gap*i + (gap-bw)/2, w: bw, y: rowTop(half, r) + (rowH - tieH)/2, h: tieH}));
+    const all = rounds[r], n = all.length/2, set = half===0 ? all.slice(0, n) : all.slice(n), gap = W / n;
+    return set.map((m, i)=>({m, x: gap*i + (gap - BW)/2, y: rowY(half, r), w: BW, h: BH}));
   };
   const layout = [0,1].map(half=>rounds.slice(0, R-1).map((_, r)=>place(half, r)));
-  const fw = 300, fx = (W-fw)/2, fy = H/2 - 62, fh = 124;
-  // Connectors: each pair of ties joins at the tie it feeds.
+  const cy = (R-1)*rowH + (rowH - BH)/2, fx = (W - BW)/2, side = 44;
+  const finBox = {m:fin, x:fx, y:cy, w:BW, h:BH};
   const elbow = (x1, y1, x2, y2) => { const ym = (y1+y2)/2; lines.push(`M${x1} ${y1}V${ym}H${x2}V${y2}`) };
   [0,1].forEach(half=>{
-    for(let r=0; r<R-1; r++){
-      layout[half][r].forEach((b, i)=>{
-        const cx = b.x + b.w/2;
-        const parent = r < R-2 ? layout[half][r+1][Math.floor(i/2)] : {x:fx, w:fw, y:fy, h:fh};
-        const px = parent.x + parent.w/2;
-        if(half===0) elbow(cx, b.y + b.h, px, parent.y); else elbow(cx, b.y, px, parent.y + parent.h);
-      });
-    }
+    for(let r=0; r<R-1; r++) layout[half][r].forEach((b, i)=>{
+      const par = r < R-2 ? layout[half][r+1][Math.floor(i/2)] : finBox, cx = b.x + b.w/2, px = par.x + par.w/2;
+      if(half===0) elbow(cx, b.y + b.h, px, par.y); else elbow(cx, b.y, px, par.y + par.h);
+    });
   });
-  const res = m => koResult(t, m);
-  const sideRow = (m, side) => {
-    const id = side ? m.team2 : m.team1, r = res(m), p = id ? (STORE.players.find(x=>x.id===id) || {name:playerName(id)}) : null;
-    const sc = m.isBye ? '' : r.total ? r.total[side] : '';
-    const fin = m===rounds[R-1][0];
-    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}">${fin ? (p ? renderAvatar(p, 36) : '<span class="kc-av0"></span>') : ''}<span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'To be decided')}</span><b>${sc}</b></div>`;
+  const sideRow = (m, k) => {
+    const id = k ? m.team2 : m.team1, r = koResult(t, m), sc = m.isBye ? '' : (r.total ? r.total[k] : '');
+    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}</b></div>`;
   };
   const extra = m => { const bits = []; if(m.pens && hasScore(m.pens.a) && hasScore(m.pens.b)) bits.push(`Pens ${m.pens.a}–${m.pens.b}`); if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)) bits.push(`TB ${m.tb.a}–${m.tb.b}`); return bits.join(' · ') };
-  const tieHTML = (b, cls='') => `<div class="kc-tie ${cls}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><div class="kc-h"><span>${esc(koCode(t, b.m))}</span>${extra(b.m) ? `<em>${esc(extra(b.m))}</em>` : ''}</div>${sideRow(b.m, 0)}${sideRow(b.m, 1)}</div>`;
-  const champ = fin?.winner ? (STORE.players.find(x=>x.id===fin.winner) || {name:playerName(fin.winner)}) : null;
-  const finBox = {m:fin, x:fx, y:fy, w:fw, h:fh};
-  const centre = `<div class="kc-lab fin" style="top:${fy - 34}px">Final${(t.rules?.roundDeadlines||{}).Final && !isFriendly(t) ? `<span>${fmtShort(t.rules.roundDeadlines.Final)}</span>` : ''}</div>
-    ${tieHTML(finBox, 'final')}
-    <div class="kc-champ ${champ?'':'tbd'}" style="left:0;top:${H/2 - 98}px;width:${fx - 34}px;height:196px">${ICON.cup}<small>Champion</small>${champ ? `${renderAvatar(champ, 64)}<b>${esc(champ.name)}</b>` : '<b class="tbd">To be decided</b>'}</div>
-    ${third ? `<div class="kc-third" style="left:${fx + fw + 34}px;top:${H/2 - 62}px;width:${W - fx - fw - 34}px">${tieHTML({m:third, x:0, y:0, w:W - fx - fw - 34, h:tieH}, 'in')}</div>` : ''}`;
-  const body = `<div class="bc" style="width:${W}px;height:${H}px">
+  const tieHTML = (b, cls='', label) => `<div class="kc-tie ${cls}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><div class="kc-h"><span>${esc(label || koCode(t, b.m))}</span>${extra(b.m) ? `<em>${esc(extra(b.m))}</em>` : ''}</div>${sideRow(b.m, 0)}${sideRow(b.m, 1)}</div>`;
+  const champ = fin?.winner ? playerName(fin.winner) : '';
+  const centre = `${tieHTML(finBox, 'final', 'Final')}
+    <div class="kc-champ ${champ ? '' : 'tbd'}" style="left:${fx - side - BW}px;top:${cy}px;width:${BW}px;height:${BH}px">${ICON.cup}<small>Champion</small><b>${champ ? esc(champ) : 'TBD'}</b></div>
+    ${third ? tieHTML({m:third, x:fx + BW + side, y:cy, w:BW, h:BH}, 'third', '3rd place') : ''}`;
+  const dls = (t.rules?.roundDeadlines) || {};
+  const strip = isFriendly(t) ? '' : `<div class="kc-dl">${rounds.map(r=>r[0]?.round).filter(Boolean).map(rn=>`<div><span>${esc(rn)}</span><b>${dls[rn] ? esc(fmtShort(dls[rn])) : '—'}</b></div>`).join('')}</div>`;
+  const body = `${strip}<div class="bc" style="width:${W}px;height:${H}px">
     <svg class="kc-lines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${lines.join('')}"/></svg>
-    ${[0,1].map(half=>rounds.slice(0, R-1).map((_, r)=>layout[half][r].map(b=>tieHTML(b)).join('')).join('')).join('')}
+    ${layout.flat(2).map(b=>tieHTML(b)).join('')}
     ${centre}
   </div>`;
   return renderSheets([fbSheet(t, 'Knockout bracket', koFmtLabel(t), body, 1, 1, 'fx kc-pg')], FB.w, `${slug(t.name)}_bracket_chart`);
