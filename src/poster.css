@@ -690,3 +690,7 @@
 .xs.fb .t2-pp span{align-items:center}
 .xs.fb .t2-grid.t2-tall .t2-pp em{font-size:calc(12px*var(--s))}
 .xs.fb .t2-grid.t2-tall .t2-pp b{font-size:calc(19px*var(--s))}
+/* Tall tiles line up across a row: the title area holds two lines and the podium band is always reserved,
+   so every champion sits at the same height whether or not the tile has a runner-up. */
+.xs.fb .t2-grid.t2-tall .t2-h > b{min-height:2.4em;display:flex;align-items:flex-end;justify-content:center}
+.xs.fb .t2-grid.t2-tall .t2-pod{min-height:calc(112px*var(--s));box-sizing:border-box}

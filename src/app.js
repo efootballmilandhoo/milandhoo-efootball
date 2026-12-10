@@ -1206,8 +1206,8 @@ function hofTablePages(list, o){
     return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e, g.mode==='h')).join('')}</div>`, i+1, n, 'fx t2-pg');
   };
   if(o.single) return [page(events, 0, 1)];
-  // Twelve tournaments a page at most, shared out evenly so every page holds about the same.
-  const n = Math.ceil(events.length/12), parts = chunk(events, Math.ceil(events.length/n));
+  // Twelve tournaments a page at most (o.perPage when given), shared out evenly so every page holds about the same.
+  const per = o.perPage || 12, n = Math.ceil(events.length/per), parts = chunk(events, Math.ceil(events.length/n));
   return parts.map((part, i)=>page(part, i, parts.length));
 }
 function fbHof(sel){
@@ -1403,7 +1403,8 @@ function fbYearReview(y){
   const nums = `<div class="yr-nums"><div><b>${Y.tours}</b><span>Tournaments</span></div><div><b>${Y.matches}</b><span>Matches</span></div><div><b>${Y.goals}</b><span>Goals</span></div><div><b>${per}</b><span>Goals a match</span></div></div>`;
   const p1 = fbSheet(null, `${Y.y} in review`, 'Milandhoo Efootball · leaders of the year', nums + `<div class="yr-grid">${A.map(tile).join('')}</div>`, 1, 1, 'fx yr-pg');
   const pages = [p1];
-  if(Y.hof.length) pages.push(...hofTablePages(Y.hof, {title:`${Y.y} achievements`, meta:`MG and national tournaments · ${Y.hof.length} achievement${Y.hof.length===1?'':'s'}`, tags:true, single:true}));
+  // The year's achievements: six tournaments a page at most, so each tile has room to breathe.
+  if(Y.hof.length) pages.push(...hofTablePages(Y.hof, {title:`${Y.y} achievements`, meta:`MG and national tournaments · ${Y.hof.length} achievement${Y.hof.length===1?'':'s'}`, tags:true, perPage:6}));
   EXPORT_CTX.zMax = 1; EXPORT_CTX.zMin = 0.62;
   return renderSheets(fbRenumber(pages), FB.w, `milandhoo_${Y.y}_in_review`);
 }
