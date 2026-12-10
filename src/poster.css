@@ -694,3 +694,20 @@
    so every champion sits at the same height whether or not the tile has a runner-up. */
 .xs.fb .t2-grid.t2-tall .t2-h > b{min-height:2.4em;display:flex;align-items:flex-end;justify-content:center}
 .xs.fb .t2-grid.t2-tall .t2-pod{min-height:calc(112px*var(--s));box-sizing:border-box}
+
+/* Wide tiles, simplified: tournament, then each place as medal + name (champion larger) */
+.xs.fb .t2-grid.t2-wide .t2-b{gap:calc(10px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-h{padding-bottom:0;gap:calc(5px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-h > b{font-size:calc(19px*var(--s))}
+.xs.fb .t2-cw{flex-direction:row !important;align-items:center !important;gap:calc(10px*var(--s)) !important}
+.xs.fb .t2-cw .hf-badge{width:calc(30px*var(--s));height:calc(30px*var(--s));flex:none}
+.xs.fb .t2-cw .hf-badge svg{width:calc(16px*var(--s));height:calc(16px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-cw b{font-size:calc(26px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-pod{margin-top:0;padding-top:0;border-top:0;gap:calc(22px*var(--s))}
+.xs.fb .t2-grid.t2-wide .t2-p b{font-size:calc(18px*var(--s));font-weight:700}
+.xs.fb .t2-grid.t2-wide .t2-p .hf-badge{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+.xs.fb .t2-key{display:flex;justify-content:center;gap:28px;margin-top:16px;font-size:17px;font-weight:700;color:var(--muted)}
+.xs.fb .t2-key span{display:inline-flex;align-items:center;gap:9px}
+.xs.fb .t2-key .hf-badge{width:28px;height:28px;font-size:14px}
+.xs.fb .t2-key .hf-badge svg{width:15px;height:15px}
+.xs.fb .t2-key .hf-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;line-height:1}

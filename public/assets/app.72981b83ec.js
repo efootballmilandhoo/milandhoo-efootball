@@ -1487,7 +1487,7 @@ function hofGrid(n, W, H, GAP){
     const tw = (W - GAP*(cols-1))/cols, th0 = (H - GAP*(rows-1))/rows;
     for(const mode of ['v','h']){
       const th = mode==="v" ? Math.min(th0, tw*1.6) : Math.min(th0, tw*0.6);
-      const sc = mode==='v' ? Math.min(tw/300, th/320) : Math.min(tw/470, th/225);
+      const sc = mode==='v' ? Math.min(tw/300, th/320) : Math.min(tw/470, th/190);
       if(!best || sc > best.sc + 0.001) best = {cols, rows, tw, th, mode, sc};
     }
   }
@@ -1499,18 +1499,23 @@ function hofTablePages(list, o){
   const W = 964, H = 962, GAP = 18;
   const tile = (e, wide) => { const org = fhOrg(e.h);
     const champs = e.items.filter(x=>hftCol(x)==='champion'), podium = e.items.filter(x=>hftCol(x)!=='champion');
-    const champ = champs.map(x=>`<div class="t2-ch">${wide ? '' : hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
+    // Wide tiles (dense pages): each place is its medal + name, explained once by the key under the grid.
+    const champ = champs.map(x=>wide
+      ? `<div class="t2-ch t2-cw">${hofBadge(x)}<b>${esc(hofPlayer(x).name)}</b></div>`
+      : `<div class="t2-ch">${hofAvatar(x, 80)}<em>${esc(x.type==='award' ? hofTitle(x) : 'Champion')}</em><b>${esc(hofPlayer(x).name)}</b></div>`).join('');
     // Tall tiles show runner-up and third place with their pictures too; wide tiles keep them to one line.
     const pod = podium.map(x=>wide
-      ? `<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`
+      ? `<div class="t2-p ${fhKind(x)}">${hofBadge(x)}<b>${esc(hofPlayer(x).name)}</b></div>`
       : `<div class="t2-p t2-pp ${fhKind(x)}"><div class="t2-pav">${hofAvatar(x, 52)}${hofBadge(x)}</div><span><em>${HC_PLACE[fhKind(x)]}</em><b>${esc(hofPlayer(x).name)}</b></span></div>`).join('');
     const inner = `<div class="t2-h"><b>${esc(e.h.tournament || hofTitle(e.h))}</b><span class="ht-tags">${o.tags ? `<span class="ht-org ${org.cls}">${esc(org.text)}</span>` : ''}<span class="ht-date">${esc(hofDate(e.h) || 'Undated')}</span></span></div><div class="t2-m">${champ}</div><div class="t2-pod">${pod}</div>`;
     // Wide tiles: picture and text side by side with plain flex boxes (the export renderer drops pictures in spanned grid cells).
     return wide ? `<div class="t2"><div class="t2-av">${champs[0] ? hofAvatar(champs[0], 80) : ''}</div><div class="t2-b">${inner}</div></div>` : `<div class="t2">${inner}</div>`;
   };
   const page = (part, i, n) => {
-    const g = hofGrid(part.length, W, H, GAP);
-    return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e, g.mode==='h')).join('')}</div>`, i+1, n, 'fx t2-pg');
+    let g = hofGrid(part.length, W, H, GAP);
+    if(g.mode==="h") g = hofGrid(part.length, W, H - 66, GAP);   // room for the medal key
+    const key = g.mode==='h' ? `<div class="t2-key">${['champion','runner_up','third'].filter(k=>part.some(e=>e.items.some(x=>hftCol(x)===k))).map(k=>`<span>${hofBadge({type:k})}${HC_PLACE[k]}</span>`).join('')}</div>` : '';
+    return fbSheet(o.t || null, o.title, o.meta, `<div class="t2-grid ${g.mode==='h' ? 't2-wide' : 't2-tall'}" style="--tw:${g.tw}px;--th:${g.th}px;--s:${g.sc.toFixed(3)};gap:${GAP}px">${part.map(e=>tile(e, g.mode==='h')).join('')}</div>${key}`, i+1, n, 'fx t2-pg');
   };
   if(o.single) return [page(events, 0, 1)];
   // Twelve tournaments a page at most (o.perPage when given), shared out evenly so every page holds about the same.
@@ -1711,7 +1716,7 @@ function fbYearReview(y){
   const p1 = fbSheet(null, `${Y.y} in review`, 'Milandhoo Efootball · leaders of the year', nums + `<div class="yr-grid">${A.map(tile).join('')}</div>`, 1, 1, 'fx yr-pg');
   const pages = [p1];
   // The year's achievements: six tournaments a page at most, so each tile has room to breathe.
-  if(Y.hof.length) pages.push(...hofTablePages(Y.hof, {title:`${Y.y} achievements`, meta:`MG and national tournaments · ${Y.hof.length} achievement${Y.hof.length===1?'':'s'}`, tags:true, perPage:6}));
+  if(Y.hof.length) pages.push(...hofTablePages(Y.hof, {title:`${Y.y} achievements`, meta:`MG and national tournaments · ${Y.hof.length} achievement${Y.hof.length===1?'':'s'}`, tags:true, single:true}));
   EXPORT_CTX.zMax = 1; EXPORT_CTX.zMin = 0.62;
   return renderSheets(fbRenumber(pages), FB.w, `milandhoo_${Y.y}_in_review`);
 }
