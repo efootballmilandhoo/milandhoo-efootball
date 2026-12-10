@@ -711,3 +711,57 @@
 .xs.fb .t2-key .hf-badge{width:28px;height:28px;font-size:14px}
 .xs.fb .t2-key .hf-badge svg{width:15px;height:15px}
 .xs.fb .t2-key .hf-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;line-height:1}
+
+/* =========================================================
+   ONE PLAYER'S ACHIEVEMENTS: fixed sizes on every page
+   player card · totals row · up to six equal rows
+   ========================================================= */
+.xs.fb .fa2-pg .fb-body{justify-content:flex-start;gap:16px}
+.xs.fb .fa2-hero{display:flex;align-items:center;gap:26px;height:150px;box-sizing:border-box;background:#FFFFFF;border:1px solid var(--line);border-radius:24px;padding:0 30px}
+.xs.fb .fa2-hero .player-avatar{width:108px !important;height:108px !important;font-size:36px !important;flex:none;border:4px solid var(--primary-tint);box-shadow:none;box-sizing:border-box}
+.xs.fb .fa2-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.xs.fb .fa2-who b{font-family:var(--font-display);font-weight:800;font-size:46px;line-height:1.05;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .fa2-who span{font-size:20px;font-weight:600;color:var(--text-2)}
+.xs.fb .fa2-total{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-left:28px;border-left:1px solid var(--divider)}
+.xs.fb .fa2-total b{font-family:var(--font-display);font-weight:800;font-size:64px;line-height:1;color:var(--primary-dark)}
+.xs.fb .fa2-total span{font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.xs.fb .fa2-stats{display:grid;grid-template-columns:repeat(var(--n),1fr);height:96px;box-sizing:border-box;background:#FFFFFF;border:1px solid var(--line);border-radius:22px}
+.xs.fb .fa2-stats > div{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:12px;align-content:center;justify-content:center;align-items:center}
+.xs.fb .fa2-stats > div + div{border-left:1px solid var(--divider)}
+.xs.fb .fa2-stats .hf-badge, .xs.fb .fa2-dot{grid-row:1 / 3;width:36px;height:36px;font-size:18px;flex:none}
+.xs.fb .fa2-stats .hf-badge svg{width:19px;height:19px}
+.xs.fb .fa2-dot{display:block;border-radius:50%}
+.xs.fb .fa2-dot.mg{background:var(--primary-tint);box-shadow:inset 0 0 0 9px var(--primary-tint), inset 0 0 0 18px var(--primary)}
+.xs.fb .fa2-dot.nat{background:#0B1B3F;box-shadow:inset 0 0 0 9px #0B1B3F, inset 0 0 0 18px #9FB4E8}
+.xs.fb .fa2-stats b{font-family:var(--font-display);font-weight:800;font-size:34px;line-height:1;color:var(--ink)}
+.xs.fb .fa2-stats span{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.xs.fb .fa2-list{display:flex;flex-direction:column;gap:12px}
+.xs.fb .fa2-row{display:grid;grid-template-columns:52px minmax(0,1fr) 170px;align-items:center;column-gap:20px;height:94px;box-sizing:border-box;background:#FFFFFF;border:1px solid var(--line);border-radius:20px;padding:0 26px}
+.xs.fb .fa2-row > .hf-badge{width:52px;height:52px;font-size:24px}
+.xs.fb .fa2-row > .hf-badge svg{width:26px;height:26px}
+.xs.fb .fa2-t{display:flex;flex-direction:column;gap:8px;min-width:0}
+.xs.fb .fa2-t b{font-size:22px;font-weight:800;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}
+.xs.fb .fa2-t .ht-org{font-size:13px;padding:5px 10px}
+.xs.fb .fa2-t .ht-date{font-size:16px}
+.xs.fb .fa2-row > em{font-style:normal;font-size:20px;font-weight:800;text-align:right}
+.xs.fb .fa2-row.champion > em{color:var(--gold-ink)}
+.xs.fb .fa2-row.runner_up > em{color:#5B6B86}
+.xs.fb .fa2-row.third > em{color:#8A4A1C}
+.xs.fb .fa2-row.award > em{color:var(--primary-dark)}
+.xs.fb .fa2-row.champion{border-left:5px solid var(--gold)}
+.xs.fb .fa2-row.runner_up{border-left:5px solid #B9C3D3}
+.xs.fb .fa2-row.third{border-left:5px solid #D9A27A}
+
+.xs.fb .fa2-stats > div.fa2-side{grid-template-columns:auto;justify-items:center;row-gap:6px}
+.xs.fb .fa2-stats .fa2-side .ht-org{font-size:12px;padding:5px 10px;letter-spacing:.08em}
+/* Six rows fill page one exactly; other pages use the same sizes */
+.xs.fb .fa2-hero{height:164px}
+.xs.fb .fa2-hero .player-avatar{width:120px !important;height:120px !important}
+.xs.fb .fa2-stats{height:106px}
+.xs.fb .fa2-row{height:104px}
+.xs.fb .fa2-list{gap:14px}
+.xs.fb .fa2-hero{height:156px}
+.xs.fb .fa2-hero .player-avatar{width:112px !important;height:112px !important}
+.xs.fb .fa2-stats{height:100px}
+.xs.fb .fa2-row{height:100px}
+.xs.fb .fa2-list{gap:12px}

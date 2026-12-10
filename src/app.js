@@ -1252,11 +1252,21 @@ function fbAchievements(pid, scope){
   if(!list.length){ toast(yr ? `No achievements in ${yr}` : 'No achievements yet', true); return }
   const mg = list.filter(h=>hofSideOf(h)==='ours').length, nat = list.length - mg;
   const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))];
-  const hero = `<div class="fa-hero">${renderAvatar(p, 132)}<div class="fa-hero-t"><b>${esc(p.name)}</b><span>${yr ? `Achievements in ${esc(yr)}` : `All achievements${years.length>1 ? ` · ${years.at(-1)}–${years[0]}` : ''}`}</span><div class="fa-tags"><span class="ht-org mg">MG ${mg}</span><span class="ht-org nat">NATIONAL ${nat}</span></div></div><div class="fa-total"><b>${list.length}</b><span>${list.length===1?'Achievement':'Achievements'}</span></div></div>`;
   const events = list.map(h=>({h, items:[h], y: hofYearOf(h) || 'Undated'}));
-  const opts = {tags:true, player:true};
+  // Fixed layout, the same sizes on every page: player card, one row of totals, then up to six equal rows.
+  const c = {champion:0, runner_up:0, third:0, award:0}; list.forEach(h=>{ c[fhKind(h)]++ });
+  const span = yr ? `Achievements in ${esc(yr)}` : `All achievements${years.length>1 ? ` · ${years.at(-1)}–${years[0]}` : ''}`;
+  const hero = `<div class="fa2-hero">${renderAvatar(p, 120)}<div class="fa2-who"><b>${esc(p.name)}</b><span>${span}</span></div><div class="fa2-total"><b>${list.length}</b><span>${list.length===1?'Achievement':'Achievements'}</span></div></div>`;
+  const cells = [
+    ...['champion','runner_up','third','award'].filter(k=>c[k]).map(k=>`<div>${hofBadge({type:k})}<b>${c[k]}</b><span>${FH_LABEL[k][c[k]===1?0:1]}</span></div>`),
+    `<div class="fa2-side"><b>${mg}</b><span class="ht-org mg">MG</span></div>`,
+    `<div class="fa2-side"><b>${nat}</b><span class="ht-org nat">NATIONAL</span></div>`,
+  ];
+  const stats = `<div class="fa2-stats" style="--n:${cells.length}">${cells.join('')}</div>`;
+  const row = h => { const org = fhOrg(h), k = fhKind(h);
+    return `<div class="fa2-row ${k}">${hofBadge(h)}<div class="fa2-t"><b>${esc(h.tournament || hofTitle(h))}</b><span class="ht-tags"><span class="ht-org ${org.cls}">${esc(org.text)}</span><span class="ht-date">${esc(hofDate(h) || 'Undated')}</span></span></div><em>${esc(h.type==='award' ? hofTitle(h) : HOF_TYPES[h.type]?.label || 'Achievement')}</em></div>` };
   const page = (part, i, n) => fbSheet(null, yr ? `Achievements ${yr}` : 'Achievements', `${esc(p.name)} · MG and national`,
-    (i===0 ? hero + fhSummary(list) : '') + fhCards(part, list, opts), i+1, n, 'fh-pg');
+    (i===0 ? hero + stats : '') + `<div class="fa2-list">${part.map(e=>row(e.h)).join('')}</div>`, i+1, n, 'fx fa2-pg');
   // Up to six achievements on one page; more than six are shared out evenly (7 → 4 + 3, 12 → 6 + 6, 13 → 5 + 4 + 4).
   const n = Math.ceil(events.length/6), parts = chunk(events, Math.ceil(events.length/n));
   EXPORT_CTX.zMax = 1.1; EXPORT_CTX.zMin = 0.6;
