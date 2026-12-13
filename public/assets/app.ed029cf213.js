@@ -1890,7 +1890,7 @@ function fbPlayerFixtures(t, pid){
     : lastKo.result==='win' && !(t.knockoutBracket||[]).some(r=>r.some(m=>m.round!==lastKo.stage && (m.team1===pid||m.team2===pid) && !m.winner)) ? lastKo.stage : lastKo.stage;
   const res = r => r==='np' ? '<span class="fb-res np">NP</span>' : r ? `<span class="fb-res ${r}">${r==='win'?'W':r==='loss'?'L':'D'}</span>` : '<span class="fb-res p">–</span>';
   const grpCard = f => `<div class="fb-pfc">${res(f.result)}<div class="mid"><b>${esc(f.opponent ? playerName(f.opponent) : 'TBD')}</b></div><span class="sc ${f.score && f.result!=='np'?'':'pending'}">${f.result==='np' ? 'NP' : f.score ? esc(f.score.replace(' - ','–')) : 'Pending'}</span></div>`;
-  const koRow = f => `<div class="fb-pko">${res(f.result)}<div class="mid"><span class="rd">${esc(f.stage||'')}</span><b>vs ${esc(f.opponent ? playerName(f.opponent) : 'TBD')}</b>${f.detail?`<small>${esc(f.detail)}</small>`:''}</div><span class="sc ${f.score?'':'pending'}">${f.score ? esc(f.score.replace(' - ','–').replace(/ (agg|games)$/,'')) + (/ agg$/.test(f.score)?'<i>agg</i>':/ games$/.test(f.score)?'<i>games</i>':'') : 'Pending'}</span></div>`;
+  const koRow = f => `<div class="fb-pko">${res(f.result)}<div class="mid"><span class="rd">${esc(f.stage||'')}</span><b>vs ${esc(f.opponent ? playerName(f.opponent) : 'TBD')}</b>${f.detail?`<small>${esc(f.detail)}</small>`:''}</div><span class="sc ${f.score?'':'pending'}">${f.score ? `<span class="scl">${esc(f.score.replace(' - ','–').replace(/ (agg|games)$/,''))}${f.dec ? `<em class="dec"><span class="br">(</span>${f.dec[0]}–${f.dec[1]}<span class="br">)</span></em>` : ''}</span>` + (/ agg$/.test(f.score)?'<i>agg</i>':/ games$/.test(f.score)?'<i>games</i>':'') : 'Pending'}</span></div>`;
   const grpTitle = t.format==='league' ? 'League' : (grp[0]?.stage || 'Group stage');
   const page = fbSheet(t, playerName(pid), 'All results',
     `<div class="fb-psum">
@@ -7112,7 +7112,8 @@ function getPlayerFixtures(t, pid){
     let detail = fmt!=='single' && !r.legacy ? legs.map((l,i)=>`${names[i]} ${l[me]}–${l[1-me]}`).join(' · ') : '';
     if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b) && (r.byTb || r.byPens)){ const tt = [m.tb.a, m.tb.b]; detail = (detail ? detail+' · ' : '') + `Tie-breaker ${tt[me]}–${tt[1-me]}` }
     if(r.byPens && m.pens){ const pp = [m.pens.a, m.pens.b]; detail = (detail ? detail+' · ' : '') + `Pens ${pp[me]}–${pp[1-me]}` }
-    list.push({stage: m.round, opponent: me===0?m.team2:m.team1, score: r.played && r.total ? `${r.total[me]} - ${r.total[1-me]}${fmt==='2leg'?' agg':fmt==='bo3'?' games':''}` : null, goals: r.goals ? [r.goals[me], r.goals[1-me]] : null, detail, result: m.winner ? (m.winner===pid?'win':'loss') : null, ko:true});
+    const decv = r.byPens && m.pens ? [m.pens.a, m.pens.b] : r.byTb && m.tb ? [m.tb.a, m.tb.b] : null;
+    list.push({dec: decv ? [decv[me], decv[1-me]] : null, stage: m.round, opponent: me===0?m.team2:m.team1, score: r.played && r.total ? `${r.total[me]} - ${r.total[1-me]}${fmt==='2leg'?' agg':fmt==='bo3'?' games':''}` : null, goals: r.goals ? [r.goals[me], r.goals[1-me]] : null, detail, result: m.winner ? (m.winner===pid?'win':'loss') : null, ko:true});
   }));
   return list;
 }
