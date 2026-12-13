@@ -1109,3 +1109,19 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 .app .tp-m b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.2}
 :is(.app,#modal) .qs-who b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.2}
 .sf5-txt small{white-space:normal}
+
+/* Knockout ties: tie-breaker and penalties as their own columns, and one clear line saying what decided it */
+.app .km-head .km-xh{text-align:center;color:var(--gold-ink)}
+.app .km-x{justify-self:center;min-width:32px;text-align:center;padding:3px 0;border-radius:8px;font-family:var(--font-display);font-weight:800;font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface-2)}
+.app .km-x.won{color:#5A3D00;background:#FFE9A6;box-shadow:inset 0 0 0 1px #F0C44C}
+.app .km-total.level{color:var(--muted)}
+.app .bracket-team.winner .km-total.level{color:var(--muted)}
+.app .km-through{display:inline-flex;margin-left:6px;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;background:var(--primary);color:#FFFFFF;vertical-align:middle;font-style:normal}
+.app .km-through svg{width:11px;height:11px;stroke-width:3}
+.app .km-decider{display:flex;align-items:center;gap:8px;margin:4px 10px 10px;padding:9px 12px;border-radius:12px;background:#FFF6DA;border:1px solid #F3D98A;color:#5A3D00;font-size:13px;font-weight:600;line-height:1.35}
+.app .km-decider svg{flex:none;color:#B8860B}
+.app .km-decider b{font-weight:800}
+.app .ko-card .km-decider{margin:6px 14px 12px}
+.app .ko-card .km-x{font-size:18px}
+:root[data-theme="dark"] .app .km-decider{background:#2A2414;border-color:#5C4A1A;color:#F5DFA0}
+:root[data-theme="dark"] .app .km-x.won{background:#5C4A1A;color:#FFE9A6;box-shadow:none}
