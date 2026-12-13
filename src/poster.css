@@ -833,3 +833,12 @@
 .xs.fb .fb-place.bronze{background:linear-gradient(180deg,#FBEADB,#FFFFFF);border-color:#E2A77C}
 .xs.fb .fb-place.bronze small{color:#8A4A1C}
 .xs.fb .fb-p4{width:calc(56px*var(--z));height:calc(56px*var(--z));border-radius:50%;display:grid;place-items:center;background:#EEF2F8;border:2px solid #C3CCDB;font-weight:800;font-size:calc(24px*var(--z));color:#55627A}
+
+/* Round exports: TB / P columns in gold, deciding score in brackets after the total */
+.fbk-h.legs,.fbk-row.legs{grid-template-columns:minmax(0,1fr) repeat(var(--legs),calc(58px*var(--z))) var(--totw,calc(78px*var(--z)))}
+.xs.fb .fbk-h .lh.xh{color:var(--gold-ink)}
+.xs.fb .fbk-row.legs .lg.xc{color:#B08A2E}
+.xs.fb .fbk-row.legs .lg.xc.won{font-weight:800;color:var(--gold-ink)}
+.xs.fb .fbk-row .tot{white-space:nowrap}
+.xs.fb .fbk-row .tot .dec{margin-left:calc(6px*var(--z));font-family:var(--font-body);font-size:.6em;font-weight:800;color:var(--muted)}
+.xs.fb .fbk-row .tot .dec.won{color:var(--gold-ink)}

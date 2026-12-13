@@ -1037,19 +1037,27 @@ function fbRenumber(pages){ const n = pages.length; return pages.map((h, i)=>h.r
 
 function fbTie(t, m){
   // Legs (or games) sit in columns on each player's row: name | L1 | L2 | AGG.
-  const r = koResult(t, m), fmt = koFmt(t, m), labels = r.legacy ? [] : koLegLabels(fmt), legs = koLegs(t, m);
+  const r = koResult(t, m), fmt = koFmt(t, m), legs = koLegs(t, m);
+  const ok = v => v && hasScore(v[0]) && hasScore(v[1]);
+  const tbv = m.tb && ok([m.tb.a, m.tb.b]) ? [m.tb.a, m.tb.b] : null, pp = m.pens && ok([m.pens.a, m.pens.b]) ? [m.pens.a, m.pens.b] : null;
+  // Leg / game columns, then TB and P (penalties) when they were played; the total shows the deciding score in brackets.
+  const legLabels = r.legacy ? [] : koLegLabels(fmt);
+  const labels = legLabels.length ? [...legLabels, ...(tbv ? ['TB'] : []), ...(pp ? ['P'] : [])] : [];
+  const cellsOf = labels.length ? [...legs.slice(0, legLabels.length), ...(tbv ? [tbv] : []), ...(pp ? [pp] : [])] : [];
+  const dec = labels.length ? (r.byPens && pp ? pp : r.byTb && tbv ? tbv : null) : null;
   const multi = labels.length>0 && !m.isBye;
   const name = id => id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD');
-  const cols = multi ? ` style="--legs:${labels.length}"` : '';
+  const cols = multi ? ` style="--legs:${labels.length}${dec ? ';--totw:calc(118px*var(--z))' : ''}"` : '';
   const row = side => {
     const id = side ? m.team2 : m.team1;
-    const cells = multi ? legs.map(l=>{ const v = l[side], o = l[1-side], has = hasScore(v) && hasScore(o); return `<span class="lg ${has && v>o?'won':''} ${has?'':'na'}">${has ? v : '–'}</span>` }).join('') : '';
-    return `<div class="fbk-row ${multi?'legs':''} ${m.winner && m.winner===id?'w':''} ${!id?'tbd':''}"${cols}><span class="nm ${frDot(t, id) ? 'dotted' : ''}">${frDot(t, id)}${name(id)}</span>${cells}<span class="tot">${m.isBye ? '' : r.total ? r.total[side] : '–'}</span></div>`;
+    const cells = multi ? cellsOf.map((l, i)=>{ const v = l[side], o = l[1-side], has = hasScore(v) && hasScore(o), x = labels[i]==='TB' || labels[i]==='P'; return `<span class="lg ${x?'xc':''} ${has && v>o?'won':''} ${has?'':'na'}">${has ? v : '–'}</span>` }).join('') : '';
+    const tot = m.isBye ? '' : r.total ? `${r.total[side]}${dec ? `<small class="dec ${dec[side]>dec[1-side]?'won':''}">(${dec[side]})</small>` : ''}` : '–';
+    return `<div class="fbk-row ${multi?'legs':''} ${m.winner && m.winner===id?'w':''} ${!id?'tbd':''}"${cols}><span class="nm ${frDot(t, id) ? 'dotted' : ''}">${frDot(t, id)}${name(id)}</span>${cells}<span class="tot">${tot}</span></div>`;
   };
   const bits = [];
-  if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)) bits.push(`Tie-breaker ${m.tb.a}–${m.tb.b}`);
-  if(m.pens && hasScore(m.pens.a) && hasScore(m.pens.b)) bits.push(`Pens ${m.pens.a}–${m.pens.b}`);
-  const head = `<div class="fbk-h ${multi?'legs':''}"${cols}><span class="cd">${esc(koCode(t, m))}${koTag(m) ? `<i>${esc(koTag(m))}</i>` : ''}</span>${multi ? labels.map(l=>`<span class="lh">${l}</span>`).join('') + `<span class="lh tot">${koTotalLabel(fmt)}</span>` : ''}</div>`;
+  if(!labels.length && tbv) bits.push(`Tie-breaker ${tbv[0]}–${tbv[1]}`);
+  if(!labels.length && pp) bits.push(`Pens ${pp[0]}–${pp[1]}`);
+  const head = `<div class="fbk-h ${multi?'legs':''}"${cols}><span class="cd">${esc(koCode(t, m))}${koTag(m) ? `<i>${esc(koTag(m))}</i>` : ''}</span>${multi ? labels.map(l=>`<span class="lh ${l==='TB'||l==='P'?'xh':''}">${l}</span>`).join('') + `<span class="lh tot">${koTotalLabel(fmt)}</span>` : ''}</div>`;
   return `<div class="fbk ${m.isBye?'bye':''}">${head}${row(0)}${row(1)}${bits.length?`<div class="fbk-note">${bits.join(' · ')}</div>`:''}</div>`;
 }
 /* Final / 3rd place exports: the two places side by side, winner first (Champion + Runner-up, or 3rd + 4th). */
