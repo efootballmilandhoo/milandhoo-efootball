@@ -838,3 +838,8 @@
 .xs.fb .fbk-row .tot{white-space:nowrap}
 .xs.fb .fbk-row .tot .dec{margin-left:calc(8px*var(--z));font-size:1em;color:inherit}
 .xs.fb .fbk-row .tot .dec i{font-style:normal;font-family:var(--font-body);font-weight:300;color:#A9B6CB;padding:0 1px}
+
+/* Player results export: deciding score (tie-breaker / penalties) in light brackets after the aggregate, same size */
+.xs.fb .fb-pko .sc .scl{display:flex;align-items:baseline;gap:calc(10px*var(--z))}
+.xs.fb .fb-pko .sc .dec{font-style:normal}
+.xs.fb .fb-pko .sc .dec .br{font-family:var(--font-body);font-weight:300;color:#A9B6CB;padding:0 1px}
