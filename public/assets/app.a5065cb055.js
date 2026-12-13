@@ -1359,6 +1359,11 @@ function fbTie(t, m){
   const head = `<div class="fbk-h ${multi?'legs':''}"${cols}><span class="cd">${esc(koCode(t, m))}${koTag(m) ? `<i>${esc(koTag(m))}</i>` : ''}</span>${multi ? labels.map(l=>`<span class="lh">${l}</span>`).join('') + `<span class="lh tot">${koTotalLabel(fmt)}</span>` : ''}</div>`;
   return `<div class="fbk ${m.isBye?'bye':''}">${head}${row(0)}${row(1)}${bits.length?`<div class="fbk-note">${bits.join(' · ')}</div>`:''}</div>`;
 }
+/* Final / 3rd place exports: the two places side by side, winner first (Champion + Runner-up, or 3rd + 4th). */
+const koLoser = m => m && m.winner ? (m.winner===m.team1 ? m.team2 : m.team1) : null;
+function fbPlaces(list){
+  return `<div class="fb-places">${list.filter(x=>x[3]).map(([tone, icon, label, pid])=>`<div class="fb-place ${tone}">${icon}<small>${label}</small><b>${esc(playerName(pid))}</b></div>`).join('')}</div>`;
+}
 /* The last round can be exported whole, or just the Final ('final') or just the 3rd place match ('third'). */
 const ONLY_TITLE = {final:'Final', third:'3rd Place Match'};
 function roundPart(round, only){ return only==='final' ? round.filter(m=>!isThirdMatch(m)) : only==='third' ? round.filter(isThirdMatch) : round }
@@ -1373,8 +1378,8 @@ function fbBracketPages(t, rounds, only){
   });
   const blockHTML = (x, stack, solo) => `<div class="fb-round">${solo && !(x.dl && !isFriendly(t)) && !x.part ? '' : `<div class="fb-round-h"><b>${solo ? '' : esc(x.title)}${x.part}</b>${x.dl && !isFriendly(t)?`<span>Deadline ${fmtShort(x.dl)}</span>`:''}</div>`}
     <div class="fb-ties ${x.set.length===1?'one':''} ${stack ? 'stack' : ''}">${x.set.map(m=>fbTie(t, m)).join('')}</div>
-    ${x.isFinal && only!=='third' && final?.winner && frMode(t)!=='vs' ? `<div class="fb-champ">${ICON.cup}<div><small>Champion</small><b>${esc(playerName(final.winner))}</b></div></div>` : ''}
-    ${x.isFinal && only==='third' && thirdMatchOf(t)?.winner ? `<div class="fb-champ bronze">${medalHTML('bronze','3',56)}<div><small>Third place</small><b>${esc(playerName(thirdMatchOf(t).winner))}</b></div></div>` : ''}</div>`;
+    ${x.isFinal && only!=='third' && final?.winner && frMode(t)!=='vs' ? fbPlaces([['gold', ICON.cup, 'Champion', final.winner], ['silver', medalHTML('silver','2',56), 'Runner-up', koLoser(final)]]) : ''}
+    ${x.isFinal && only==='third' && thirdMatchOf(t)?.winner ? fbPlaces([['bronze', medalHTML('bronze','3',56), 'Third place', thirdMatchOf(t).winner], ['plain', '<span class="fb-p4">4</span>', 'Fourth place', koLoser(thirdMatchOf(t))]]) : ''}</div>`;
   const board = frMode(t)==='vs' ? frBoardHTML(t, true) : isFriendly(t) ? frLegendHTML(t) : '';
   const page = (set, i, n) => fbSheet(t, set.map(x=>x.title).filter((v,k,a)=>a.indexOf(v)===k).join(' & '), `${set.length===1 && set[0].isFinal ? koLabel(finalFmt(t)) : set.every(x=>!x.isFinal) ? koLabel(t.knockoutFormat) : koFmtLabel(t)}`, (i===0 ? board : '') + set.map(x=>blockHTML(x, set.reduce((k, y)=>k + y.set.length, 0) <= 4, set.length===1)).join(''), i+1, n);
   return fbPack(blocks, page);
