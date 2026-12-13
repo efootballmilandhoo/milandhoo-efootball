@@ -800,3 +800,21 @@
 .xs.fb .kc-champ small{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
 .xs.fb .kc-champ b{font-family:var(--font-body);font-weight:800;font-size:21px;line-height:1.1;color:var(--ink);padding:0 10px}
 .xs.fb .kc-champ.tbd b{color:#9AA6BA;font-weight:700}
+
+/* Bracket chart v4: one box style everywhere (Champion included), deciding score in brackets after the total */
+.xs.fb .kc-r{font-size:18px;gap:8px}
+.xs.fb .kc-r b{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;font-size:23px}
+.xs.fb .kc-r b small{font-family:var(--font-body);font-size:15px;font-weight:800;color:var(--muted)}
+.xs.fb .kc-r.w b small{color:var(--primary-dark)}
+.xs.fb .kc-tie.final .kc-r{font-size:18px}
+.xs.fb .kc-tie.final .kc-r b{font-size:23px}
+.xs.fb .kc-tie.final .kc-r.w b small{color:var(--gold-ink)}
+.xs.fb .kc-h em{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#FFFFFF;color:var(--gold-ink)}
+.xs.fb .kc-tie.final .kc-h,.xs.fb .kc-tie.third .kc-h,.xs.fb .kc-tie.kc-champ .kc-h{height:26px;font-size:13px}
+.xs.fb .kc-tie.kc-champ{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:2px solid var(--gold-line);border-radius:14px;background:#FFFFFF;text-align:left}
+.xs.fb .kc-tie.kc-champ .kc-h{background:var(--gold-pale);color:var(--gold-ink)}
+.xs.fb .kc-cb{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;background:#FFF6DA}
+.xs.fb .kc-cb > svg{flex:none;width:26px;height:26px;color:var(--gold)}
+.xs.fb .kc-cb b{font-family:var(--font-body);font-size:21px;font-weight:800;line-height:1.1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+.xs.fb .kc-champ.tbd .kc-cb{background:#FFFFFF}
+.xs.fb .kc-champ.tbd .kc-cb b{color:#9AA6BA;font-weight:700}

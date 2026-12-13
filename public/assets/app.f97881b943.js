@@ -1746,7 +1746,7 @@ function fbBracketChart(t){
   const rounds = bcRounds(t); if(!rounds) return fbBracket(t, true);
   // Every box is the same size, every row the same height (2R-1 rows: the halves and the centre row),
   // and the centre row holds Champion · Final · 3rd place side by side. Deadlines sit in one strip on top.
-  const R = rounds.length, W = 968, H = 884, BW = 212, BH = 100, rowH = H / (2*R - 1);
+  const R = rounds.length, W = 968, H = 884, BW = 212, BH = 92, rowH = H / (2*R - 1);
   const third = thirdMatchOf(t), fin = rounds[R-1][0];
   const lines = [];
   const rowY = (half, r) => (half===0 ? r : 2*R - 2 - r) * rowH + (rowH - BH)/2;
@@ -1764,15 +1764,18 @@ function fbBracketChart(t){
       if(half===0) elbow(cx, b.y + b.h, px, par.y); else elbow(cx, b.y, px, par.y + par.h);
     });
   });
+  // Total, then the deciding score in brackets when the aggregate was level: 6 (3).
   const sideRow = (m, k) => {
     const id = k ? m.team2 : m.team1, r = koResult(t, m), sc = m.isBye ? '' : (r.total ? r.total[k] : '');
-    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}</b></div>`;
+    const dec = r.byPens && m.pens ? [m.pens.a, m.pens.b] : r.byTb && m.tb ? [m.tb.a, m.tb.b] : null;
+    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}${dec && sc!=='' ? `<small>(${dec[k]})</small>` : ''}</b></div>`;
   };
-  const extra = m => { const bits = []; if(m.pens && hasScore(m.pens.a) && hasScore(m.pens.b)) bits.push(`Pens ${m.pens.a}–${m.pens.b}`); if(m.tb && hasScore(m.tb.a) && hasScore(m.tb.b)) bits.push(`TB ${m.tb.a}–${m.tb.b}`); return bits.join(' · ') };
+  // Header tag only for how a level tie was decided; the scores themselves sit in the rows.
+  const extra = m => { const r = koResult(t, m); return r.byPens ? 'Penalties' : r.byTb ? 'Tie-breaker' : '' };
   const tieHTML = (b, cls='', label) => `<div class="kc-tie ${cls}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><div class="kc-h"><span>${esc(label || koCode(t, b.m))}</span>${extra(b.m) ? `<em>${esc(extra(b.m))}</em>` : ''}</div>${sideRow(b.m, 0)}${sideRow(b.m, 1)}</div>`;
   const champ = fin?.winner ? playerName(fin.winner) : '';
   const centre = `${tieHTML(finBox, 'final', 'Final')}
-    <div class="kc-champ ${champ ? '' : 'tbd'}" style="left:${fx - side - BW}px;top:${cy}px;width:${BW}px;height:${BH}px">${ICON.cup}<small>Champion</small><b>${champ ? esc(champ) : 'TBD'}</b></div>
+    <div class="kc-tie kc-champ ${champ ? '' : 'tbd'}" style="left:${fx - side - BW}px;top:${cy}px;width:${BW}px;height:${BH}px"><div class="kc-h"><span>Champion</span></div><div class="kc-cb">${ICON.cup}<b>${champ ? esc(champ) : 'TBD'}</b></div></div>
     ${third ? tieHTML({m:third, x:fx + BW + side, y:cy, w:BW, h:BH}, 'third', '3rd place') : ''}`;
   const dls = (t.rules?.roundDeadlines) || {};
   const strip = isFriendly(t) ? '' : `<div class="kc-dl">${rounds.map(r=>r[0]?.round).filter(Boolean).map(rn=>`<div><span>${esc(rn)}</span><b>${dls[rn] ? esc(fmtShort(dls[rn])) : '—'}</b></div>`).join('')}</div>`;
