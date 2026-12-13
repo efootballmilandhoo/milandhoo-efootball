@@ -1784,7 +1784,7 @@ function fbBracketChart(t){
     return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}${dec && sc!=='' ? `<small><i>(</i>${dec[k]}<i>)</i></small>` : ''}</b></div>`;
   };
   // Header tag only for how a level tie was decided; the scores themselves sit in the rows.
-  const extra = m => { const r = koResult(t, m); return r.byPens ? 'Penalties' : r.byTb ? 'Tie-breaker' : '' };
+  const extra = m => { const r = koResult(t, m); return r.byPens ? '(Pens)' : r.byTb ? '(TB)' : '' };
   const tieHTML = (b, cls='', label) => `<div class="kc-tie ${cls}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><div class="kc-h"><span>${esc(label || koCode(t, b.m))}</span>${extra(b.m) ? `<em>${esc(extra(b.m))}</em>` : ''}</div>${sideRow(b.m, 0)}${sideRow(b.m, 1)}</div>`;
   const champ = fin?.winner ? playerName(fin.winner) : '';
   const centre = `${tieHTML(finBox, 'final', 'Final')}
