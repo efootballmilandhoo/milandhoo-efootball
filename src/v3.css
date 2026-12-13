@@ -1110,18 +1110,45 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 :is(.app,#modal) .qs-who b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.2}
 .sf5-txt small{white-space:normal}
 
-/* Knockout ties: tie-breaker and penalties as their own columns, and one clear line saying what decided it */
-.app .km-head .km-xh{text-align:center;color:var(--gold-ink)}
-.app .km-x{justify-self:center;min-width:32px;text-align:center;padding:3px 0;border-radius:8px;font-family:var(--font-display);font-weight:800;font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface-2)}
-.app .km-x.won{color:#5A3D00;background:#FFE9A6;box-shadow:inset 0 0 0 1px #F0C44C}
-.app .km-total.level{color:var(--muted)}
-.app .bracket-team.winner .km-total.level{color:var(--muted)}
-.app .km-through{display:inline-flex;margin-left:6px;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;background:var(--primary);color:#FFFFFF;vertical-align:middle;font-style:normal}
-.app .km-through svg{width:11px;height:11px;stroke-width:3}
-.app .km-decider{display:flex;align-items:center;gap:8px;margin:4px 10px 10px;padding:9px 12px;border-radius:12px;background:#FFF6DA;border:1px solid #F3D98A;color:#5A3D00;font-size:13px;font-weight:600;line-height:1.35}
-.app .km-decider svg{flex:none;color:#B8860B}
-.app .km-decider b{font-weight:800}
-.app .ko-card .km-decider{margin:6px 14px 12px}
-.app .ko-card .km-x{font-size:18px}
-:root[data-theme="dark"] .app .km-decider{background:#2A2414;border-color:#5C4A1A;color:#F5DFA0}
-:root[data-theme="dark"] .app .km-x.won{background:#5C4A1A;color:#FFE9A6;box-shadow:none}
+/* Knockout tab: face-off cards. Players face each other, the main score sits between them,
+   and each leg / tie-breaker / penalty shoot-out gets one equal tile underneath. */
+.app .ko-card.bracket-match{padding-bottom:14px}
+.app .ko-card .ko-card-h{padding:12px 16px 0}
+.app .kf{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:6px;padding:14px 12px 2px}
+.app .kf-side{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;text-align:center}
+.app .kf-av{position:relative;display:inline-flex;border-radius:50%;transition:opacity .2s}
+.app .kf-av .player-avatar{box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--border)}
+.app .kf-av-tbd{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px dashed var(--border);color:var(--muted);font-weight:800;font-size:18px}
+.app .kf-side.win .kf-av .player-avatar{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--primary)}
+.app .ko-card.is-final .kf-side.win .kf-av .player-avatar{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--gold)}
+.app .kf-side.lose .kf-av{opacity:.5;filter:grayscale(.6)}
+.app .kf-tick{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#FFFFFF;box-shadow:0 0 0 2px var(--surface);font-style:normal}
+.app .ko-card.is-final .kf-side.win .kf-tick{background:var(--gold);color:#3A2E0E}
+.app .kf-tick svg{width:12px;height:12px;stroke-width:3.2}
+.app .kf-name{font-size:14.5px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.app .kf-side.lose .kf-name,.app .kf-side.tbd .kf-name{color:var(--muted);font-weight:600}
+.app .kf-won{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--primary-tint, #E8EFFF);color:var(--primary-dark, #1550D6)}
+.app .ko-card.is-final .kf-won{background:var(--gold-tint);color:var(--gold-ink)}
+.app .kf-mid{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 0;min-width:96px}
+.app .kf-score{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:42px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.app .kf-score em{font-style:normal;color:var(--muted)}
+.app .kf-score em.hi{color:var(--ink)}
+.app .kf-score i{font-style:normal;font-size:24px;color:var(--border)}
+.app .kf-mid.level .kf-score em{color:var(--ink);opacity:.4}
+.app .kf-mid small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.app .kf-vs{margin-top:6px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--muted);font-family:var(--font-display);font-size:16px;font-weight:800}
+.app .kf-tiles{display:grid;gap:8px;margin:14px 14px 0}
+.app .kf-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);min-width:0}
+.app .kf-tile small{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.app .kf-tile span{font-family:var(--font-display);font-size:20px;font-weight:800;line-height:1.1;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.app .kf-tile em{font-style:normal}
+.app .kf-tile em.hi{color:var(--ink)}
+.app .kf-tile.empty span{font-size:16px}
+.app .kf-tile.gold{background:var(--gold-tint);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.app .kf-tile.gold small{color:var(--gold-ink)}
+.app .kf-tile.decider{border:1.5px solid var(--gold)}
+.app .kf-tile.decider em.hi{color:var(--gold-ink)}
+.app .kf-how{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 14px 0;font-size:12.5px;font-weight:600;color:var(--muted);text-align:center}
+.app .kf-how svg{flex:none;color:var(--gold)}
+.app .ko-card > .btn{display:flex;justify-content:center;align-items:center;gap:6px;width:calc(100% - 28px);margin:14px 14px 0;border-radius:12px;border:0;background:var(--surface-2);color:var(--primary);box-shadow:none}
+@media (max-width:360px){ .app .kf-score{font-size:36px} .app .kf-mid{min-width:80px} .app .kf-name{font-size:13.5px} }

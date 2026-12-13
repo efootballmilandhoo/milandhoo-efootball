@@ -6244,35 +6244,72 @@ function koCardsHTML(t, admin){
         const st = m.isBye ? ['bye','Bye'] : m.winner ? ['done','Full time'] : !m.team1 || !m.team2 ? ['tbd','Waiting'] : played ? ['live', `${played}/${legs.length} played`] : ['todo','Not played'];
         return `<div class="ko-card bracket-match ${st[0]} ${koLastCls(t, m, ri)}">
           <div class="ko-card-h">${ri===rounds.length-1 && rounds.length>1 ? (isThirdMatch(m) ? medalHTML('bronze','3',22) : `<span class="ko-cup">${ICON.cup}</span>`) : ''}<b class="ko-code">${esc(isThirdMatch(m) ? '3rd Place Match' : koCode(t, m))}</b>${koTag(m) ? `<span class="ko-tag">${esc(koTag(m))}</span>` : ''}<span class="ko-st ${st[0]}">${st[1]}</span></div>
-          ${koMatchBody(t, m, playerName)}
+          ${koFaceoff(t, m, ri)}
           ${admin && t.status==='active' && !m.isBye && m.team1 && m.team2 ? (scoreTabAvailable(t) ? `<button type="button" class="btn btn-sm" onclick="qsStage='ko'; qsFilter='${m.winner?'done':'todo'}'; switchTab('tab-scores')">${ic('square-pen',14)} ${m.winner?'Change in Enter scores':'Enter in Enter scores'}</button>` : `<button type="button" class="btn btn-sm" onclick="openKnockoutMatchModal('${t.id}',${ri},'${m.id}')">${m.winner?'Edit result':'Enter result'}</button>`):''}
         </div>`}).join('')}</div>
       ${ri===last && only!=='third' ? koPodiumHTML(t) : ''}
     </section>`}).join('')}</div>`;
 }
 
+/* Knockout tab card body: the two players face each other, the main score in the middle,
+   and one equal tile per leg/game, then the tie-breaker and penalties when they were needed. */
+function koFaceoff(t, m, ri){
+  const fmt = koFmt(t, m), r = koResult(t, m), legs = koLegs(t, m);
+  const labels = r.legacy ? [] : koFieldLabels(fmt);
+  const last = ri===(t.knockoutBracket||[]).length-1, third = isThirdMatch(m);
+  const wonLbl = last && !third ? 'Champion' : last && third ? '3rd place' : 'Through';
+  const side = i => {
+    const id = i===0 ? m.team1 : m.team2, p = id && STORE.players.find(x=>x.id===id);
+    const win = !!(m.winner && m.winner===id), lose = !!(m.winner && id && m.winner!==id);
+    const av = id ? renderAvatar(p || {name: playerName(id)}, 52) : `<span class="kf-av-tbd">?</span>`;
+    return `<div class="kf-side ${win?'win':''} ${lose?'lose':''} ${!id?'tbd':''}">
+      <span class="kf-av">${av}${win ? `<i class="kf-tick">${ic('check',12)}</i>` : ''}</span>
+      <b class="kf-name">${id ? frDot(t, id) + esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</b>
+      ${win ? `<span class="kf-won">${wonLbl}</span>` : ''}
+    </div>`;
+  };
+  const both = l => l && hasScore(l[0]) && hasScore(l[1]);
+  let mid;
+  if(m.isBye) mid = `<div class="kf-mid"><span class="kf-vs">Bye</span></div>`;
+  else if(r.total) mid = `<div class="kf-mid ${r.level?'level':''}"><span class="kf-score"><em class="${r.total[0]>r.total[1]?'hi':''}">${r.total[0]}</em><i>–</i><em class="${r.total[1]>r.total[0]?'hi':''}">${r.total[1]}</em></span><small>${fmt==='2leg' ? 'Aggregate' : fmt==='bo3' ? 'Games won' : 'Full time'}</small></div>`;
+  else mid = `<div class="kf-mid"><span class="kf-vs">VS</span></div>`;
+  const tile = (label, l, cls='') => {
+    const ok = both(l);
+    return `<div class="kf-tile ${cls} ${ok?'':'empty'}"><small>${label}</small><span>${ok ? `<em class="${l[0]>l[1]?'hi':''}">${l[0]}</em> – <em class="${l[1]>l[0]?'hi':''}">${l[1]}</em>` : '—'}</span></div>`;
+  };
+  const tiles = [];
+  if(labels.length>1 && !m.isBye && m.team1 && m.team2){
+    labels.forEach((lb, i)=>{ if(fmt==='bo3' && i===2 && !both(legs[2]) && r.complete) return; tiles.push(tile(lb, legs[i])) });
+  }
+  const tb = m.tb ? [m.tb.a, m.tb.b] : null, pp = m.pens ? [m.pens.a, m.pens.b] : null;
+  if(both(tb) || (r.needTb && !r.winner)) tiles.push(tile('Tie-breaker', tb, 'gold' + (r.byTb ? ' decider' : '')));
+  if(both(pp)) tiles.push(tile('Penalties', pp, 'gold' + (r.byPens ? ' decider' : '')));
+  const strip = tiles.length ? `<div class="kf-tiles" style="grid-template-columns:repeat(${tiles.length},minmax(0,1fr))">${tiles.join('')}</div>` : '';
+  const how = r.byTb ? `Decided by the tie-breaker` : r.byPens ? `Decided on penalties` : '';
+  return `<div class="kf">${side(0)}${mid}${side(1)}</div>${strip}${how ? `<p class="kf-how">${ic('scale',14)}${how}</p>` : ''}`;
+}
+
 function koMatchBody(t, m, nameFn){
   const fmt = koFmt(t, m), r = koResult(t, m), labels = r.legacy ? [] : koLegLabels(fmt), legs = koLegs(t, m);
   const multi = labels.length>0;
+  const cols = `minmax(0,1fr) ${labels.map(()=>'22px').join(' ')} 34px`;
   const name = id => id ? esc(nameFn(id)) : (m.isBye ? 'Bye' : 'TBD');
-  const pp = m.pens && hasScore(m.pens.a) && hasScore(m.pens.b) ? [m.pens.a, m.pens.b] : null;
-  const tbv = m.tb && hasScore(m.tb.a) && hasScore(m.tb.b) ? [m.tb.a, m.tb.b] : null;
-  // Extra columns after the total, only when used: the tie-breaker match and the penalty shoot-out.
-  const extra = [...(tbv ? [['TB', tbv, 'tb']] : []), ...(pp ? [['Pens', pp, 'pen']] : [])];
-  const level = !!(r.total && r.total[0]===r.total[1] && (tbv || pp));
-  const cols = `minmax(0,1fr) ${multi ? labels.map(()=>'24px').join(' ') + ' ' : ''}38px${extra.map(()=>' 42px').join('')}`;
   const row = side => {
-    const id = side===0 ? m.team1 : m.team2, dot = frDot(t, id), won = m.winner && m.winner===id;
-    const cells = multi ? legs.map(l=>{ const v = l[side], o = l[1-side]; return `<span class="km-cell ${hasScore(v)&&hasScore(o)&&v>o?'won':''}">${hasScore(v)?v:'·'}</span>` }).join('') : '';
+    const id = side===0 ? m.team1 : m.team2;
+    const dot = frDot(t, id);
+    const cells = multi ? legs.map(l=>{
+      const v = l[side], o = l[1-side];
+      return `<span class="km-cell ${hasScore(v)&&hasScore(o)&&v>o?'won':''}">${hasScore(v)?v:'·'}</span>`;
+    }).join('') : '';
     const tot = m.isBye ? '' : (r.total ? r.total[side] : '–');
-    const ex = extra.map(([, v, k])=>`<span class="km-x ${k} ${v[side]>v[1-side]?'won':''}">${v[side]}</span>`).join('');
-    return `<div class="km-row bracket-team ${won?'winner':''} ${!id?'tbd':''}" style="grid-template-columns:${cols}"><span class="km-name">${dot}${name(id)}${won && m.isBye!==true ? `<i class="km-through">${ic('check',13)}</i>` : ''}</span>${cells}<span class="km-total ${level?'level':''}">${tot}</span>${ex}</div>`;
+    return `<div class="km-row bracket-team ${m.winner && m.winner===id?'winner':''} ${!id?'tbd':''}" style="grid-template-columns:${multi?cols:'minmax(0,1fr) 34px'}"><span class="km-name">${dot}${name(id)}</span>${cells}<span class="km-total">${tot}</span></div>`;
   };
-  const head = (multi || extra.length) && !m.isBye ? `<div class="km-row km-head" style="grid-template-columns:${cols}"><span></span>${multi ? labels.map(l=>`<span>${l}</span>`).join('') : ''}<span>${koTotalLabel(fmt)}</span>${extra.map(([l,,k])=>`<span class="km-xh ${k}">${l}</span>`).join('')}</div>` : '';
+  const head = multi && !m.isBye ? `<div class="km-row km-head" style="grid-template-columns:${cols}"><span></span>${labels.map(l=>`<span>${l}</span>`).join('')}<span>${koTotalLabel(fmt)}</span></div>` : '';
+  const pp = m.pens ? [m.pens.a, m.pens.b] : null;
+  const tbv = m.tb && hasScore(m.tb.a) && hasScore(m.tb.b) ? [m.tb.a, m.tb.b] : null;
   let note = '';
-  const wn = r.winner===0 ? m.team1 : m.team2;
-  if(r.byTb && tbv) note = `<div class="km-decider">${ic('scale',15)}<span>Level on aggregate · <b>${name(wn)}</b> won the tie-breaker <b>${Math.max(...tbv)}–${Math.min(...tbv)}</b></span></div>`;
-  else if(r.byPens && pp) note = `<div class="km-decider">${ic('target',15)}<span>${tbv ? `Tie-breaker ${tbv[0]}–${tbv[1]} · ` : 'Level · '}<b>${name(wn)}</b> won <b>${Math.max(...pp)}–${Math.min(...pp)}</b> on penalties</span></div>`;
+  if(r.byTb && tbv) note = `<div class="km-note">${name(r.winner===0?m.team1:m.team2)} won the tie-breaker ${Math.max(...tbv)}–${Math.min(...tbv)}</div>`;
+  else if(r.byPens && pp) note = `<div class="km-note">${tbv ? `Tie-breaker ${tbv[0]}–${tbv[1]} · ` : ''}${name(r.winner===0?m.team1:m.team2)} won ${Math.max(...pp)}–${Math.min(...pp)} on penalties</div>`;
   return head + row(0) + row(1) + note;
 }
 
