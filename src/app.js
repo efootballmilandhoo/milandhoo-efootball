@@ -6290,26 +6290,34 @@ function koFaceoff(t, m, ri){
 }
 
 function koMatchBody(t, m, nameFn){
-  const fmt = koFmt(t, m), r = koResult(t, m), labels = r.legacy ? [] : koLegLabels(fmt), legs = koLegs(t, m);
+  const fmt = koFmt(t, m), r = koResult(t, m), legs = koLegs(t, m);
+  const ok = v => v && hasScore(v[0]) && hasScore(v[1]);
+  const tbv = m.tb && ok([m.tb.a, m.tb.b]) ? [m.tb.a, m.tb.b] : null;
+  const pp = m.pens && ok([m.pens.a, m.pens.b]) ? [m.pens.a, m.pens.b] : null;
+  // Leg / game columns, then TB and P (penalties) as extra columns when they were played.
+  const labels = r.legacy ? [] : [...koLegLabels(fmt), ...(tbv ? ['TB'] : []), ...(pp ? ['P'] : [])];
+  const cells = r.legacy ? [] : [...legs.slice(0, koLegLabels(fmt).length), ...(tbv ? [tbv] : []), ...(pp ? [pp] : [])];
   const multi = labels.length>0;
-  const cols = `minmax(0,1fr) ${labels.map(()=>'22px').join(' ')} 34px`;
+  // The total shows the deciding score in brackets: 6 (3).
+  const dec = r.byPens && pp ? pp : r.byTb && tbv ? tbv : null;
+  const totW = dec ? 58 : 34;
+  const cols = `minmax(0,1fr) ${labels.map(()=>'24px').join(' ')} ${totW}px`;
   const name = id => id ? esc(nameFn(id)) : (m.isBye ? 'Bye' : 'TBD');
   const row = side => {
     const id = side===0 ? m.team1 : m.team2;
     const dot = frDot(t, id);
-    const cells = multi ? legs.map(l=>{
-      const v = l[side], o = l[1-side];
-      return `<span class="km-cell ${hasScore(v)&&hasScore(o)&&v>o?'won':''}">${hasScore(v)?v:'·'}</span>`;
+    const cs = multi ? cells.map((l, i)=>{
+      const v = l[side], o = l[1-side], x = labels[i]==='TB' || labels[i]==='P';
+      return `<span class="km-cell ${x?'km-xc':''} ${hasScore(v)&&hasScore(o)&&v>o?'won':''}">${hasScore(v)?v:'·'}</span>`;
     }).join('') : '';
-    const tot = m.isBye ? '' : (r.total ? r.total[side] : '–');
-    return `<div class="km-row bracket-team ${m.winner && m.winner===id?'winner':''} ${!id?'tbd':''}" style="grid-template-columns:${multi?cols:'minmax(0,1fr) 34px'}"><span class="km-name">${dot}${name(id)}</span>${cells}<span class="km-total">${tot}</span></div>`;
+    const tot = m.isBye ? '' : (r.total ? `${r.total[side]}${dec ? `<small class="km-dec ${dec[side]>dec[1-side]?'won':''}">(${dec[side]})</small>` : ''}` : '–');
+    return `<div class="km-row bracket-team ${m.winner && m.winner===id?'winner':''} ${!id?'tbd':''}" style="grid-template-columns:${multi?cols:`minmax(0,1fr) ${totW}px`}"><span class="km-name">${dot}${name(id)}</span>${cs}<span class="km-total">${tot}</span></div>`;
   };
-  const head = multi && !m.isBye ? `<div class="km-row km-head" style="grid-template-columns:${cols}"><span></span>${labels.map(l=>`<span>${l}</span>`).join('')}<span>${koTotalLabel(fmt)}</span></div>` : '';
-  const pp = m.pens ? [m.pens.a, m.pens.b] : null;
-  const tbv = m.tb && hasScore(m.tb.a) && hasScore(m.tb.b) ? [m.tb.a, m.tb.b] : null;
+  const head = multi && !m.isBye ? `<div class="km-row km-head" style="grid-template-columns:${cols}"><span></span>${labels.map(l=>`<span class="${l==='TB'||l==='P'?'km-xh':''}">${l}</span>`).join('')}<span>${koTotalLabel(fmt)}</span></div>` : '';
   let note = '';
-  if(r.byTb && tbv) note = `<div class="km-note">${name(r.winner===0?m.team1:m.team2)} won the tie-breaker ${Math.max(...tbv)}–${Math.min(...tbv)}</div>`;
-  else if(r.byPens && pp) note = `<div class="km-note">${tbv ? `Tie-breaker ${tbv[0]}–${tbv[1]} · ` : ''}${name(r.winner===0?m.team1:m.team2)} won ${Math.max(...pp)}–${Math.min(...pp)} on penalties</div>`;
+  // Older saves without leg columns still get a line saying how the tie was decided.
+  if(r.legacy && r.byTb && tbv) note = `<div class="km-note">${name(r.winner===0?m.team1:m.team2)} won the tie-breaker ${Math.max(...tbv)}–${Math.min(...tbv)}</div>`;
+  else if(r.legacy && r.byPens && pp) note = `<div class="km-note">${name(r.winner===0?m.team1:m.team2)} won ${Math.max(...pp)}–${Math.min(...pp)} on penalties</div>`;
   return head + row(0) + row(1) + note;
 }
 

@@ -1152,3 +1152,11 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 .app .kf-how svg{flex:none;color:var(--gold)}
 .app .ko-card > .btn{display:flex;justify-content:center;align-items:center;gap:6px;width:calc(100% - 28px);margin:14px 14px 0;border-radius:12px;border:0;background:var(--surface-2);color:var(--primary);box-shadow:none}
 @media (max-width:360px){ .app .kf-score{font-size:36px} .app .kf-mid{min-width:80px} .app .kf-name{font-size:13.5px} }
+
+/* Score table (bracket view and round exports): TB / P columns in gold, deciding score in brackets after the total */
+.km-head .km-xh{color:var(--gold-ink)}
+.km-cell.km-xc{border-radius:6px;background:var(--gold-tint);color:var(--gold-ink)}
+.km-cell.km-xc.won{color:var(--gold-ink);font-weight:800}
+.km-total{white-space:nowrap}
+.km-total .km-dec{margin-left:3px;font-size:.62em;font-weight:700;color:var(--muted);vertical-align:.18em}
+.km-total .km-dec.won{color:var(--gold-ink)}
