@@ -804,7 +804,9 @@
 /* Bracket chart v4: one box style everywhere (Champion included), deciding score in brackets after the total */
 .xs.fb .kc-r{font-size:18px;gap:8px}
 .xs.fb .kc-r b{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;font-size:23px}
-.xs.fb .kc-r b small{font-size:19px;font-weight:800;color:inherit}
+.xs.fb .kc-r b small{display:inline-flex;align-items:center;margin-left:4px;padding:0 5px;height:26px;border:2px solid #C9D3E3;border-radius:8px;font-family:var(--font-display);font-size:23px;line-height:1;color:inherit;background:#FFFFFF}
+.xs.fb .kc-r.w b small{border-color:#9DB8F5}
+.xs.fb .kc-tie.final .kc-r.w b small{border-color:#E8C35A}
 .xs.fb .kc-tie.final .kc-r{font-size:18px}
 .xs.fb .kc-tie.final .kc-r b{font-size:23px}
 .xs.fb .kc-h em{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#FFFFFF;color:var(--gold-ink)}
@@ -835,4 +837,5 @@
 /* Round exports: TB / P columns in gold, deciding score in brackets after the total */
 .fbk-h.legs,.fbk-row.legs{grid-template-columns:minmax(0,1fr) repeat(var(--legs),calc(58px*var(--z))) var(--totw,calc(78px*var(--z)))}
 .xs.fb .fbk-row .tot{white-space:nowrap}
-.xs.fb .fbk-row .tot .dec{margin-left:calc(6px*var(--z));font-size:.8em;font-weight:800;color:inherit}
+.xs.fb .fbk-row .tot .dec{display:inline-flex;align-items:center;margin-left:calc(10px*var(--z));padding:0 calc(6px*var(--z));height:1.2em;border:2px solid #C9D3E3;border-radius:calc(10px*var(--z));font-size:1em;line-height:1;color:inherit;background:#FFFFFF}
+.xs.fb .fbk-row.w .tot .dec{border-color:#9DB8F5}
