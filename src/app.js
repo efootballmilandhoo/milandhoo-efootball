@@ -1051,7 +1051,7 @@ function fbTie(t, m){
   const row = side => {
     const id = side ? m.team2 : m.team1;
     const cells = multi ? cellsOf.map((l, i)=>{ const v = l[side], o = l[1-side], has = hasScore(v) && hasScore(o), x = labels[i]==='TB' || labels[i]==='P'; return `<span class="lg ${x?'xc':''} ${has && v>o?'won':''} ${has?'':'na'}">${has ? v : '–'}</span>` }).join('') : '';
-    const tot = m.isBye ? '' : r.total ? `${r.total[side]}${dec ? `<small class="dec ${dec[side]>dec[1-side]?'won':''}">${dec[side]}</small>` : ''}` : '–';
+    const tot = m.isBye ? '' : r.total ? `${r.total[side]}${dec ? `<small class="dec ${dec[side]>dec[1-side]?'won':''}"><i>(</i>${dec[side]}<i>)</i></small>` : ''}` : '–';
     return `<div class="fbk-row ${multi?'legs':''} ${m.winner && m.winner===id?'w':''} ${!id?'tbd':''}"${cols}><span class="nm ${frDot(t, id) ? 'dotted' : ''}">${frDot(t, id)}${name(id)}</span>${cells}<span class="tot">${tot}</span></div>`;
   };
   const bits = [];
@@ -1474,7 +1474,7 @@ function fbBracketChart(t){
   const sideRow = (m, k) => {
     const id = k ? m.team2 : m.team1, r = koResult(t, m), sc = m.isBye ? '' : (r.total ? r.total[k] : '');
     const dec = r.byPens && m.pens ? [m.pens.a, m.pens.b] : r.byTb && m.tb ? [m.tb.a, m.tb.b] : null;
-    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}${dec && sc!=='' ? `<small>${dec[k]}</small>` : ''}</b></div>`;
+    return `<div class="kc-r ${m.winner && m.winner===id ? 'w' : ''} ${!id ? 'tbd' : ''}"><span class="nm">${id ? esc(playerName(id)) : (m.isBye ? 'Bye' : 'TBD')}</span><b>${sc}${dec && sc!=='' ? `<small><i>(</i>${dec[k]}<i>)</i></small>` : ''}</b></div>`;
   };
   // Header tag only for how a level tie was decided; the scores themselves sit in the rows.
   const extra = m => { const r = koResult(t, m); return r.byPens ? 'Penalties' : r.byTb ? 'Tie-breaker' : '' };
