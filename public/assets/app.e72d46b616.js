@@ -1639,7 +1639,17 @@ function fbLeagueChamps(){
   const cols = list.length<=3 ? list.length : list.length<=20 ? 4 : 5, rows = Math.ceil(list.length/cols);
   const latest = list.at(-1).s;
   const top = multi.length ? `<div class="lc-top"><span class="lc-top-l">Most league titles</span><div class="lc-top-list">${multi.map(x=>`<span class="lc-chip">${hofAvatar(x.h, 40)}<b>${esc(hofPlayer(x.h).name)}</b><em>${x.n}</em></span>`).join('')}</div></div>` : '';
-  const tiles = list.map(x=>`<div class="lc-t"><div class="lc-t-h"><span class="lc-s"><small>Season</small><b>${x.s}</b></span><span class="lc-d">${esc(hofDate(x.h) || '')}</span></div>${hofAvatar(x.h, 76)}<b class="lc-n">${esc(hofPlayer(x.h).name)}</b></div>`).join('');
+  // Half-column grid so a short last row sits in the middle. The newest season is the gold "Current champion"
+  // tile: a double-width feature card when it is alone in the last row, otherwise a normal tile with the label.
+  const rem = list.length % cols, lastStart = list.length - rem, alone = rem===1 && cols>=3;
+  const tiles = list.map((x, i)=>{
+    const now = i===list.length-1, wide = now && alone;
+    const col = wide ? `${cols-1} / span 4` : `${rem && i===lastStart ? (cols-rem)+1 : 'auto'} / span 2`;
+    const date = esc(hofDate(x.h) || '');
+    const head = `<div class="lc-t-h"><span class="lc-s"><small>Season</small><b>${x.s}</b></span>${now && !wide ? '<span class="lc-now">Current champion</span>' : `<span class="lc-d">${date}</span>`}</div>`;
+    if(wide) return `<div class="lc-t now wide" style="grid-column:${col}">${head}<div class="lc-w">${hofAvatar(x.h, 96)}<div class="lc-wt"><b class="lc-n">${esc(hofPlayer(x.h).name)}</b><span class="lc-now">Current champion</span></div></div></div>`;
+    return `<div class="lc-t ${now ? 'now' : ''}" style="grid-column:${col}">${head}${hofAvatar(x.h, 76)}<b class="lc-n">${esc(hofPlayer(x.h).name)}</b></div>`;
+  }).join('');
   const first = list[0].s;
   const seasons = list.length===1 ? `Season ${first}` : `Seasons ${first}–${latest}`;
   // The MG logo, not a season's poster logo: this page covers every season.
