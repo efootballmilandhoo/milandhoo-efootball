@@ -851,3 +851,9 @@
 .xs.fb .lc-t.now .player-avatar{box-shadow:0 0 0 4px #F3D07A}
 .xs.fb .lc-t.now{gap:6px}
 .xs.fb .lc-now{white-space:nowrap;font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;line-height:1;color:#9A6A00}
+/* Most-titles bar: keep up to three players on one line */
+.xs.fb .lc-top{gap:18px;padding:16px 24px}
+.xs.fb .lc-top-list{gap:10px 18px;flex-wrap:nowrap}
+.xs.fb .lc-chip{gap:10px}
+.xs.fb .lc-chip b{font-size:21px;white-space:nowrap}
+.xs.fb .lc-chip em{font-size:20px;padding:5px 10px}

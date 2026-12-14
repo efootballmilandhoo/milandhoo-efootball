@@ -1327,7 +1327,7 @@ function fbLeagueChamps(){
   const list = leagueChampions();
   if(!list.length){ toast('No league champions yet', true); return }
   const c = {}; list.forEach(x=>{ const k = hofKey(x.h); (c[k] = c[k] || {h:x.h, n:0}).n++ });
-  const multi = Object.values(c).filter(x=>x.n>1).sort((a,b)=>b.n-a.n || hofPlayer(a.h).name.localeCompare(hofPlayer(b.h).name)).slice(0, 4);
+  const multi = Object.values(c).filter(x=>x.n>1).sort((a,b)=>b.n-a.n || hofPlayer(a.h).name.localeCompare(hofPlayer(b.h).name)).slice(0, 3);
   // Four seasons a row (five past 20), every tile the same; up to 20 seasons fit with room to spare.
   const cols = list.length<=3 ? list.length : list.length<=20 ? 4 : 5, rows = Math.ceil(list.length/cols);
   const latest = list.at(-1).s;
