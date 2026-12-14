@@ -849,10 +849,5 @@
 .xs.fb .lc-t.now{background:#FFF6DA;border:2px solid #E9B83A}
 .xs.fb .lc-t.now .lc-n{color:#0B1B3F}
 .xs.fb .lc-t.now .player-avatar{box-shadow:0 0 0 4px #F3D07A}
-.xs.fb .lc-now{white-space:nowrap;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;line-height:1;color:#0B1B3F;background:#F5C542;padding:6px 12px;border-radius:999px}
-.xs.fb .lc-t.wide{flex-direction:row}
-.xs.fb .lc-w{display:flex;align-items:center;gap:26px;margin-top:34px}
-.xs.fb .lc-t.wide .player-avatar{margin-top:0 !important;width:108px !important;height:108px !important;font-size:34px !important}
-.xs.fb .lc-wt{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.xs.fb .lc-t.wide .lc-n{font-size:34px;text-align:left}
-.xs.fb .lc-t.wide .lc-now{font-size:15px;padding:7px 14px}
+.xs.fb .lc-t.now{gap:6px}
+.xs.fb .lc-now{white-space:nowrap;font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;line-height:1;color:#9A6A00}
