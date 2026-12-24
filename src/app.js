@@ -1777,7 +1777,8 @@ const hofIsTeam = h => Array.isArray(h.members) && h.members.length>0;
 const hofHasPlayer = (h, pid) => h.playerId===pid || (hofIsTeam(h) && h.members.includes(pid));
 function hofTeamCrest(h, size){ return `<span class="hof-tcrest" style="width:${size}px;height:${size}px"><img src="${esc(h.teamLogo)}" alt="" loading="lazy"></span>` }
 function hofMembersHTML(h, size=24){
-  return `<span class="hof-mem">${h.members.map(pid=>{ const p = STORE.players.find(x=>x.id===pid) || {name:'Player'}; return `<span class="hof-mem-p" title="${esc(p.name)}">${renderAvatar(p, size)}</span>` }).join('')}</span>`;
+  const names = h.members.map(pid=>STORE.players.find(x=>x.id===pid)?.name).filter(Boolean).join(', ');
+  return `<span class="hof-mem" title="${esc(names)}" aria-label="${esc(names)}">${h.members.map(pid=>{ const p = STORE.players.find(x=>x.id===pid) || {name:'Player'}; return `<span class="hof-mem-p" title="${esc(p.name)}">${renderAvatar(p, size)}</span>` }).join('')}</span>`;
 }
 /* A team's crest for a team entry (a friendly won as a team, or a team title with its own logo), else the player's photo. */
 function hofAvatar(h, size){
@@ -3072,7 +3073,7 @@ function hofDashList(){
     const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlayer('${h.playerId}')"` : '';
     return `<li class="hfd ${cls}" style="--k:${k}" ${id}>
       <span class="hfd-av">${hofAvatar(h, 40)}<i>${mark}</i></span>
-      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span>${hofIsTeam(h) ? hofMembersHTML(h, 18) : ''}<small class="hfd-org ${nat?'nat':''}"><i>${esc(nat ? niceName(h.organizerName || 'Other organiser') : 'MG')}</i>${esc(hofDate(h) || '')}</small></span>
+      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${esc(nat ? niceName(h.organizerName || 'Other organiser') : 'MG')}</i>${esc(hofDate(h) || '')}${hofIsTeam(h) ? hofMembersHTML(h, 16) : ''}</small></span>
     </li>`;
   };
   return list.length ? `<ul class="hfd-list">${list.map(row).join('')}</ul>`
@@ -7294,12 +7295,11 @@ function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
   const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(String(h.organizerName).trim().toUpperCase())}</span>` : hofIsFriendly(h) ? '<span class="hf-orgchip">FRIENDLY</span>' : '';
   const team = hofIsTeam(h);
-  return `<div class="hf-row ${t.cls} ${team ? 'hf-teamrow' : ''}">
+  return `<div class="hf-row ${t.cls}">
     ${hofBadge(h)}
-    <span class="hf-p">${hofAvatar(h, team ? 40 : 30)}<span class="hf-pn"><b>${esc(p.name)}</b>${team ? `<span class="hf-teamtag">${ic('users',11)}Team · ${h.members.length}</span>` : ''}</span></span>
+    <span class="hf-p">${hofAvatar(h, 30)}<b>${esc(p.name)}</b>${team ? hofMembersHTML(h, 20) : ''}</span>
     <span class="hf-t"><span class="hf-tn">${esc(h.tournament || hofTitle(h))}</span><span class="hf-meta">${org}<span class="hf-when">${h.live ? 'Live' : esc(hofDate(h) || '')}</span></span>${h.note ? `<small>${esc(h.note)}</small>` : ''}</span>
     <span class="hf-d">${h.live ? '<span class="hof-live">Live</span>' : esc(hofDate(h) || '—')}</span>
-    ${team ? `<span class="hf-squad">${hofMembersHTML(h, 26)}<span class="hf-squad-n">${h.members.map(pid=>esc((STORE.players.find(x=>x.id===pid)?.name || '').replace(/^MG\s+/i,''))).join(' · ')}</span></span>` : ''}
     ${admin && !h.auto ? `<span class="hf-actions no-export">
       ${team ? '' : `<button type="button" class="btn btn-ghost btn-icon" onclick="openHofModal('${h.id}')" aria-label="Edit achievement">${EDIT_SVG}</button>`}
       <button type="button" class="btn btn-ghost btn-icon" style="color:var(--danger-ink)" onclick="deleteHof('${h.id}')" aria-label="Delete achievement">${TRASH_SVG}</button>
