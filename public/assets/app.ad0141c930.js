@@ -1568,7 +1568,7 @@ function fbAchievements(pid, scope){
   const p = STORE.players.find(x=>x.id===pid); if(!p) return;
   const yr = scope && scope!=='all' ? String(scope) : '';
   // Both sides are always counted: MG tournaments and national ones (friendlies included).
-  const list = hofAll().filter(h=>h.playerId===pid && !h.live && (!yr || hofYearOf(h)===yr));
+  const list = hofAll().filter(h=>hofHasPlayer(h, pid) && !h.live && (!yr || hofYearOf(h)===yr));
   if(!list.length){ toast(yr ? `No achievements in ${yr}` : 'No achievements yet', true); return }
   const mg = list.filter(h=>hofSideOf(h)==='ours').length, nat = list.length - mg;
   const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))];
@@ -1594,7 +1594,7 @@ function fbAchievements(pid, scope){
 }
 async function exportAchievements(pid){
   if(!isAdmin()){ toast('Only organisers can export', true); return }
-  const list = hofAll().filter(h=>h.playerId===pid && !h.live);
+  const list = hofAll().filter(h=>hofHasPlayer(h, pid) && !h.live);
   if(!list.length){ toast('No achievements to export yet', true); return }
   const years = [...new Set(list.map(h=>hofYearOf(h)).filter(Boolean))].sort().reverse();
   EXPORT_CTX.scopes = [{id:'all', label:'All time'}, ...years.map(y=>({id:y, label:y}))];
@@ -2078,8 +2078,17 @@ function hofFromTournaments(){
 function hofAll(){ return (STORE.hof||[]).filter(h=>!hofOldFriendlyWin(h)).concat(hofFromTournaments()).sort(hofSort) }
 /* Team vs Team friendly wins were first saved once per player; they are now one entry for the team. */
 function hofOldFriendlyWin(h){ return !!h.friendly && !!h.playerId }
-/* A team's crest for a team entry (a friendly won as a team), else the player's photo. */
+/* Team titles (e.g. a 5v5 won as MG Quench) carry the team's logo and its players. Each player gets the
+   title on their profile and in their achievement exports; the Honours table still counts solo results only. */
+const hofIsTeam = h => Array.isArray(h.members) && h.members.length>0;
+const hofHasPlayer = (h, pid) => h.playerId===pid || (hofIsTeam(h) && h.members.includes(pid));
+function hofTeamCrest(h, size){ return `<span class="hof-tcrest" style="width:${size}px;height:${size}px"><img src="${esc(h.teamLogo)}" alt="" loading="lazy"></span>` }
+function hofMembersHTML(h, size=24){
+  return `<span class="hof-mem">${h.members.map(pid=>{ const p = STORE.players.find(x=>x.id===pid) || {name:'Player'}; return `<span class="hof-mem-p" title="${esc(p.name)}">${renderAvatar(p, size)}</span>` }).join('')}</span>`;
+}
+/* A team's crest for a team entry (a friendly won as a team, or a team title with its own logo), else the player's photo. */
 function hofAvatar(h, size){
+  if(hofIsTeam(h) && isImgSrc(h.teamLogo)) return hofTeamCrest(h, size);
   if(h.team){ const t = STORE.tournaments.find(x=>x.id===h.sourceId); if(t && isFriendly(t)) return frCrest(t, h.teamIdx ?? frTeams(t).findIndex(tm=>tm.name===h.team), size+'px', 'hof-crest') }
   return renderAvatar(hofPlayer(h), size);
 }
@@ -3370,7 +3379,7 @@ function hofDashList(){
     const id = h.playerId ? `onclick="openPlayer('${h.playerId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlayer('${h.playerId}')"` : '';
     return `<li class="hfd ${cls}" style="--k:${k}" ${id}>
       <span class="hfd-av">${hofAvatar(h, 40)}<i>${mark}</i></span>
-      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span><small class="hfd-org ${nat?'nat':''}"><i>${esc(nat ? niceName(h.organizerName || 'Other organiser') : 'MG')}</i>${esc(hofDate(h) || '')}</small></span>
+      <span class="hfd-m"><span class="hfd-top"><b>${esc(p.name)}</b><em class="hfd-place ${cls}">${esc(lab)}</em></span><span class="hfd-tn">${esc(h.tournament || hofTitle(h))}</span>${hofIsTeam(h) ? hofMembersHTML(h, 18) : ''}<small class="hfd-org ${nat?'nat':''}"><i>${esc(nat ? niceName(h.organizerName || 'Other organiser') : 'MG')}</i>${esc(hofDate(h) || '')}</small></span>
     </li>`;
   };
   return list.length ? `<ul class="hfd-list">${list.map(row).join('')}</ul>`
@@ -3761,7 +3770,7 @@ function achRowHTML(h){
   const what = hofTitle(h), d = achDate(h);
   return `<li class="ach-row">
     <span class="ach-ic ${cls}">${ic(icn,20)}</span>
-    <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-org">${ic('users',13)}<span>${esc(org)}</span></span>
+    <span class="ach-main"><b>${esc(h.tournament || what)}</b><span class="ach-org">${ic('users',13)}<span>${esc(org)}</span>${hofIsTeam(h) ? `<span class="ach-team">${isImgSrc(h.teamLogo) ? hofTeamCrest(h, 16) : ''}<span>with ${esc(h.team || h.playerName)}</span></span>` : ''}</span>
       <span class="ach-foot"><em class="${cls}">${esc(what)}</em>${d ? `<time>${ic('calendar',13)}${esc(d)}</time>` : ''}</span></span>
   </li>`;
 }
@@ -3823,7 +3832,7 @@ function renderPlayerProfile(pid){
   const admin = isAdmin(), ph = STORE.phones[pid];
   const titles = playerAllTitles(pid, s);
   const form = playerForm(pid, 5);
-  const achList = hofAll().filter(h=>h.playerId===pid);
+  const achList = hofAll().filter(h=>hofHasPlayer(h, pid));
   const gd = s.gf - s.ga;
   const ts = STORE.tournaments.filter(t=>t.status!=='draft' && (t.registrations||[]).some(r=>r.playerId===pid))
     .sort((a,b)=>String(b.completedAt||b.startDateTime||b.createdAt||'').localeCompare(String(a.completedAt||a.startDateTime||a.createdAt||'')));
@@ -7591,13 +7600,15 @@ const TRASH_SVG = ic('trash-2',17);
 function hofItem(h, admin){
   const t = HOF_TYPES[h.type] || HOF_TYPES.award, p = hofPlayer(h);
   const org = h.organizer==='other' && h.organizerName ? `<span class="hf-orgchip">${esc(String(h.organizerName).trim().toUpperCase())}</span>` : hofIsFriendly(h) ? '<span class="hf-orgchip">FRIENDLY</span>' : '';
-  return `<div class="hf-row ${t.cls}">
+  const team = hofIsTeam(h);
+  return `<div class="hf-row ${t.cls} ${team ? 'hf-teamrow' : ''}">
     ${hofBadge(h)}
-    <span class="hf-p">${hofAvatar(h, 30)}<b>${esc(p.name)}</b></span>
+    <span class="hf-p">${hofAvatar(h, team ? 40 : 30)}<span class="hf-pn"><b>${esc(p.name)}</b>${team ? `<span class="hf-teamtag">${ic('users',11)}Team · ${h.members.length}</span>` : ''}</span></span>
     <span class="hf-t"><span class="hf-tn">${esc(h.tournament || hofTitle(h))}</span><span class="hf-meta">${org}<span class="hf-when">${h.live ? 'Live' : esc(hofDate(h) || '')}</span></span>${h.note ? `<small>${esc(h.note)}</small>` : ''}</span>
     <span class="hf-d">${h.live ? '<span class="hof-live">Live</span>' : esc(hofDate(h) || '—')}</span>
+    ${team ? `<span class="hf-squad">${hofMembersHTML(h, 26)}<span class="hf-squad-n">${h.members.map(pid=>esc((STORE.players.find(x=>x.id===pid)?.name || '').replace(/^MG\s+/i,''))).join(' · ')}</span></span>` : ''}
     ${admin && !h.auto ? `<span class="hf-actions no-export">
-      <button type="button" class="btn btn-ghost btn-icon" onclick="openHofModal('${h.id}')" aria-label="Edit achievement">${EDIT_SVG}</button>
+      ${team ? '' : `<button type="button" class="btn btn-ghost btn-icon" onclick="openHofModal('${h.id}')" aria-label="Edit achievement">${EDIT_SVG}</button>`}
       <button type="button" class="btn btn-ghost btn-icon" style="color:var(--danger-ink)" onclick="deleteHof('${h.id}')" aria-label="Delete achievement">${TRASH_SVG}</button>
     </span>` : admin ? '<span></span>' : ''}
   </div>`;
@@ -8242,7 +8253,7 @@ function h2hVsBody(D){
 }
 /* Every achievement in the Hall of Fame for a player: MG tournaments and national (other organisers) alike. */
 function achCounts(pid){
-  const all = hofAll().filter(h=>h.playerId===pid);
+  const all = hofAll().filter(h=>hofHasPlayer(h, pid));
   const c = t => all.filter(h=>h.type===t).length;
   const national = all.filter(h=>h.type==='champion' && hofSideOf(h)==='other').length;
   return {titles:c('champion'), national, mg:c('champion') - national, runner:c('runner_up'), third:c('third'), total:all.length};
