@@ -857,3 +857,7 @@
 .xs.fb .lc-chip{gap:10px}
 .xs.fb .lc-chip b{font-size:21px;white-space:nowrap}
 .xs.fb .lc-chip em{font-size:20px;padding:5px 10px}
+
+/* Medal badges always centre their drawn digit, whatever card rule targets spans */
+.xs.fb .hf-badge, .app .hf-badge{display:inline-grid !important;place-items:center;flex-direction:row;justify-content:center;align-items:center}
+.xs.fb .hf-badge > .dg, .app .hf-badge > .dg{margin:0}
