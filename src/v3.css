@@ -1175,3 +1175,8 @@ html:not(.can-export) .round-export-section, html:not(.can-export) .btn-soft[onc
 .app .hfd-org .hof-mem{margin-left:8px;vertical-align:middle}
 .app .ach-team{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding-left:8px;border-left:1px solid var(--border);font-weight:600;color:var(--muted)}
 .app .ach-team .hof-tcrest{border-radius:4px}
+
+/* Drawn digits in medals and badges: the shape itself is centred, so the number sits in the true middle */
+.dg{display:block;flex:none;overflow:visible;position:relative}
+.rk{display:inline-flex;align-items:center;justify-content:center;gap:1px}
+.rk .dg{margin:0}
